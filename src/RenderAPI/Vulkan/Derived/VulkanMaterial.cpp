@@ -125,6 +125,9 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
             uint32_t bindingID = -1;
             bool isCombinedImageSampler = false;
 
+            if (textureSetup.m_skipDescriptorWrite)
+                continue;
+
             if (textureSetup.m_materialSlotName == nullptr && textureSetup.m_materialSlotID != -1)
             {
                 #ifdef FALLBACK_USE_LEGACY_LAYOUT

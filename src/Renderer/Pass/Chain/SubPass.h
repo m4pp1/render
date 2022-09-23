@@ -62,6 +62,7 @@ struct AttachmentRef
     static const int Flag_ReadsLastEnabledPass  = 0x20;
     static const int Flag_IsTempInput           = 0x40; // remove from m_tempInputs[] each frame, don't add to Material
     static const int Flag_IsTempAttachment      = 0x80; // search in m_tempAttachments, final transition is to read
+    static const int Flag_SkipDescriptorWrite  = 0x100;
 
     AttachmentRef()
         : m_samplerName(nullptr)

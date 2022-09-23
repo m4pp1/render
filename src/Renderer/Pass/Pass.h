@@ -159,6 +159,9 @@ public:
 
     struct SubPassSetup
     {
+    private:
+        struct OutputRef;
+    public:
         friend struct SubPass;
         friend class PassChain;
 
@@ -191,7 +194,7 @@ public:
         void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
         void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
         void AddFragColourPassInput(const char* samplerName, const char* name, uint32_t mipLevel = -1, uint32_t arraySlice = 0)  { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, nullptr, mipLevel, arraySlice)); }
-        void AddFragDepthPassInput(const char* samplerName, const char* name)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr)); }
+        void AddFragDepthPassInput(const char* samplerName, const char* name, const bool skipDescriptorWrite = false)   { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr, TextureViewData::AllMips, TextureViewData::AllMips, skipDescriptorWrite)); }
         void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
         void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, ShaderType_Frag, samplerSetup)); }
         void AddColourOutput(const char* name,
@@ -202,9 +205,10 @@ public:
             uint32_t numMips = 1,
             uint32_t baseMip = 0,
             uint32_t numLayers = 1,
-            uint32_t baseLayer = 0)                                             { m_outputs.push_back(OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer)); }
-        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat)); }
-        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format)); }
+            uint32_t baseLayer = 0)                                             { m_outputs.push_back(ColorOutput(name, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer)); }
+        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(DepthOutput(name)); }
+        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(CPUOutput(name, format)); }
+        void AddPrebuiltOutput(const OutputRef& outputRef)                      { m_outputs.push_back(outputRef); } // pass ColorOutput, DepthOutput, CPUOutput you have built yourself
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
         void SetConstVertexData(Vertex* vertices)                               { m_constVertexData = vertices; }
         void SetDynamicVertexData(VertexData* vertexData)                       { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
@@ -226,6 +230,7 @@ public:
         struct Base
         {
             Base(const char** name, const size_t numNames)
+                : m_skipDescriptorWrite(false)
             {
                 const char** tail = name + numNames;
                 for (const char** n = name; n < tail; ++n)
@@ -235,6 +240,7 @@ public:
             // output: name of render target
             // input:  name of render target we reference, or filename(s)
             std::vector<std::string>    m_names;
+            bool                        m_skipDescriptorWrite;
         };
 
         struct InputRef : public Base
@@ -242,13 +248,15 @@ public:
             enum Type { PassInput, File };
             enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
             InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup,
-                uint32_t mipLevel = TextureViewData::AllMips, uint32_t layerIndex = TextureViewData::AllLayers)
+                uint32_t mipLevel = TextureViewData::AllMips, uint32_t layerIndex = TextureViewData::AllLayers, const bool skipDescriptorWrite = false)
                 : Base(names, numNames)
                 , m_samplerName(samplerName)
                 , m_aspect(aspect)
                 , m_type(type)
                 , m_forceLinear(forceLinear)
             {
+                m_skipDescriptorWrite = skipDescriptorWrite;
+
                 m_viewData.m_mipIndex = mipLevel;
                 m_viewData.m_layerIndex = layerIndex;
 
@@ -279,6 +287,7 @@ public:
                 , m_format(format)
                 , m_loadOp(loadOp)
                 , m_useCustomClear(false)
+                , m_skipDescriptorWrite(false)
                 , m_blendMode(blendMode) // TODO: does this need crc somewhere?
                 , m_numMips(numMips)
                 , m_numLayers(numLayers)
@@ -298,12 +307,41 @@ public:
             DeviceRenderTargetFormat    m_format;
             LoadOp                      m_loadOp;
             bool                        m_useCustomClear;
+            bool                        m_skipDescriptorWrite;
             glm::vec4                   m_customClearColour;
             uint32_t                    m_numMips;
             uint32_t                    m_numLayers;
             TextureViewData             m_viewData;
             // Pipeline
             BlendMode                   m_blendMode;
+        };
+
+    public:
+        // slightly experimental derived classes: the Add*Output() helpers above have a lot of default parameters already.
+        // it seems helpful if you can create the structures in locals then use methods to set any extra parmas, we'll see.
+        struct ColorOutput : public OutputRef
+        {
+            ColorOutput(
+                const char* name,
+                BlendMode blendMode = BlendMode_None,
+                LoadOp loadOp = LoadOp_DontCare,
+                DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
+                const glm::vec4* clearColour = nullptr,
+                uint32_t numMips = 1,
+                uint32_t baseMip = 0,
+                uint32_t numLayers = 1,
+                uint32_t baseLayer = 0) : OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer) {}
+        };
+
+        struct DepthOutput : public OutputRef
+        {
+            DepthOutput(const char* name) : OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat) {}
+            void SetSkipDescriptorWrite() { m_skipDescriptorWrite = true; }
+        };
+
+        struct CPUOutput : public OutputRef
+        {
+            CPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) : OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format) {}
         };
 
     private:

@@ -373,6 +373,9 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
                     if (input->m_flags & AttachmentRef::Flag_ReadStencil)
                         texSetup.m_stencilRead = true;
 
+                    if (input->m_flags & AttachmentRef::Flag_SkipDescriptorWrite)
+                        texSetup.m_skipDescriptorWrite = true;
+
                     matSetup.SetTexture(ShaderType_Frag, texSetup);
                 }
             }

@@ -140,6 +140,9 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
         if (outputRef.m_blendMode != BlendMode_None)
             assertm(attachmentRef->m_loadOp == Pass::LoadOp_Load, "subpass %s output %s specifies a blend mode, but LoadOp isn\'t load", subPassSetup.m_name.c_str(), outputName);
 
+        if (outputRef.m_skipDescriptorWrite)
+            attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
+
         if (!strcmp(outputName, Pass::SubPassSetup::AttachmentNameSource))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
@@ -230,6 +233,9 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
                     // if we're reusing an output, it's fine as it won't use these members
                     attachmentRef->m_samplerName = inputRef.m_samplerName;
                     attachmentRef->m_samplerSetup = inputRef.m_samplerSetup;
+
+                    if (inputRef.m_skipDescriptorWrite)
+                        attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
 
                     if (inputRef.m_aspect == Pass::SubPassSetup::InputRef::Stencil)
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadStencil;

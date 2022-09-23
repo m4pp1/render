@@ -10,6 +10,7 @@ MaterialTextureSetup::MaterialTextureSetup(const MaterialTextureSetup& other)
     , m_materialSlotName(other.m_materialSlotName)
     , m_materialSlotID(other.m_materialSlotID)
     , m_uvChannel(other.m_uvChannel)
+    , m_skipDescriptorWrite(other.m_skipDescriptorWrite)
 {
     if (other.m_existingTexture)
         TextureManager::AddRef(other.m_existingTexture);

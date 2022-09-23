@@ -74,7 +74,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
         if (data.m_shadowName)
         {
-            passSetup.AddFragDepthPassInput("g_shadowTexture", data.m_shadowName);
+            passSetup.AddFragDepthPassInput("g_shadowTexture", data.m_shadowName, true);
 
             // TODO: fix fairly crummy workaround, AddFragDepthPassInput() doesn't provide any facility to pass in custom sampler setup
             // and if it finds a sampler with a matching bind point it'll automatically use the default one we created.

@@ -27,6 +27,7 @@ struct MaterialTextureSetup : TextureSetup
         , m_materialSlotName(name)
         , m_materialSlotID(-1)
         , m_uvChannel(0)
+        , m_skipDescriptorWrite(false)
     {
         m_viewData.m_mipIndex = TextureViewData::AllMips;
         m_viewData.m_layerIndex = TextureViewData::AllLayers;
@@ -42,6 +43,7 @@ struct MaterialTextureSetup : TextureSetup
     const char*             m_materialSlotName;
     unsigned int            m_materialSlotID;   // eg. GenericMaterialSlotID << if trying to set this directly, you will also need to change m_materialSlotName
     unsigned int            m_uvChannel;        // ie. 0=TEXCOORD0 etc (likely this is the binding index in Vulkan)
+    bool                    m_skipDescriptorWrite;
 };
 
 // bare minimum to setup a Material, we should use this wherever we wish to set Texture(s).
