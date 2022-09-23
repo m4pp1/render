@@ -116,23 +116,29 @@ public:
         {
             for (const MaterialTextureSetup& textureSetup : materialSetup.m_textures[shaderType])
             {
-                D3D11_SHADER_INPUT_BIND_DESC bindDesc;
-                HRESULT hRes = reflectionPtrs[shaderType]->GetResourceBindingDescByName(textureSetup.m_materialSlotName, &bindDesc);
-                if (SUCCEEDED(hRes))
+                if (textureSetup.m_skipDescriptorWrite)
                 {
-                    assert(bindDesc.Type == D3D_SIT_TEXTURE);
+                }
+                else
+                {
+                    D3D11_SHADER_INPUT_BIND_DESC bindDesc;
+                    HRESULT hRes = reflectionPtrs[shaderType]->GetResourceBindingDescByName(textureSetup.m_materialSlotName, &bindDesc);
+                    if (SUCCEEDED(hRes))
+                    {
+                        assert(bindDesc.Type == D3D_SIT_TEXTURE);
 
-                    TextureSlotData slot;
-                    slot.m_name = textureSetup.m_materialSlotName;
-                    slot.m_bindPoint = bindDesc.BindPoint;
-                    slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
-                    slot.m_viewData = textureSetup.m_viewData;
-                    slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler));
-                    slot.m_stencilRead = textureSetup.m_stencilRead;
+                        TextureSlotData slot;
+                        slot.m_name = textureSetup.m_materialSlotName;
+                        slot.m_bindPoint = bindDesc.BindPoint;
+                        slot.m_texture = static_cast<DX11Texture*>(textureSetup.m_existingTexture);
+                        slot.m_viewData = textureSetup.m_viewData;
+                        slot.m_sampler = static_cast<DX11TextureSampler*>(Device::Get()->CreateTextureSampler(textureSetup.m_sampler));
+                        slot.m_stencilRead = textureSetup.m_stencilRead;
 
-                    m_textures[shaderType].push_back(slot);
+                        m_textures[shaderType].push_back(slot);
 
-                    TextureManager::AddRef(slot.m_texture);
+                        TextureManager::AddRef(slot.m_texture);
+                    }
                 }
             }
         }
@@ -276,7 +282,7 @@ public:
 
                 for (const TextureSlotData& slot : m_textures[t])
                 {
-                    assertm(srv[slot.m_bindPoint] == nullptr || slot.m_bindPoint >= DX11Globals::FirstShadowSlot, "clash between structured buffer and texture, both use T slots");
+                    assertm(srv[slot.m_bindPoint] == nullptr, "clash between structured buffer and texture, both use T slots");
 
                     if (slot.m_stencilRead)
                     {
