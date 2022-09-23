@@ -34,7 +34,9 @@ struct DX11Globals
 
     void ClearShaderResources();
     static const size_t MaxShaderSlots = 16;
+    static const size_t FirstShadowSlot = 14;
     void GetGlobalShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView** srv, struct ID3D11SamplerState** sampler, const size_t maxSlots);
+    void SetShadowData(struct ID3D11ShaderResourceView* srv, struct ID3D11SamplerState* sampler);
     void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use
 
     void SetVertexConstantBuffer(const UINT slot, ConstantBuffer* constantBuffer);
@@ -104,6 +106,9 @@ private:
     class DX11DepthStencilTexture* m_mainDepthStencilTexture;
     ID3D11ShaderResourceView*   m_globalSRV[num_ShaderType][MaxShaderSlots];
     ID3D11SamplerState*         m_globalSampler[num_ShaderType][MaxShaderSlots];
+
+    ID3D11ShaderResourceView*   m_shadowSRV;
+    ID3D11SamplerState*         m_shadowSampler;
 
     // retained for Clear(), though likely can expand use for debugging
     struct CurrentRenderTargets

@@ -41,6 +41,8 @@
 
 #pragma comment(lib, "D3D11.lib")
 
+DX11TextureSampler* g_shadowSampler;
+
 extern PipelineStateVariantStack gGlobalPipelineVariantStack;
 
 bool IsCompressedFormat(DXGI_FORMAT format)
@@ -923,12 +925,24 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
 
 void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup)
 {
-    assert(false); // implement me
+    assert(!g_shadowSampler);
+
+    // create sampler
+    g_shadowSampler = (DX11TextureSampler*)CreateTextureSampler(samplerSetup);
+
+    // get srv
+    TextureViewData all;
+    ID3D11ShaderResourceView* srv = ((DX11Texture*)shadowTexture)->GetSRV(all);
+
+    // write into global shader resources, so DX11Material::Set() will write them
+    gDX11.SetShadowData(srv, g_shadowSampler->m_samplerState);
 }
 
 void Device::ShadowMap_Detach()
 {
-    assert(false); // implement me
+    assert(g_shadowSampler);
+    delete g_shadowSampler;
+    g_shadowSampler = nullptr;
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

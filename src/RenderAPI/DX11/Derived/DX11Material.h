@@ -276,7 +276,7 @@ public:
 
                 for (const TextureSlotData& slot : m_textures[t])
                 {
-                    assertm(srv[slot.m_bindPoint] == nullptr, "clash between structured buffer and texture, both use T slots");
+                    assertm(srv[slot.m_bindPoint] == nullptr || slot.m_bindPoint >= DX11Globals::FirstShadowSlot, "clash between structured buffer and texture, both use T slots");
 
                     if (slot.m_stencilRead)
                     {

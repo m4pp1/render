@@ -30,9 +30,9 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, Descri
 // TODO: handle this for non-tiled
 // TODO: also this would ideally be a texture array
 #ifdef USE_SHADOWS
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D    g_shadowTexture : register(t5);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) SamplerState g_shadowSampler : register(s5);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6, DescriptorSet_Material) SamplerState g_shadowCustomSampler : register(s6);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D    g_shadowTexture : register(t14);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) SamplerState g_shadowSampler : register(s14);
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6, DescriptorSet_Material) SamplerState g_shadowCustomSampler : register(s15);
 #endif
 
 #else
