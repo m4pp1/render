@@ -1,6 +1,7 @@
 #include "CommonPixel.hlsl"
 #include "TerrainShared.hlsl"
 #include "Lighting.hlsl"
+#include "Shadows.hlsl"
 
 // workaround simple planar sampling by sampling in 3 axes, and weighting by normal
 #define TRI_PLANAR_TEXTURE_PROJECTION
@@ -31,6 +32,11 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, Descri
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_colourTextureNoise : register(t2);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_colourSamplerNoise : register(s2);
+
+#ifdef USE_SHADOWS // ideally this would move to Shadows.hlsl but unfortuantely the register assignments differ
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t3); // lol idk where bindings in other sets start from
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s4); // nb. can't use same texture slot due to custom params
+#endif
 
 float Ramp(float x, float mid, float width)
 {
@@ -240,6 +246,13 @@ PS_OUTPUT main(VertexToPixel Input)
         colour.rgb,
         float3(0, 0, 0),
         1);
+
+    #ifdef USE_SHADOWS
+    float2 shadowUV;
+    float shadow = CalculateShadow(g_lighting, Input.posView, g_shadowTexture, g_shadowCustomSampler, shadowUV); // posView would ideally be vPositionView for consistency
+    output.finalColour.rgb *= (1.0f - shadow); // TODO: shadowing shouldn't be applied to the ambient term
+    #endif
+
     output.finalColour.a = colour.a;
 #endif
 

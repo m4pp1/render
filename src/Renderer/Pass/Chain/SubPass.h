@@ -146,7 +146,6 @@ struct SubPass
     // attachment data
     VertexBuffer*               m_vertexBuffer;
     PipelineState*              m_pipeline;
-    std::vector<Texture*>       m_allInputs;
 
     // dynamic data
     struct DynamicData

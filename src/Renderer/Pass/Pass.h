@@ -351,7 +351,7 @@ public:
         Material*               m_input;
         int                     m_callbackID;
     };
-    virtual void Attach_SetInputTextures(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups) {} // TODO: we can probably roll this into Attach()
+    virtual void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups) {} // TODO: we can probably roll this into Attach()
     virtual void PreRender(Device* device, const std::vector<Texture*>& inputTextures) {}
     virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}

@@ -433,8 +433,14 @@ void Vulkan::DoneDescriptorSets()
 // this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
 void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup)
 {
-    if (m_shadowSampler)
-        return; // filthy hack so both reflection scene and main scene can (kinda) create shadow maps
+    // assert quirk
+    // - as this is global, we can only have one shadow pass per frame. 
+    // - when that becomes a problem we can key shadow passes by output name, and have a descriptor set per entry
+    // - so we're at least only setting a descriptor set per-view, rather than trying to create/update one 
+    //   (which isn't allowed during command buffer building)
+    // - each descriptor set would need to have the current frames constant buffer updated
+    assert(!m_shadowSampler);
+    // <<
 
     VkDevice vkLogicalDevice = GetVkDevice();
 
@@ -462,7 +468,7 @@ void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup&
 
 void Vulkan::ShadowMap_Detach()
 {
-    delete m_shadowSampler; // is this how you free? i forget
+    delete m_shadowSampler;
     m_shadowSampler = nullptr;
 }
 

@@ -69,19 +69,14 @@ void SubPass::Attach(Device* device)
     if (m_name == "reflectionScene")
         printf("plop\n");
 
-    // calculate the list of inputs now texture pointers are known
-    // - we'll use this later, during PreRender() #attachmenthell
-    // - and right away for Pass'es which need to do descriptor writes outside of command buffer building
+    // calculate the list of outputs now texture pointers are known
+    // - for Pass'es which need to do descriptor writes outside of command buffer building
     // - passing through just the custom samplers is super weird, but given that we're likely a callback pass anyway, we don't have a Pipeline or Material so we didn't create any
     // - using a fixed list here is legit for shadows as they're not going to change (unless you disabled the shadows pass i guess)
-    m_allInputs.clear();
-    for (const AttachmentRef* ref : m_passInputs)
-        if ((ref->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
-            m_allInputs.push_back(ref->m_attachment->m_outputTexture);
+    std::vector<Texture*> outputs;
     for (const AttachmentRef* ref : m_outputs)
-        if (ref->m_loadOp == Pass::LoadOp_Load)
-            m_allInputs.push_back(ref->m_attachment->m_outputTexture);
-    m_ownerPass->Attach_SetInputTextures(device, m_allInputs, m_customSamplerSetups);
+        outputs.push_back(ref->m_attachment->m_outputTexture);
+    m_ownerPass->Attach_SetOutputTextures(device, outputs, m_customSamplerSetups);
 
 #if 0 // we've gutted renderPassCompatibilityHash now, so don't need this here
     // vulkan has some compatibility restrictions for RenderPass used with a Pipeline
@@ -484,11 +479,15 @@ void SubPass::Begin(Device* device)
     if (m_flags & Flag_UseRenderPass)
 #endif
     {
-        // >> fudge for texture viewer in DebugPass
-        // note: we used to calculate m_allInputs[] here, which is more correct since the inputs can change
-        //       when 'enabled' states change. however, this is currently only used by DebugPass
-        //       which isn't even using the inputs it's given, so i'm leaving it broken for now
-        m_ownerPass->PreRender(device, m_allInputs); 
+        // >> fudge for texture viewer in DebugPass - though it doesn't currently use them #attachmenthell
+        std::vector<Texture*> allInputs;
+        for (const AttachmentRef* ref : m_passInputs)
+            if ((ref->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+                allInputs.push_back(ref->m_attachment->m_outputTexture);
+        for (const AttachmentRef* ref : m_outputs)
+            if (ref->m_loadOp == Pass::LoadOp_Load)
+                allInputs.push_back(ref->m_attachment->m_outputTexture);
+        m_ownerPass->PreRender(device, allInputs); 
         // <<
 
         assert(m_currDynamicData->m_renderPass);

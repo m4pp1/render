@@ -16,6 +16,21 @@ class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
 public:
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox);
+    
+    // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
+    void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
+    {
+        SceneRendererPass::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
+
+        Texture* depthTexture = outputTextures[1]; // depth texture (obviously once colour write is optional, we'll need to search for the depth texture / change this index)
+        device->ShadowMap_Attach(depthTexture, customSamplerSetups[0].m_samplerSetup);
+    }
+
+    void Detach(Device* device) override
+    {
+        device->ShadowMap_Detach();
+    }
+    // <<
 
     void Render(Device* device, const RenderData& renderData)
     {
@@ -28,6 +43,14 @@ protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
         SubPassSetup setup(templateData, GetName());
+
+        // TODO: >> fixme block copy from TiledLighting.cpp
+        TextureSamplerSetup sampler;
+        sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
+        sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+        setup.AddFragCustomSampler("g_shadowCustomSampler", sampler);
+        // <<
+
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
