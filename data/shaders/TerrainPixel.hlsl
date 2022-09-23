@@ -33,11 +33,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 1, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   Texture2D    g_colourTextureNoise : register(t2);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 2, DescriptorSet_Material)   SamplerState g_colourSamplerNoise : register(s2);
 
-#ifdef USE_SHADOWS // ideally this would move to Shadows.hlsl but unfortuantely the register assignments differ
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t14); // lol idk where bindings in other sets start from
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s15); // nb. can't use same texture slot due to custom params
-#endif
-
 float Ramp(float x, float mid, float width)
 {
     float a = 1.0f - (abs(x - mid) / g_transition);

@@ -83,11 +83,6 @@ VK_BINDING(MaterialDescriptorSet_DetailNormal2, DescriptorSet_Material) Texture2
 VK_BINDING(MaterialDescriptorSet_DetailNormal2, DescriptorSet_Material) SamplerState g_maskSampler : register(s8);
 #endif
 
-#ifdef USE_SHADOWS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t14);  // lol idk where bindings in other sets start from
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s15); // nb. can't use same texture slot due to custom params
-#endif
-
 //--------------------------------------------------------------------------------------
 // Helpers
 //--------------------------------------------------------------------------------------

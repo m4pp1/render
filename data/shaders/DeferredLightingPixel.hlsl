@@ -27,15 +27,6 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, Descri
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) Texture2D    g_depthTexture : register(t4);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, DescriptorSet_Material) SamplerState g_depthSampler : register(s4);
 
-// TODO: handle this for non-tiled
-// TODO: also this would ideally be a texture array
-#ifdef USE_SHADOWS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t14); // lol idk where bindings in other sets start from
-//VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D    g_shadowTexture : register(t14);
-//VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) SamplerState g_shadowSampler : register(s14);
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s15);
-#endif
-
 #else
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) Texture2D    g_depthTexture : register(t3);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 3, DescriptorSet_Material) SamplerState g_depthSampler : register(s3);
