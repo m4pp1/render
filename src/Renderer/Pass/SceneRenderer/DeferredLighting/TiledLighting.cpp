@@ -82,7 +82,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
             TextureSamplerSetup sampler;
             sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
             sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
-            passSetup.AddFragCustomSampler("g_shadowCustomSampler", sampler);
+            passSetup.AddFragCustomSampler("g_shadowCustomSampler", sampler, true);
         }
 
         passSetup.AddColourOutput(data.m_outputName, BlendMode_None, Pass::LoadOp_Load);

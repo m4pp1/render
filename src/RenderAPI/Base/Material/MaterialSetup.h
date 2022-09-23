@@ -80,16 +80,18 @@ struct MaterialSetup
 
     struct CustomSamplerSetup
     {
-        CustomSamplerSetup(const char* name, const ShaderType shaderType, const TextureSamplerSetup& setup)
+        CustomSamplerSetup(const char* name, const ShaderType shaderType, const TextureSamplerSetup& setup, const bool skipDescriptorWrite)
             : m_bufferName(name)
             , m_shaderType(shaderType)
             , m_samplerSetup(setup)
+            , m_skipDescriptorWrite(skipDescriptorWrite)
         {
         }
 
         const char*                     m_bufferName;
         ShaderType                      m_shaderType;
         TextureSamplerSetup             m_samplerSetup;     // change to m_sampler, per MaterialTextureSetup?
+        bool                            m_skipDescriptorWrite;
     };
 
     MaterialSetup()

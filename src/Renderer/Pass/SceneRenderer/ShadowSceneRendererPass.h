@@ -48,7 +48,7 @@ protected:
         TextureSamplerSetup sampler;
         sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
         sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
-        setup.AddFragCustomSampler("g_shadowCustomSampler", sampler);
+        setup.AddFragCustomSampler("g_shadowCustomSampler", sampler, true);
         // <<
 
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);

@@ -184,7 +184,10 @@ VulkanMaterial::VulkanMaterial(VulkanPipelineState* pipeline, const MaterialSetu
     {
         const MaterialSetup::CustomSamplerSetup& setup = materialSetup.m_customSamplerSetup[i]; // these should all use 'setup?'
 
-        if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, setup.m_bufferName, false) == -1)
+        if (setup.m_skipDescriptorWrite)
+        {
+        }
+        else if (shaderBindings[setup.m_shaderType].Find(SPV_REFLECT_DESCRIPTOR_TYPE_SAMPLER, setup.m_bufferName, false) == -1)
         {
             Log("WARNING: material %s shaderType %d sampler %s missing (likely optimised out)\n", materialName, /*setup.m_shaderType*/ShaderType::ShaderType_Frag, setup.m_bufferName);
             shaderBindings[setup.m_shaderType].DumpBindings(materialName, setup.m_shaderType, nullptr);

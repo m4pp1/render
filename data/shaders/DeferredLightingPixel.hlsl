@@ -33,7 +33,7 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 4, Descri
 VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t14); // lol idk where bindings in other sets start from
 //VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) Texture2D    g_shadowTexture : register(t14);
 //VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 5, DescriptorSet_Material) SamplerState g_shadowSampler : register(s14);
-VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 6, DescriptorSet_Material) SamplerState g_shadowCustomSampler : register(s15);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s15);
 #endif
 
 #else
