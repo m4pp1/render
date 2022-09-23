@@ -23,7 +23,7 @@ public:
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
     void Attach_SetInputTextures(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups) override
     {
-        SceneRendererPass::PreRender(device, inputTextures);
+        SceneRendererPass::Attach_SetInputTextures(device, inputTextures, customSamplerSetups);
 
         if (m_shadowName)
             device->ShadowMap_Attach(inputTextures[0], customSamplerSetups[0].m_samplerSetup);

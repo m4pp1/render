@@ -70,9 +70,10 @@ void SubPass::Attach(Device* device)
         printf("plop\n");
 
     // calculate the list of inputs now texture pointers are known
-    // - we'll use this later, during PreRender()
+    // - we'll use this later, during PreRender() #attachmenthell
     // - and right away for Pass'es which need to do descriptor writes outside of command buffer building
-    // passing through just the custom samplers is super weird, but given that we're likely a callback pass anyway, we don't have a Pipeline or Material so we didn't create any
+    // - passing through just the custom samplers is super weird, but given that we're likely a callback pass anyway, we don't have a Pipeline or Material so we didn't create any
+    // - using a fixed list here is legit for shadows as they're not going to change (unless you disabled the shadows pass i guess)
     m_allInputs.clear();
     for (const AttachmentRef* ref : m_passInputs)
         if ((ref->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
@@ -484,7 +485,10 @@ void SubPass::Begin(Device* device)
 #endif
     {
         // >> fudge for texture viewer in DebugPass
-        m_ownerPass->PreRender(device, m_allInputs);
+        // note: we used to calculate m_allInputs[] here, which is more correct since the inputs can change
+        //       when 'enabled' states change. however, this is currently only used by DebugPass
+        //       which isn't even using the inputs it's given, so i'm leaving it broken for now
+        m_ownerPass->PreRender(device, m_allInputs); 
         // <<
 
         assert(m_currDynamicData->m_renderPass);

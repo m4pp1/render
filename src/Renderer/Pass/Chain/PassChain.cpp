@@ -705,7 +705,14 @@ void PassChain::Begin(Device* device)
 
     for (Pass* pass : m_passes)
     {
-        // update the pass, and gather any 'additionalTranstions'
+        // update the pass, and gather any 'additionalTranstions' #attachmenthell
+        // - we can't gather additionalTransitions here, our inputs haven't been decided yet (from 'enabled' processing below)
+        // - this behaviour is only used by DebugPass anyway, which doesn't attempt to use the inputs DebugPass::PreRender() is supplied
+        //   for this reason
+        // - possibly we could try and add a hook to call after doing enabled processing, 
+        //   but Attach_SetNextLayoutsFromNeedLayouts() would need to keep backpointers rather than storing them in locals
+        // - tbh the processing code below is pretty chunky and i'm not super keen on it
+        // - for now this stays, but it's not accomplishing anything
         std::vector<Pass::AdditionalTransition> additionalTransitions;
         pass->Update(templateData, additionalTransitions);
 
@@ -726,7 +733,7 @@ void PassChain::Begin(Device* device)
                     ++iter;
         }
 
-        // build attachments from additionalTransitions (current use case is just USE_RENDER_PASS_FOR_INPUT)
+        // build attachments from additionalTransitions (current use case is just USE_RENDER_PASS_FOR_INPUT) #attachmenthell
         for(const Pass::AdditionalTransition& transition : additionalTransitions)
         {
             // find attachment
@@ -784,7 +791,7 @@ void PassChain::Begin(Device* device)
                 for(int ai = 0; ai < subPass->m_numAttachmentRefs; ++ai)
                     if (subPass->m_attachmentRefs[ai].m_attachment == attachment)
                         found = true;
-                assertm(!found, "temp attachments which already exist in m_attachmentRefs[] not currently supported");
+                assertm(!found, "pass \'%s\' attempting an additional transition on \'%s\', which is already one of it\'s attachments", pass->m_name, attachment->m_name.c_str());
 
                 // allocate a new AttachmentRef
                 // most of the members won't be used as it
