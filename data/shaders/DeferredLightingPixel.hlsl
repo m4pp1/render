@@ -93,6 +93,14 @@ PSOutput main(VS_TO_FS Input)
     lightData = g_lighting;
     #endif
 
+    float shadow = 0;
+    #ifdef USE_SHADOWS
+    float2 shadowUV;
+    shadow = CalculateShadow(lightData, vPositionView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
+    //colour.r = shadow;
+    //colour.rg = shadowUV; colour.b = shadow;
+    #endif
+
     // lighting
     float3 colour = ApplyLighting(
         lightData,
@@ -100,7 +108,8 @@ PSOutput main(VS_TO_FS Input)
         normal,
         diffuse.rgb,
         specular.rgb,
-        specular.a);
+        specular.a,
+        shadow);
 
     #if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
     float lum = 0.1f;
@@ -163,15 +172,6 @@ PSOutput main(VS_TO_FS Input)
 
         colour += tiledColour;
     }
-#endif
-
-#ifdef USE_SHADOWS
-    float2 shadowUV;
-    float shadow = CalculateShadow(lightData, vPositionView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
-
-    colour *= (1.0f - shadow); // TODO: shadowing shouldn't be applied to the ambient term
-    //colour.r = shadow;
-    //colour.rg = shadowUV; colour.b = shadow;
 #endif
 
     // final 

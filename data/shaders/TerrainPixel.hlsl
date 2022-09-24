@@ -220,6 +220,14 @@ PS_OUTPUT main(VertexToPixel Input)
     }
     //colour = fade;
 
+    float shadow = 0;
+#ifdef USE_SHADOWS
+    float2 shadowUV;
+    shadow = CalculateShadow(g_lighting, Input.posView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
+    //colour.r = shadow;
+    //colour.rg = shadowUV; colour.b = shadow;
+#endif
+
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
     //output.diffuseColour = float4(1, 1, 1, 1);
@@ -240,13 +248,8 @@ PS_OUTPUT main(VertexToPixel Input)
         normal.xyz,//Input.normal,
         colour.rgb,
         float3(0, 0, 0),
-        1);
-
-    #ifdef USE_SHADOWS
-    float2 shadowUV;
-    float shadow = CalculateShadow(g_lighting, Input.posView, g_shadowTexture, g_shadowCustomSampler, shadowUV); // posView would ideally be vPositionView for consistency
-    output.finalColour.rgb *= (1.0f - shadow); // TODO: shadowing shouldn't be applied to the ambient term
-    #endif
+        1,
+        shadow);
 
     output.finalColour.a = colour.a;
 #endif

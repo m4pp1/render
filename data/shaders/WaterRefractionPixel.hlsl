@@ -76,13 +76,20 @@ PixelOut main(WaterVertexToPixel input)
     float4 background = g_backgroundTexture.Sample(g_backgroundSampler, refractPos);
     float4 water = g_waterColourTexture.Sample(g_waterColourSampler, input.scaledUV) * float4(g_colourMul, 1);
 
+    float shadow = 0;
+    #ifdef USE_SHADOWS
+    float2 shadowUV;
+    shadow = CalculateShadow(g_lighting, input.posView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
+    #endif
+
     float3 refractColour = ApplyLighting(
         g_lighting,
         input.posView.xyz,
         input.normal,
         water.rgb,
         g_specular.rgb,
-        g_specular.a);
+        g_specular.a,
+        shadow);
 
     // tinker with the blending
     float waterBlend = distScale;

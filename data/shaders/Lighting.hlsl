@@ -121,7 +121,8 @@ float3 ApplyLighting(
     float3 vNormalView,
     float3 vDiffuseColour,
     float3 vSpecularColour,
-    float  fSpecularPower )
+    float  fSpecularPower,
+    float  fShadow)
 {
     // pack data up into a struct so the code looks cleaner
     // in practice the optimiser is insanely good at removing all this)
@@ -132,10 +133,11 @@ float3 ApplyLighting(
     pix.vSpecularColour = vSpecularColour;
     pix.fSpecularPower = fSpecularPower;
 
+    float3 ambient = float3(0, 0, 0);
     float3 colour = float3(0, 0, 0);
     
     #if defined(AMBIENT_LIGHTING)
-    colour += pix.vDiffuseColour * lightData.g_vAmbient;
+    ambient = pix.vDiffuseColour * lightData.g_vAmbient;
     #endif
 
     #if   defined(APPLY_LIGHT_DIR_0)
@@ -149,6 +151,9 @@ float3 ApplyLighting(
     #elif defined(APPLY_LIGHT_POS_1)
     colour += ApplyPosLight(pix, lightData.g_lights[1]);
     #endif
+
+    colour *= (1.0f - fShadow);
+    colour += ambient;
 
     return LinearToGamma(colour);
 }
