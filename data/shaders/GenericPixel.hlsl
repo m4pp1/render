@@ -272,13 +272,10 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     specColour *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
     #endif
 
-    float shadow = 0;
-    #ifdef USE_SHADOWS
     float2 shadowUV;
-    shadow = CalculateShadow(g_lighting, Input.vPositionView, shadowUV);
+    float shadow = CalculateShadow(g_lighting, Input.vPositionView, shadowUV);
     //colour.r = shadow;
     //colour.rg = shadowUV; colour.b = shadow;
-    #endif
 
     colour.rgb = ApplyLighting(
         g_lighting,

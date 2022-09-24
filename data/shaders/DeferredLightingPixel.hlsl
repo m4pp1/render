@@ -93,13 +93,10 @@ PSOutput main(VS_TO_FS Input)
     lightData = g_lighting;
     #endif
 
-    float shadow = 0;
-    #ifdef USE_SHADOWS
     float2 shadowUV;
-    shadow = CalculateShadow(lightData, vPositionView, shadowUV);
+    float shadow = CalculateShadow(lightData, vPositionView, shadowUV);
     //colour.r = shadow;
     //colour.rg = shadowUV; colour.b = shadow;
-    #endif
 
     // lighting
     float3 colour = ApplyLighting(

@@ -1,6 +1,6 @@
 #ifdef USE_SHADOWS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture  : register(t14);
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowSampler : register(s14);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture : register(t15);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowSampler : register(s15);
 
 float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV)
 {
@@ -41,5 +41,11 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	outShadowUV = shadowUV;
 
 	return shadow;
+}
+#else
+float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV)
+{
+	outShadowUV = float2(0, 0);
+	return 0;
 }
 #endif

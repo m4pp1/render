@@ -456,14 +456,14 @@ void DX11Globals::ClearShaderResources()
 
 void DX11Globals::Shadow_BeginReceive()
 {
-    m_globalSRV    [ShaderType_Frag][FirstShadowSlot + 0] = m_shadowSRV;
-    m_globalSampler[ShaderType_Frag][FirstShadowSlot + 0] = m_shadowSampler;
+    m_globalSRV    [ShaderType_Frag][ShadowSlot] = m_shadowSRV;
+    m_globalSampler[ShaderType_Frag][ShadowSlot] = m_shadowSampler;
 }
 
 void DX11Globals::Shadow_EndReceive()
 {
-    m_globalSRV    [ShaderType_Frag][FirstShadowSlot + 0] = nullptr;
-    m_globalSampler[ShaderType_Frag][FirstShadowSlot + 0] = nullptr;
+    m_globalSRV    [ShaderType_Frag][ShadowSlot] = nullptr;
+    m_globalSampler[ShaderType_Frag][ShadowSlot] = nullptr;
 }
 
 void DX11Globals::GetGlobalShaderResources(ShaderType shaderType, ID3D11ShaderResourceView** srv, ID3D11SamplerState** sampler, const size_t maxSlots)

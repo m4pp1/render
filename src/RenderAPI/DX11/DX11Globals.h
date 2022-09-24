@@ -36,7 +36,7 @@ struct DX11Globals
     void Shadow_BeginReceive();
     void Shadow_EndReceive();
     static const size_t MaxShaderSlots = 16;
-    static const size_t FirstShadowSlot = 14;
+    static const size_t ShadowSlot = 15;
     void GetGlobalShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView** srv, struct ID3D11SamplerState** sampler, const size_t maxSlots);
     void SetShadowData(struct ID3D11ShaderResourceView* srv, struct ID3D11SamplerState* sampler);
     void SetShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView* const* srvs, struct ID3D11SamplerState* const* samplers, const UINT num); // only needed for internal dx11 use

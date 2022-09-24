@@ -73,7 +73,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str());
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
         if (data.m_shadowName)
-            passSetup.AddFragDepthPassInput("g_shadowTexture", data.m_shadowName, nullptr, true); // no custom sampler, the one from ShadowSceneRendererPass is used
+            passSetup.AddFragDepthPassInput("g_shadowTexture", data.m_shadowName, true); // no custom sampler, the one from ShadowSceneRendererPass is used
 
         passSetup.AddColourOutput(data.m_outputName, BlendMode_None, Pass::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);

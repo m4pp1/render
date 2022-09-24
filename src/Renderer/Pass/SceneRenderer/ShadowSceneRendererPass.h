@@ -22,8 +22,12 @@ public:
     {
         SceneRendererPass::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
 
+        TextureSamplerSetup sampler;
+        sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
+        sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+
         Texture* depthTexture = outputTextures[1]; // depth texture (obviously once colour write is optional, we'll need to search for the depth texture / change this index)
-        device->ShadowMap_Attach(depthTexture, customSamplerSetups[0].m_samplerSetup);
+        device->ShadowMap_Attach(depthTexture, sampler);
     }
 
     void Detach(Device* device) override
@@ -49,11 +53,6 @@ protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
         SubPassSetup setup(templateData, GetName());
-
-        TextureSamplerSetup sampler;
-        PopulateSampler(sampler);
-        setup.AddFragCustomSampler("dummy", sampler, true); // tbh we could just create this sampler in Attach_SetOutputTextures() instead
-
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
