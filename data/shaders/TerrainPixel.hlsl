@@ -223,7 +223,7 @@ PS_OUTPUT main(VertexToPixel Input)
     float shadow = 0;
 #ifdef USE_SHADOWS
     float2 shadowUV;
-    shadow = CalculateShadow(g_lighting, Input.posView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
+    shadow = CalculateShadow(g_lighting, Input.posView, shadowUV);
     //colour.r = shadow;
     //colour.rg = shadowUV; colour.b = shadow;
 #endif

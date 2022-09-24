@@ -79,7 +79,7 @@ PixelOut main(WaterVertexToPixel input)
     float shadow = 0;
     #ifdef USE_SHADOWS
     float2 shadowUV;
-    shadow = CalculateShadow(g_lighting, input.posView, g_shadowTexture, g_shadowCustomSampler, shadowUV);
+    shadow = CalculateShadow(g_lighting, input.posView, shadowUV);
     #endif
 
     float3 refractColour = ApplyLighting(

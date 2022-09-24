@@ -1,8 +1,8 @@
 #ifdef USE_SHADOWS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture       : register(t14); // lol idk where bindings in other sets start from
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowCustomSampler : register(s15); // nb. can't use same texture slot due to custom params
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture  : register(t14);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowSampler : register(s14);
 
-float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, Texture2D shadowTexture, SamplerState shadowSampler, out float2 outShadowUV)
+float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV)
 {
 	LightData shadowLight = multiLightData.g_lights[0];
 
@@ -31,7 +31,7 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	shadowUV.y *= -1.0f;
 	shadowUV = shadowUV * 0.5f + 0.5f;
 	// sample
-	float shadowDepth = shadowTexture.Sample(shadowSampler, shadowUV).r;
+	float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
 	float shadow = ((vProj.z - bias) > shadowDepth) ? 1.0f : 0.0f;
 	// fix for sampling past the depth of the shadow volume (xy are handled by sampler's border clamp)
 	if (vProj.z > 1.0f)

@@ -40,7 +40,11 @@ protected:
         SubPassSetup setup(templateData, GetName());
 
         if (m_shadowName)
-            setup.AddFragDepthPassInput("g_shadowTexture", m_shadowName, true); // explicitly adding a pass input will ensure the image has been transitioned properly by PassChain
+        {
+            // explicitly adding a pass input will ensure the image has been transitioned properly by PassChain
+            // we don't need to pass a custom sampler, the one ShadowSceneRendererRenderPass will be used instead
+            setup.AddFragDepthPassInput("g_shadowTexture", m_shadowName, nullptr, true);
+        }
 
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);

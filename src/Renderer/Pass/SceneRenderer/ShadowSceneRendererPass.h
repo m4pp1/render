@@ -52,7 +52,7 @@ protected:
 
         TextureSamplerSetup sampler;
         PopulateSampler(sampler);
-        setup.AddFragCustomSampler("g_shadowCustomSampler", sampler, true);
+        setup.AddFragCustomSampler("dummy", sampler, true); // tbh we could just create this sampler in Attach_SetOutputTextures() instead
 
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
