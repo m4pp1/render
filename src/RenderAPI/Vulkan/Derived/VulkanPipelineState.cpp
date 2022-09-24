@@ -71,7 +71,7 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass*
 #endif
 
     /*const */PipelineStateVariantStack::HashType hash = variantStack.GetHash();
-    hash ^= renderPass->GetCompatHash(); // not ideal, but it'll do
+    hash ^= renderPass->GetCompatHash(); // bit clunky to hash this in at the last minute, but it's workable
     VariantHashToData::iterator iter = m_pipelineMap.find(hash);
     if (iter == m_pipelineMap.end())
     {
