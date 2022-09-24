@@ -882,16 +882,20 @@ notes: trying to fix git's www frontend
   althogh it did add to ~/.gitconfig
 
 shadows (most of the below are strings in cpp)
-> // TODO: why isn't this outside the ifdef, with it as t/s3?! << reorder g_depthTexture and g_tileTexture in DeferredLightingPixel.hlsl (also: test non-tiled lighting)
+x // TODO: why isn't this outside the ifdef, with it as t/s3?! << reorder g_depthTexture and g_tileTexture in DeferredLightingPixel.hlsl (also: test non-tiled lighting)
 > // TODO: both ShadowSceneRendererPass and i think reflection passes are going to end up calling View::BeginView() << initables run twice per frame
 ? [shadow render doesn't need a colour buffer] // TODO: should be 'none' << yeah, should fix that, but it can wait
 - // TODO: no downscale support? << deferred has a downscale, but it isn't applied to shadow map
 - // 'SceneRenderPass_Opaque' (TODO: this is a really weird setup) << MaterialSetup.h defines DefaultRenderPess = 2
 ? // TODO: less dodgy up vector << this is pretty shonky tbh
-> test [forward and] non-tiled lighting (tbh i haven't tried stencil since flexible lighting) << forward now fixed
+x test [forward and] non-tiled lighting (tbh i haven't tried stencil since flexible lighting) << forward now fixed. forward doesn't support tiled anyway :P
 - [frustum opt] // TODO: if the shadow pass remains a separate SceneRendererPass
 - probably objects should have a 'shadow caster' flag, which we can use to keep them out of the shadow pass: 'everything' is a reasonable default for now
   this is basically just the objects SceneRenderPass flags
 - probably should use "shadowmap" more than "shadow"
 - i'd like to be able to debug render depth buffers, discussed in https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
 > the terrain's sun is in the opposite direction it should be :P
+
+tiled lighting
+- forward should support this
+- i've got a compute branch but idk what state it's in
