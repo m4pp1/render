@@ -945,6 +945,16 @@ void Device::ShadowMap_Detach()
     g_shadowSampler = nullptr;
 }
 
+void Device::Shadow_BeginReceive()
+{
+    gDX11.Shadow_BeginReceive();
+}
+
+void Device::Shadow_EndReceive()
+{
+    gDX11.Shadow_EndReceive();
+}
+
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     // shared code

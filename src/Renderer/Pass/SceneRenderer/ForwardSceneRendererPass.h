@@ -45,6 +45,7 @@ protected:
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
+        setup.SetShadowReceivePass();
         setup.SetIsResult();
         setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale);

@@ -166,6 +166,8 @@ public:
 
     void ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup);
     void ShadowMap_Detach();
+    void Shadow_BeginReceive();
+    void Shadow_EndReceive();
 
     void SetShadowParams(const ShadowParams& shadowParams) { m_shadowParams = shadowParams; }
     const ShadowParams& GetShadowParams() const { return m_shadowParams; }

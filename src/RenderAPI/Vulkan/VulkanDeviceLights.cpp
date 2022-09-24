@@ -77,3 +77,11 @@ void Device::ShadowMap_Detach()
 {
     gVulkan.ShadowMap_Detach();
 }
+
+void Device::Shadow_BeginReceive()
+{
+}
+
+void Device::Shadow_EndReceive()
+{
+}

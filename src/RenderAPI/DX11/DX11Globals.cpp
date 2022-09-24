@@ -438,9 +438,6 @@ void DX11Globals::BeginView()
 {
     memset(m_globalSRV, 0, sizeof(m_globalSRV));
     memset(m_globalSampler, 0, sizeof(m_globalSampler));
-
-    m_globalSRV    [ShaderType_Frag][FirstShadowSlot + 0] = m_shadowSRV;
-    m_globalSampler[ShaderType_Frag][FirstShadowSlot + 1] = m_shadowSampler;
 }
 
 void DX11Globals::ClearCurrentDepthStencil()
@@ -455,6 +452,18 @@ void DX11Globals::ClearShaderResources()
 
     m_immediateContext->VSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Vert]);
     m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Frag]);
+}
+
+void DX11Globals::Shadow_BeginReceive()
+{
+    m_globalSRV    [ShaderType_Frag][FirstShadowSlot + 0] = m_shadowSRV;
+    m_globalSampler[ShaderType_Frag][FirstShadowSlot + 1] = m_shadowSampler;
+}
+
+void DX11Globals::Shadow_EndReceive()
+{
+    m_globalSRV    [ShaderType_Frag][FirstShadowSlot + 0] = nullptr;
+    m_globalSampler[ShaderType_Frag][FirstShadowSlot + 1] = nullptr;
 }
 
 void DX11Globals::GetGlobalShaderResources(ShaderType shaderType, ID3D11ShaderResourceView** srv, ID3D11SamplerState** sampler, const size_t maxSlots)

@@ -104,6 +104,7 @@ struct SubPass
     static const int Flag_DepthTest         = 0x20;
     static const int Flag_DepthWrite        = 0x40;
     static const int Flag_StencilClear      = 0x80;
+    static const int Flag_ShadowReceiverPass    = 0x100;
 
     SubPass(const Pass::SubPassSetup& passSetup);
 

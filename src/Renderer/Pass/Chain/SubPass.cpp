@@ -477,6 +477,9 @@ void SubPass::Begin(Device* device)
     if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
         m_name = m_name;
 
+    if (m_flags & Flag_ShadowReceiverPass)
+        device->Shadow_BeginReceive();
+
 #ifdef USE_FAKE_RENDER_PASSES
 #else
     if (m_flags & Flag_UseRenderPass)
@@ -570,4 +573,7 @@ void SubPass::End(Device* device)
         device->EndPass(m_currDynamicData->m_renderPass);
 
     //TODO:m_currDynamicData = nullptr;
+
+    if (m_flags & Flag_ShadowReceiverPass)
+        device->Shadow_EndReceive();
 }
