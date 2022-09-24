@@ -788,7 +788,7 @@ void Device::BeginFrame()
     gDX11.BeginFrame();
 }
 
-void Device::BeginView()
+void Device::BeginView(const bool runInitables)
 {
     gDX11.BeginView();
 
@@ -812,9 +812,11 @@ void Device::BeginView()
 
     //ClearCurrentDepthStencil(); << don't do this, we don't want to access anything, we haven't set targets and ViewVars is largely legacy now
 
-    // should these be in BeginFrame?
-    for (DeviceInitable* initable : m_initables)
-        initable->BeginView(this);
+    // placement of these is a little odd, i'd considered BeginFrame(), but DeviceInitable interface does rely on a view/camera
+    // should these be in BeginFrame? 
+    if (runInitables)
+        for (DeviceInitable* initable : m_initables)
+            initable->BeginView(this);
 }
 
 void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)

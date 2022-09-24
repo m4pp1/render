@@ -24,7 +24,7 @@ class DeferredSceneRendererRenderPass : public SceneRendererPass
 public:
     DeferredSceneRendererRenderPass(
         const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const char* shadowName, // TODO: passing in one shadow buffer is a bit clunky
-        const bool hasSkyBox,
+        const int sceneRendererFlags,
         const DeferredLightingType deferredLightingType,
         const VelocityFormat velocityFormat);
     ~DeferredSceneRendererRenderPass();

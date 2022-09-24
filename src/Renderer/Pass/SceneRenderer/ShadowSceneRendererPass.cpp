@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
 
-ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox)
-    : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, 0)
+ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
+    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)
 {
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
     RegisterRangedFloat("Shadows.orthoXY", m_shadowParams.m_cpp.orthoXY, 1.0f, 10.0f);

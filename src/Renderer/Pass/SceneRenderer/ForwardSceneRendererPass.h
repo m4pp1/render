@@ -12,8 +12,8 @@
 class ForwardSceneRendererRenderPass : public SceneRendererPass
 {
 public:
-    ForwardSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const char* shadowName, const bool hasSkyBox)
-        : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, 0)
+    ForwardSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const char* shadowName, const int sceneRendererFlags)
+        : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)
         , m_shadowName(shadowName)
     {
         if (m_shadowName)
@@ -45,7 +45,7 @@ protected:
             setup.AddFragDepthPassInput("g_shadowTexture", m_shadowName, true);
         }
 
-        setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
+        setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
         setup.SetShadowReceivePass();

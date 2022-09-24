@@ -354,13 +354,14 @@ void CameraVars::Set(Camera* camera, const glm::vec3& cameraOffset)
 }
 
 // note: transpose was previously only used on Vulkan if USE_TRANSPOSED_MATRICES was defined
-void Device::SetCamera(Camera* camera, glm::vec3 cameraOffset)
+void Device::SetCamera(Camera* camera, glm::vec3 cameraOffset, const bool runInitables)
 {
     CameraVars& vars = m_cameraVars;
     vars.Set(camera, cameraOffset);
 
-    for (DeviceInitable* initable : m_initables)
-        initable->SetCamera(camera);
+    if (runInitables)
+        for (DeviceInitable* initable : m_initables)
+            initable->SetCamera(camera);
 
     // cache vars
     const glm::matrix& currView = camera->GetViewMatrix();

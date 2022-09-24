@@ -883,7 +883,7 @@ notes: trying to fix git's www frontend
 
 shadows (most of the below are strings in cpp)
 x // TODO: why isn't this outside the ifdef, with it as t/s3?! << reorder g_depthTexture and g_tileTexture in DeferredLightingPixel.hlsl (also: test non-tiled lighting)
-> // TODO: both ShadowSceneRendererPass and i think reflection passes are going to end up calling View::BeginView() << initables run twice per frame
+x // TODO: both ShadowSceneRendererPass and i think reflection passes are going to end up calling View::BeginView() << initables run twice per frame
 ? [shadow render doesn't need a colour buffer] // TODO: should be 'none' << yeah, should fix that, but it can wait
 - // TODO: no downscale support? << deferred has a downscale, but it isn't applied to shadow map
 - // 'SceneRenderPass_Opaque' (TODO: this is a really weird setup) << MaterialSetup.h defines DefaultRenderPess = 2
@@ -899,3 +899,6 @@ x test [forward and] non-tiled lighting (tbh i haven't tried stencil since flexi
 tiled lighting
 - forward should support this
 - i've got a compute branch but idk what state it's in
+
+misc
+- lol i think the bloom downscale has some (clamping?) bugs, look at the textures in terrain_test

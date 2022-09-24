@@ -32,10 +32,10 @@ const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
     const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const char* shadowName,
-    const bool hasSkyBox,
+    const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
-    : SceneRendererPass(sceneName, format, downscale, depthName, hasSkyBox, SceneFlags_IsDeferredPass)
+    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, SceneFlags_IsDeferredPass)
     , m_shadowName(shadowName)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
@@ -152,7 +152,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
         sprintf(passName, "%s-skybox", GetName());
 
         SubPassSetup setup(templateData, passName);
-        setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, HasSkyBox() ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         if (m_writeVelocityInSkyBox)
             setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, LoadOp_DontCare, m_velocityRenderTargetFormat, &VelocityClearColour);

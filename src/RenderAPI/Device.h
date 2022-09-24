@@ -159,9 +159,9 @@ public:
     glm::matrix BuildWorldViewProjectionMatrix(const glm::matrix& worldMatrix, Camera* camera);
 
     void BeginFrame();
-    void BeginView();
+    void BeginView(const bool runInitables);
 
-    void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0));
+    void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0), const bool runInitables = false);
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
     void ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup);

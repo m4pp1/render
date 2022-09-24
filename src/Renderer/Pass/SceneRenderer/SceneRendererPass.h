@@ -9,15 +9,18 @@ class ViewLighting;
 class Camera;
 class Scene;
 
+constexpr int SceneRendererFlags_HasSkyBox    = 0x0001;
+constexpr int SceneRendererFlags_RunInitables = 0x0002;
+
 class SceneRendererPass : public Pass
 {
 public:
-    SceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const bool hasSkyBox, const int sceneFlags)
+    SceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
         : Pass(sceneName)
         , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)
-        , m_hasSkyBox(hasSkyBox)
+        , m_sceneRendererFlags(sceneRendererFlags)
         , m_sceneFlags(sceneFlags)
     {
     }
@@ -36,7 +39,8 @@ public:
 
     void Begin(Device* device)
     {
-        m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags);
+        bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
+        m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables);
     }
 
     void End(Device* device)
@@ -50,6 +54,8 @@ protected:
         m_view->RenderPass(device, *m_scene, sceneRenderPass);
     }
 
+    bool HasSkyBox() const { return (m_sceneRendererFlags & SceneRendererFlags_HasSkyBox) != 0; }
+
     View* m_view;
     Camera* m_camera;
     Scene* m_scene;
@@ -57,6 +63,6 @@ protected:
     DeviceRenderTargetFormat m_format;
     int m_downscale;
     const char* m_depthName;
-    bool m_hasSkyBox;
+    int m_sceneRendererFlags;
     int m_sceneFlags;
 };

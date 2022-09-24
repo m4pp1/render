@@ -10,7 +10,7 @@ void Device::BeginFrame()
     gVulkan.BeginFrame();
 }
 
-void Device::BeginView()
+void Device::BeginView(const bool runInitables)
 {
     //m_frameViewVars = customViewVars ? customViewVars : &m_defaultViewVars;
 
@@ -30,8 +30,9 @@ void Device::BeginView()
 
     ClearCurrentDepthStencil();*/
 
-    for (DeviceInitable* initable : m_initables)
-        initable->BeginView(this);
+    if (runInitables)
+        for (DeviceInitable* initable : m_initables)
+            initable->BeginView(this);
 }
 
 void Device::EndView()

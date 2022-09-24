@@ -22,7 +22,7 @@ public:
 
     void SetCameraOffset(const glm::vec3& cameraOffset) { m_cameraOffset = cameraOffset; }
 
-    void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags);
+    void RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags, const bool runInitables);
     void RenderPass(Device* device, Scene& scene, const SceneRenderPass sceneRenderPass);
     void RenderEnd(Device* device, Scene& scene);
 
