@@ -857,26 +857,41 @@ flexible descriptor set cleanup (moved from ReadmeVulkan.txt)
   - release build doesn't startup 
 x fix the DONTCARE stuff
 
-note
-CMakeLists.txt
-- set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"$(ProjectDir)/src/contrib/d3dx12\"")
-+ set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"$(ProjectDir)../src/contrib/d3dx12\"")
+notes, buildfix:
+  CMakeLists.txt
+  - set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"$(ProjectDir)/src/contrib/d3dx12\"")
+  + set_source_files_properties(${wic_loader_src} COMPILE_FLAGS "${old_flags} -I\"$(ProjectDir)../src/contrib/d3dx12\"")
 
-odroid git moans
-  detected dubious ownership in repository 
-  google suggets it's got something to do with submodules
-https://stackoverflow.com/questions/72978485/git-submodule-update-failed-with-fatal-detected-dubious-ownership-in-repositor ->
-https://github.com/git/git/commit/8959555cee7ec045958f9b6dd62e541affb7e7d9
-ok, so the user <presumably running the webserver> doesn't match root, that sounds like a good thing :P
-ok, it's listening on port 2000, which is apache
-tcp6       0      0 :::2000                 :::*                    LISTEN      758/apache2
-apache is running as www-data
+notes: trying to fix git's www frontend
+  odroid git moans
+    detected dubious ownership in repository 
+    google suggets it's got something to do with submodules
+  https://stackoverflow.com/questions/72978485/git-submodule-update-failed-with-fatal-detected-dubious-ownership-in-repositor ->
+  https://github.com/git/git/commit/8959555cee7ec045958f9b6dd62e541affb7e7d9
+  ok, so the user <presumably running the webserver> doesn't match root, that sounds like a good thing :P
+  ok, it's listening on port 2000, which is apache
+  tcp6       0      0 :::2000                 :::*                    LISTEN      758/apache2
+  apache is running as www-data
+  hmm, actually folder ownership is a bit weird, most are user 1024
+  this doesn't exist in /etc/passwd or /etc/groups
+  www-data is 33
+  mapmon is exclusively owned by root
+  ok, if we look in my local .git/config i'm using root
+  this doesn't work
+    git config --global --add safe.directory '*'
+  althogh it did add to ~/.gitconfig
 
-hmm, actually folder ownership is a bit weird, most are user 1024
-this doesn't exist in /etc/passwd or /etc/groups
-www-data is 33
-mapmon is exclusively owned by root
-ok, if we look in my local .git/config i'm using root
-this doesn't work
-  git config --global --add safe.directory '*'
-althogh it did add to ~/.gitconfig
+shadows (most of the below are strings in cpp)
+> // TODO: why isn't this outside the ifdef, with it as t/s3?! << reorder g_depthTexture and g_tileTexture in DeferredLightingPixel.hlsl (also: test non-tiled lighting)
+> // TODO: both ShadowSceneRendererPass and i think reflection passes are going to end up calling View::BeginView() << initables run twice per frame
+? [shadow render doesn't need a colour buffer] // TODO: should be 'none' << yeah, should fix that, but it can wait
+- // TODO: no downscale support? << deferred has a downscale, but it isn't applied to shadow map
+- // 'SceneRenderPass_Opaque' (TODO: this is a really weird setup) << MaterialSetup.h defines DefaultRenderPess = 2
+? // TODO: less dodgy up vector << this is pretty shonky tbh
+> test [forward and] non-tiled lighting (tbh i haven't tried stencil since flexible lighting) << forward now fixed
+- [frustum opt] // TODO: if the shadow pass remains a separate SceneRendererPass
+- probably objects should have a 'shadow caster' flag, which we can use to keep them out of the shadow pass: 'everything' is a reasonable default for now
+  this is basically just the objects SceneRenderPass flags
+- probably should use "shadowmap" more than "shadow"
+- i'd like to be able to debug render depth buffers, discussed in https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
+> the terrain's sun is in the opposite direction it should be :P
