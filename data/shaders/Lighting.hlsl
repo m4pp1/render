@@ -1,5 +1,6 @@
 #include "VulkanBindings.hlsl"
 #include "LightingStructs.hlsl"
+#include "Shadows.hlsl"
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
@@ -121,8 +122,7 @@ float3 ApplyLighting(
     float3 vNormalView,
     float3 vDiffuseColour,
     float3 vSpecularColour,
-    float  fSpecularPower,
-    float  fShadow)
+    float  fSpecularPower)
 {
     // pack data up into a struct so the code looks cleaner
     // in practice the optimiser is insanely good at removing all this)
@@ -152,7 +152,16 @@ float3 ApplyLighting(
     colour += ApplyPosLight(pix, lightData.g_lights[1]);
     #endif
 
-    colour *= (1.0f - fShadow);
+    #ifdef USE_SHADOWS
+    float2 shadowUV;
+    float shadow = CalculateShadow(lightData, vPositionView, shadowUV);
+    colour *= (1.0f - shadow);
+
+    // debugs:
+    //colour.r = shadow;
+    //colour.rg = shadowUV; colour.b = shadow;
+    #endif
+
     colour += ambient;
 
     return LinearToGamma(colour);

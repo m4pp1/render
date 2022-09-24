@@ -1,6 +1,5 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
-#include "Shadows.hlsl"
 #include "GenericShared.hlsl"
 #include "PushConstants.hlsl"
 
@@ -272,19 +271,13 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     specColour *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
     #endif
 
-    float2 shadowUV;
-    float shadow = CalculateShadow(g_lighting, Input.vPositionView, shadowUV);
-    //colour.r = shadow;
-    //colour.rg = shadowUV; colour.b = shadow;
-
     colour.rgb = ApplyLighting(
         g_lighting,
         Input.vPositionView,
         Input.vNormal,
         colour.rgb, // diffuse
         specColour,
-        g_vMatSpecularShininess,
-        shadow);
+        g_vMatSpecularShininess);
     #endif
 
     #ifdef REFLECT_TEXTURE

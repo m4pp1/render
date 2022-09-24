@@ -42,10 +42,4 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 	return shadow;
 }
-#else
-float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV)
-{
-	outShadowUV = float2(0, 0);
-	return 0;
-}
 #endif

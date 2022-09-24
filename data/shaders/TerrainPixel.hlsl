@@ -1,7 +1,6 @@
 #include "CommonPixel.hlsl"
 #include "TerrainShared.hlsl"
 #include "Lighting.hlsl"
-#include "Shadows.hlsl"
 
 // workaround simple planar sampling by sampling in 3 axes, and weighting by normal
 #define TRI_PLANAR_TEXTURE_PROJECTION
@@ -220,11 +219,6 @@ PS_OUTPUT main(VertexToPixel Input)
     }
     //colour = fade;
 
-    float2 shadowUV;
-    float shadow = CalculateShadow(g_lighting, Input.posView, shadowUV);
-    //colour.r = shadow;
-    //colour.rg = shadowUV; colour.b = shadow;
-
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
     //output.diffuseColour = float4(1, 1, 1, 1);
@@ -241,12 +235,11 @@ PS_OUTPUT main(VertexToPixel Input)
 #else
     output.finalColour.rgb = ApplyLighting(
         g_lighting,
-        Input.pos.xyz,
+        Input.posView,
         normal.xyz,//Input.normal,
         colour.rgb,
         float3(0, 0, 0),
-        1,
-        shadow);
+        1);
 
     output.finalColour.a = colour.a;
 #endif

@@ -1,6 +1,5 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
-#include "Shadows.hlsl"
 #include "DeferredLightingShared.hlsl"
 
 #ifdef VULKAN_USE_SINGLE_LIGHT_PUSH_CONSTANTS
@@ -93,11 +92,6 @@ PSOutput main(VS_TO_FS Input)
     lightData = g_lighting;
     #endif
 
-    float2 shadowUV;
-    float shadow = CalculateShadow(lightData, vPositionView, shadowUV);
-    //colour.r = shadow;
-    //colour.rg = shadowUV; colour.b = shadow;
-
     // lighting
     float3 colour = ApplyLighting(
         lightData,
@@ -105,8 +99,7 @@ PSOutput main(VS_TO_FS Input)
         normal,
         diffuse.rgb,
         specular.rgb,
-        specular.a,
-        shadow);
+        specular.a);
 
     #if defined(WORLD_SPACE) && 0 // debug to check backfaces (and background) aren't getting this shader run on them
     float lum = 0.1f;
