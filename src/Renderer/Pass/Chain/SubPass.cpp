@@ -78,31 +78,6 @@ void SubPass::Attach(Device* device)
         outputs.push_back(ref->m_attachment->m_outputTexture);
     m_ownerPass->Attach_SetOutputTextures(device, outputs, m_customSamplerSetups);
 
-#if 0 // we've gutted renderPassCompatibilityHash now, so don't need this here
-    // vulkan has some compatibility restrictions for RenderPass used with a Pipeline
-    // they are very broad though, we can completely ignore layouts, load/store ops
-    // so really i reckon we just want to make sure we have the same numbers of inputs and outputs
-    // https://www.khronos.org/registry/vulkan/specs/1.0/html/vkspec.html#renderpass-compatibility
-    RollingCRC crc;
-
-    for (const AttachmentRef* attachmentRef : m_outputs)
-    {
-        crc.Add(0x242);
-        crc.Add(attachmentRef->m_attachment->m_type);
-        crc.Add(attachmentRef->m_attachment->m_renderTargetFormat);
-    }
-
-    for (const AttachmentRef* attachmentRef : m_passInputs)
-        if (attachmentRef->m_flags & AttachmentRef::Flag_CanBindAsInput)
-        {
-            crc.Add(0x424);
-            crc.Add(attachmentRef->m_attachment->m_type);
-            crc.Add(attachmentRef->m_attachment->m_renderTargetFormat);
-        }
-
-    uint32_t renderPassCompatibilityHash = crc.Get();
-#endif
-
     // create shaders, vertex buffers, state
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
     {
@@ -183,11 +158,6 @@ void SubPass::Attach(Device* device)
                 break;
             }
         }
-
-        // storing a hash of the pointer should suffice; we just need enough to make a differing RenderPass cause this to create a unique Pipeline
-        //RollingCRC crc;
-        //crc.Add(renderPassCompatibilityHash);
-        //pipelineStateSetup.m_renderPassHash = crc.Get();
 
         char pipeName[256];
         sprintf(pipeName, "%s-pipe", m_name.c_str());

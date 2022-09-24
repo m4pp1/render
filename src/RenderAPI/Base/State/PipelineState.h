@@ -23,7 +23,6 @@ struct PipelineStateSetup
         , m_fragCodeSetup(fragCodeSetup)
         , m_topology(topology)
         , m_hasLightingConfig(false)
-        //, m_renderPassHash(0)
     {
         if (lightingConfig)
         {
@@ -51,8 +50,6 @@ struct PipelineStateSetup
         if (m_hasLightingConfig)
             crc.Add(m_lightingConfig);
 
-        //crc.Add(m_renderPassHash);
-        
         return crc.Get();
     }
 
