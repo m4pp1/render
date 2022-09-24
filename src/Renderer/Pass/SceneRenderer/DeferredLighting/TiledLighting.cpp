@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 #include "TiledLighting.h"
+#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
 #include "RenderAPI/Core/Light/SphereClipping.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
@@ -80,8 +81,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
             // and if it finds a sampler with a matching bind point it'll automatically use the default one we created.
             // so instead we have to make another sampler with a different bindpoint and use that instead
             TextureSamplerSetup sampler;
-            sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
-            sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+            ShadowSceneRendererRenderPass::PopulateSampler(sampler);
             passSetup.AddFragCustomSampler("g_shadowCustomSampler", sampler, true);
         }
 

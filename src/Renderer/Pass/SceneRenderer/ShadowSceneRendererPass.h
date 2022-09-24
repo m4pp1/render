@@ -39,17 +39,20 @@ public:
         RenderScene(device, SceneRenderPass_Shadow);
     }
 
+    static void PopulateSampler(TextureSamplerSetup& sampler)
+    {
+        sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
+        sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+    }
+
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
         SubPassSetup setup(templateData, GetName());
 
-        // TODO: >> fixme block copy from TiledLighting.cpp
         TextureSamplerSetup sampler;
-        sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
-        sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+        PopulateSampler(sampler);
         setup.AddFragCustomSampler("g_shadowCustomSampler", sampler, true);
-        // <<
 
         setup.AddColourOutput(GetName(), BlendMode_None, m_hasSkyBox ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
