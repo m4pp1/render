@@ -153,8 +153,6 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     
     VulkanPipelineStateVariantData variantData;
     #ifdef DEBUG_PIPELINE_VARIANT_KEEPS_SHADER_CODE_SETUP
-    variantData.m_vertSetup = pipelineStateSetup.m_vertCodeSetup;
-    variantData.m_fragSetup = pipelineStateSetup.m_fragCodeSetup;
     variantData.m_variantData = variant;
     #endif
     const bool optimise = !variant.m_unoptimised;
@@ -164,9 +162,15 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
         ShaderCodeSetup setup = (shaderType == ShaderType_Vert) ? pipelineStateSetup.m_vertCodeSetup : pipelineStateSetup.m_fragCodeSetup;
+        setup.AddDefines(variant.m_additionalDefines[shaderType]);
 
-        //if (variant.m_additionalDefines[shaderType].size())
-            setup.AddDefines(variant.m_additionalDefines[shaderType]);
+        #ifdef DEBUG_PIPELINE_VARIANT_KEEPS_SHADER_CODE_SETUP // set these after we've added the variant defines
+        if (shaderType == ShaderType_Vert)
+            variantData.m_vertSetup = setup;
+        else if (shaderType == ShaderType_Frag)
+            variantData.m_fragSetup = setup;
+        #endif
+
         variantData.m_code[shaderType] = std::shared_ptr<ShaderCode>(Device::Get()->Compile(setup, lightingConfig, true, optimise));
 
         // #reflectionnote
@@ -620,7 +624,7 @@ void VulkanPipelineState::PopulateColorBlend(VkPipelineColorBlendStateCreateInfo
     colourBlending.logicOpEnable = VK_FALSE;
     colourBlending.logicOp = VK_LOGIC_OP_COPY; // Optional
     colourBlending.attachmentCount = (uint32_t)m_colorBlendAttachment.size();
-    colourBlending.pAttachments = &m_colorBlendAttachment[0];
+    colourBlending.pAttachments = colourBlending.attachmentCount ? &m_colorBlendAttachment[0] : nullptr;
     colourBlending.blendConstants[0] = 1.0f; // Optional
     colourBlending.blendConstants[1] = 1.0f; // Optional
     colourBlending.blendConstants[2] = 1.0f; // Optional

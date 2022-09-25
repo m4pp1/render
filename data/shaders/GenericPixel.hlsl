@@ -288,7 +288,11 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     colour.a = mask;
     #endif
 
+    #ifdef NO_COLOUR_WRITES
+    #else
     Output.finalColour = colour;
+    #endif
+
 #endif
 
 #ifdef VELOCITY

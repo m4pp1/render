@@ -10,11 +10,14 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Scene/SceneRenderPass.h"
+#include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
 class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
 public:
+    static constexpr bool WriteColourBuffer = true; // enable for debugging
+
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
     
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
@@ -26,7 +29,7 @@ public:
         sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
         sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
 
-        Texture* depthTexture = outputTextures[1]; // depth texture (obviously once colour write is optional, we'll need to search for the depth texture / change this index)
+        Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
         device->ShadowMap_Attach(depthTexture, sampler);
     }
 
@@ -43,27 +46,27 @@ public:
         RenderScene(device, SceneRenderPass_Shadow);
     }
 
-    static void PopulateSampler(TextureSamplerSetup& sampler)
-    {
-        sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
-        sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
-    }
-
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
     {
+        if (!WriteColourBuffer)
+            m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
+
         SubPassSetup setup(templateData, GetName());
-        setup.AddColourOutput(GetName(), BlendMode_None, LoadOp_Clear);
+        if (WriteColourBuffer)
+            setup.AddColourOutput(GetName(), BlendMode_None, LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
         setup.SetIsResult();
         setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale);
+        setup.SetPipelineStateVariant(m_pipelineStateVariant);
         subPassSetups.push_back(setup);
     }
 
     void TweakEventRaised(int id) override;
 
 private:
+    PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
 };

@@ -232,6 +232,7 @@ PS_OUTPUT main(VertexToPixel Input)
     output.normal = PackNormal(Input.normal);
     #endif
 
+#elif defined(NO_COLOUR_WRITES)
 #else
     output.finalColour.rgb = ApplyLighting(
         g_lighting,

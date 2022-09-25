@@ -122,7 +122,10 @@ struct PS_OUTPUT
     #endif
 
 #else
+    #ifdef NO_COLOUR_WRITES
+    #else
     float4 finalColour      : SV_TARGET0;
+    #endif
 
     #ifdef VELOCITY
     float2 velocity         : SV_TARGET1;

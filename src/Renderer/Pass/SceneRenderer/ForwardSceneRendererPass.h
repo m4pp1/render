@@ -22,16 +22,12 @@ public:
 
     void Render(Device* device, const RenderData& renderData)
     {
-        device->PushPipelineStateVariant(m_pipelineStateVariant);
-
         for (int pass = SceneRenderPass_SkyBox; pass < num_SceneRenderPass; ++pass) // note: skip SceneRenderPass_Shadow, which is handled elsewhere
         {
             ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)pass));
 
             RenderScene(device, (SceneRenderPass)pass);
         }
-
-        device->PopPipelineStateVariant();
     }
 
 protected:
@@ -52,6 +48,7 @@ protected:
         setup.SetIsResult();
         setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale);
+        setup.SetPipelineStateVariant(m_pipelineStateVariant);
         subPassSetups.push_back(setup);
     }
 

@@ -67,6 +67,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     #if defined(DEFERRED_LIGHTING_DEBUG_POS_BUFFER) && defined(LIGHTING)
     Output.position = float4(Input.vPositionView, 1);
     #endif
+#elif defined(NO_COLOUR_WRITES)
 #else
     Output.finalColour = colour;
 #endif

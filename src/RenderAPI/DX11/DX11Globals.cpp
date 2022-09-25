@@ -311,7 +311,10 @@ void DX11Globals::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView
 
     // Set the viewport (guess, also very clunky)
     ID3D11Resource* resource = NULL;
-    ppRenderTargetViews[0]->GetResource(&resource);
+    if (ppRenderTargetViews[0])
+        ppRenderTargetViews[0]->GetResource(&resource);
+    else
+        pDepthStencilView->GetResource(&resource);
 
     ID3D11Texture2D* tex2D = NULL;
     resource->QueryInterface(__uuidof(ID3D11Texture2D), (LPVOID*)&tex2D);
