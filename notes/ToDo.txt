@@ -894,7 +894,7 @@ x test [forward and] non-tiled lighting (tbh i haven't tried stencil since flexi
   this is basically just the objects SceneRenderPass flags
 - probably should use "shadowmap" more than "shadow"
 - i'd like to be able to debug render depth buffers, discussed in https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
-> the terrain's sun is in the opposite direction it should be :P
+x the terrain's sun is in the opposite direction it should be :P
 
 tiled lighting
 - forward should support this

@@ -35,7 +35,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     , m_scale(20.0f)
     , m_heightScale(1.0f)
     , m_skyScale(2.0f)
-    , m_sunDistance(25.0f)
+    , m_sunDistance(50.0f)
     , m_sunHeightBodge(0.7f)
     , m_sunScale(0.25f)
     , m_sunLuma(500.0f)
@@ -166,7 +166,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
     RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.5f, 4.0f);
 
-    RegisterRangedFloat("Landscape.Sun.Distance", m_sunDistance, 0, 50.0f);
+    RegisterRangedFloat("Landscape.Sun.Distance", m_sunDistance, 0, 100.0f);
     RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);
     RegisterRangedFloat("Landscape.Sun.Scale", m_sunScale, 0, 4.0f);
     RegisterRangedFloat("Landscape.Sun.Luminance", m_sunLuma, 0, 50);
@@ -210,9 +210,7 @@ void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVe
 #endif
 
     glm::vec3 pos(globalLightVector);
-    pos.x *= m_sunDistance;
-    pos.y *= m_sunDistance;
-    pos.z *= m_sunDistance;
+    pos *= -m_sunDistance;
 
     if (m_sunHeightBodge)
         pos.y = m_sunHeightBodge; // interim hack
