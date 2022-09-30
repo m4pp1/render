@@ -778,21 +778,27 @@ void PassChain::Begin(Device* device)
     bool addedTransitions = false;
     for (Pass* pass : m_passes)
     {
+        // tbh this process is a waste for anything other than DebugPass
+
         // gather our subpasses, to avoid running the next bit of logic multiple times
         std::vector<SubPass*> subPasses;
         for (SubPass* subPass : m_subPasses)
             if (subPass->m_ownerPass == pass)
                 subPasses.push_back(subPass);
 
-        // gather input textures (for our use case, it doesn't matter if there are duplicates)
-        std::vector<Texture*> inputTextures;
+        // gather attachments (for our use case, it doesn't matter if there are duplicates in inputTextures[])
+        std::vector<Texture*> inputTextures, outputTextures;
         for (SubPass* subPass : subPasses)
+        {
             for (const AttachmentRef* attachmentRef : subPass->m_passInputs)
                 inputTextures.push_back(attachmentRef->m_attachment->m_outputTexture); // m_outputTexture is a very weird name :P
+            for (const AttachmentRef* attachmentRef : subPass->m_outputs)
+                outputTextures.push_back(attachmentRef->m_attachment->m_outputTexture);
+        }
 
         // get whatever additional transitions it might need
         std::vector<Pass::AdditionalTransition> additionalTransitions;
-        pass->GetAdditionalTransitions(inputTextures, additionalTransitions);
+        pass->GetAdditionalTransitions(inputTextures, outputTextures, additionalTransitions);
 
         if (additionalTransitions.size())
         {

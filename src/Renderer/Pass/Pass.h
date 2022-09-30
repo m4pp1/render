@@ -386,7 +386,7 @@ public:
         const char*     m_name;
         bool            m_optional = false;
     };
-    virtual void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
+    virtual void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
 
     virtual void Begin(Device* device) {}
     struct RenderData

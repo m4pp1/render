@@ -10,9 +10,9 @@ namespace DebugQuad
 
     void BeginView();
     void Queue(Texture* texture, const glm::vec2& pos, const glm::vec2& size);
-    void PreRender(Device* device, const bool manualTransition);
+    void PreRender(Device* device);
     void RenderAll(Device* device);
-    void PostRender(Device* device, const bool manualTransition);
+    void PostRender(Device* device);
 
     void Done(Device* device);
 }

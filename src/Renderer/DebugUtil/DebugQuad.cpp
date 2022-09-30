@@ -10,19 +10,6 @@
 #include "System/Log.h"
 #include "Maths/MiscGLM.h"
 
-#ifdef VULKAN
-    // this code hasn't been tested for a while, see USE_RENDER_PASS_FOR_INPUT
-    // TODO: if it can be made to work again, clean up the filthy include, else just remove it
-    //#define VULKAN_MANUAL_TRANSITION
-#endif
-
-#ifdef VULKAN_MANUAL_TRANSITION
-    // very naughty
-    #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
-#endif
-
-//#define DEBUG_QUAD
-
 namespace DebugQuad
 {
     PipelineState* g_pipelineState;
@@ -38,9 +25,6 @@ namespace DebugQuad
         void*           pushState;
         // PreRender() -> PostRender()
         Material*       material;
-        #ifdef VULKAN_MANUAL_TRANSITION
-        VkImageLayout   oldLayout;
-        #endif
     } g_quads[MaxQuads];
     size_t g_numQuads = 0;
     size_t g_numAttempted = 0;
@@ -108,16 +92,11 @@ namespace DebugQuad
         #endif
     }
 
-    void PreRender(Device* device, const bool manualTransition)
+    void PreRender(Device* device)
     {
         for (int i = 0; i < g_numQuads; ++i)
         {
             Quad& quad = g_quads[i];
-
-            #ifdef DEBUG_QUAD
-            if (quad.texture->GetName() == "mainScene-velocity")
-                printf("plap\n");
-            #endif
 
             // moved from BeginFrame(), which tbh is considerably more sane. that was stale data
             GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
@@ -126,31 +105,6 @@ namespace DebugQuad
             matSetup.m_name = "DebugQuad";
             matSetup.SetTexture(ShaderType_Frag, texSetup);
             quad.material = MaterialManager::Alloc(g_pipelineState, matSetup);
-
-            #ifdef DEBUG_QUAD
-            Log("PreRender: transitioning %s to RO\n", quad.texture->GetName().c_str());
-            #endif
-
-            #ifdef VULKAN
-                #ifdef VULKAN_MANUAL_TRANSITION
-                if (manualTransition)
-                {
-                    Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
-                    Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
-                    quad.oldLayout = subresourceState->m_imageLayout;
-                    image.TransitionImageLayout(
-                        gVulkan.m_currCommandBuffer->Get(),
-                        0, image.m_mipLevels,
-                        0, image.m_numLayers,
-                        image.m_format,
-                        subresourceState->m_imageLayout,
-                        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                        VK_IMAGE_ASPECT_COLOR_BIT);
-                }
-                #else
-                assert(!manualTransition);
-                #endif
-            #endif
         }
     }
 
@@ -175,10 +129,6 @@ namespace DebugQuad
                 device->SetMaterial(quad.material);
                 device->SetObjectRenderData(objectRenderData);
 
-                #ifdef DEBUG_QUAD
-                Log("RenderAll: render %s\n", quad.texture->GetName().c_str());
-                #endif
-
                 device->Draw((uint)4, 0);
             }
 
@@ -187,31 +137,11 @@ namespace DebugQuad
         }
     }
 
-    void PostRender(Device* device, const bool manualTransition)
+    void PostRender(Device* device)
     {
         for (int i = 0; i < g_numQuads; ++i)
         {
             Quad& quad = g_quads[i];
-
-            #ifdef DEBUG_QUAD
-            Log("PostRender: render %s\n", quad.texture->GetName().c_str());
-            #endif
-
-            #ifdef VULKAN_MANUAL_TRANSITION
-            if (manualTransition && quad.oldLayout != VK_IMAGE_LAYOUT_UNDEFINED)
-            {
-                Image& image = (Image&)((VulkanTexture*)quad.texture)->GetCurrentSwapImage();
-                Image::SubresourceState* subresourceState = image.GetSubresourceState(0, 0);
-                image.TransitionImageLayout(
-                    gVulkan.m_currCommandBuffer->Get(),
-                    0, image.m_mipLevels,
-                    0, image.m_numLayers,
-                    image.m_format,
-                    subresourceState->m_imageLayout,
-                    quad.oldLayout,
-                    VK_IMAGE_ASPECT_COLOR_BIT);
-            }
-            #endif
 
             MaterialManager::Free(quad.material);
         }

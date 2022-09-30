@@ -122,18 +122,37 @@ void DebugPass::Update(const TemplateData& templateData)
     }
 }
 
-void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions)
+void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
 {
 #ifdef DEBUG_RENDER_TEXTURE
     if (m_texture)
     {
-        bool found = false;
-        for (Texture* texture : inputTextures)
-            if (texture == m_texture)
-                found = false;
+        // we can't debug render textures which are an output of this pass (as they'd be an input and an output), so skip if it is
+        {
+            bool found;
+            do
+            {
+                found = false; // should really learn how to use find :P
+                for (Texture* texture : outputTextures)
+                    if (m_texture == texture)
+                        found = true;
 
-        if (!found)
-            additionalTransitions.push_back(AdditionalTransition(m_texture));
+                if (found)
+                    NextTexture();
+            } while (found);
+        }
+    
+        // add the texture we want to render as a pass input, so the pass system transitions it for us
+        {
+            // except if it's already an input, which would be redundant
+            bool found = false;
+            for (Texture* texture : inputTextures)
+                if (texture == m_texture)
+                    found = false;
+
+            if (!found)
+                additionalTransitions.push_back(AdditionalTransition(m_texture));
+        }
     }
 #endif
 }
@@ -141,12 +160,6 @@ void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextu
 void DebugPass::NextTexture()
 {
     m_texture = TextureManager::DEBUG_GetNext(m_texture);
-
-#ifdef USE_RENDER_PASS_FOR_INPUT
-    // terrible placeholder solution to 'our input is output' (with current set of enabled passes)
-    while (m_texture->GetName() == "taa-history1" || m_texture->GetName() == "taa-history0")
-        m_texture = TextureManager::DEBUG_GetNext(m_texture);
-#endif
 }
 
 // called when the View which contains us (often part of a SceneRendererPass) begins
@@ -253,27 +266,6 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     // basic validation check
     m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
 
-    // if our debug texture is one of our input textures we're going to have problems
-    // where we fight the Pass systems transitions with anything we try to do
-    // so simply avoid those textures for now
-#ifdef USE_RENDER_PASS_FOR_INPUT
-#else
-   // this logic doesn't work any more because we are called after we've added to the pass
-   // and yet back then, we don't know what our inputs are.
-   // probably a reasonable shim is to support 'general' (input+output)
-  
-    if (m_texture->GetName() == "taa-history1")
-        printf("plap\n");
-
-    bool textureInvalid = false;
-    for (Texture* texture : inputTextures)
-        if (m_texture == texture)
-            textureInvalid = true;
-
-    if (textureInvalid)
-        m_texture = TextureManager::DEBUG_GetNext(m_texture);
-#endif
-
 #ifdef DEBUG_RENDER_TEXTURE
     // if we have a texture, show it
     if (m_texture)
@@ -298,11 +290,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     }
 
     // some clunky flow control for DebugQuad
-#ifdef USE_RENDER_PASS_FOR_INPUT
-    DebugQuad::PreRender(device, false);
-#else
-    DebugQuad::PreRender(device, true);
-#endif
+    DebugQuad::PreRender(device);
 #endif
 }
 
@@ -322,9 +310,5 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
 // called at end of Pass
 void DebugPass::End(Device* device)
 {
-#ifdef USE_RENDER_PASS_FOR_INPUT
-    DebugQuad::PostRender(device, false);
-#else
-    DebugQuad::PostRender(device, true);
-#endif
+    DebugQuad::PostRender(device);
 }
