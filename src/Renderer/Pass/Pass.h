@@ -371,7 +371,11 @@ public:
         bool*                       m_enabledFlagPtr;
     };
 
-    struct AdditionalTransition
+    virtual void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) = 0;
+
+    virtual void Attach(Device* device) {}
+
+    struct AdditionalTransition // move this after Update()
     {
         AdditionalTransition(Texture* texture) : m_texture(texture), m_name(nullptr), m_optional(false) {}
         AdditionalTransition(const char* existingAttachmentName, bool optional) : m_texture(nullptr), m_name(existingAttachmentName), m_optional(optional) {}
@@ -380,11 +384,9 @@ public:
         const char*     m_name;
         bool            m_optional = false;
     };
+    virtual void Update(const TemplateData& templateData /*REMOVE_ME:*/, std::vector<AdditionalTransition>& additionalTransitions) {}
+    virtual void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
 
-    virtual void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) {}
-    virtual void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) = 0;
-
-    virtual void Attach(Device* device) {}
     virtual void Begin(Device* device) {}
     struct RenderData
     {

@@ -839,10 +839,10 @@ debug texture viewer
 - i kinda think if we detach/attach during acquire or present, we should drop the frame. it complicates the viewer
 - something with Pass::Update() producing 'extraInputs' output for Pass to transition for us
   (search 'extraInputs' in ReadMeVulkan.txt, also notes on paper)
-- implement for dx11
+x implement for dx11
+- some more notes about this in ReadMeVulkan. basically it's now fundamentally broken now, reordering may fix
 
 NOTE: current work is in compute_lighting branch
-
 
 flexible descriptor set cleanup (moved from ReadmeVulkan.txt)
 - actually start fixing shaders so we're not creating a load of samplers we don't need
@@ -898,12 +898,21 @@ x the terrain's sun is in the opposite direction it should be :P
 - functional stuff, see https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
   - fix peter panning
   - blurring (pcf)
-    also mentioned in https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps which uses 4 taps
-  - cascading shadow maps (using either texture array or uv windows)
+    - link above has a 9 tap
+    - this is mentioned in https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps which uses 4 taps
+      and says it has hardware support
+  - zoom
+    - cascading shadow maps (using either texture array or uv windows)
+    - just tightening the clip window (see the first reply, which summarises the end result of thread it links to.
+      (though note: he's changed conventions in the some weird ways, i forget the details)
+      https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
 
 tiled lighting
 - forward should support this
-- i've got a compute branch but idk what state it's in
+- i've got a compute branch but idk what state it's in (see "compute" above)
 
 misc
 - lol i think the bloom downscale has some (clamping?) bugs, look at the textures in terrain_test
+- Log("CMD_BindDescriptorSetsToCurrentPipeline() null pipeline\n");
+    ^ this is largely harmless i think, but the spam is irritating
+    

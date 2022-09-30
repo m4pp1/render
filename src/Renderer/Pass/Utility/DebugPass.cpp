@@ -14,6 +14,8 @@
 
 #define USE_RENDER_PASS_FOR_INPUT // works with a filthy hack caveat
 
+#define DEBUG_RENDER_TEXTURE
+
 #define DEBUG_PASS_TIME_SMOOTHING
 
 void DebugPass::Init(Device* device)
@@ -110,10 +112,26 @@ void DebugPass::Update(const TemplateData& templateData, std::vector<AdditionalT
         if (Input::Pressed('X'))
             NextTexture();
 
-#ifdef USE_RENDER_PASS_FOR_INPUT
-        additionalTransitions.push_back(AdditionalTransition(m_texture));
-#endif
+//#ifdef USE_RENDER_PASS_FOR_INPUT
+//        additionalTransitions.push_back(AdditionalTransition(m_texture));
+//#endif
     }
+}
+
+void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions)
+{
+#ifdef DEBUG_RENDER_TEXTURE
+    if (m_texture)
+    {
+        bool found = false;
+        for (Texture* texture : inputTextures)
+            if (texture == m_texture)
+                found = false;
+
+        if (!found)
+            additionalTransitions.push_back(AdditionalTransition(m_texture));
+    }
+#endif
 }
 
 void DebugPass::NextTexture()
@@ -252,6 +270,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
         m_texture = TextureManager::DEBUG_GetNext(m_texture);
 #endif
 
+#ifdef DEBUG_RENDER_TEXTURE
     // if we have a texture, show it
     if (m_texture)
     {
@@ -279,6 +298,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     DebugQuad::PreRender(device, false);
 #else
     DebugQuad::PreRender(device, true);
+#endif
 #endif
 }
 

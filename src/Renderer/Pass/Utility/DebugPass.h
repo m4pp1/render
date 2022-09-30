@@ -42,6 +42,7 @@ protected:
     }
 
     void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) override;
+    void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
     void Begin(Device* device) override;
     void PreRender(Device* device, const std::vector<Texture*>& inputTextures) override;
     void Render(Device* device, const RenderData& renderData) override;
