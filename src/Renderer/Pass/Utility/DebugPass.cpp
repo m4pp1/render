@@ -91,10 +91,13 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
 // handle changing before we get anywhere near the rendering process.
 // note: there is still a danger a detach/attach cycle can happen during Acquire
 //       so we should still validate m_texture later
-void DebugPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
+void DebugPass::Update(const TemplateData& templateData)
 {
     if (m_texture)
     {
+        bool advance = false;
+
+        // mouse check
         static bool lastLButtonState;
         const Input::State& state = Input::GetState();
         bool currState = state.m_mouseButtons & Input::State::MouseButtonL;
@@ -104,17 +107,18 @@ void DebugPass::Update(const TemplateData& templateData, std::vector<AdditionalT
             if (mouse.x >= m_buttonMin.x && mouse.x < m_buttonMax.x &&
                 mouse.y >= m_buttonMin.y && mouse.y < m_buttonMax.y)
             {
-                NextTexture();
+                advance = true;
             }
         }
         lastLButtonState = currState;
 
+        // keyboard check
         if (Input::Pressed('X'))
-            NextTexture();
+            advance = true;
 
-//#ifdef USE_RENDER_PASS_FOR_INPUT
-//        additionalTransitions.push_back(AdditionalTransition(m_texture));
-//#endif
+        // process
+        if (advance)
+            NextTexture();
     }
 }
 

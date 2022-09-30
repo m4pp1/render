@@ -375,6 +375,8 @@ public:
 
     virtual void Attach(Device* device) {}
 
+    virtual void Update(const TemplateData& templateData) {}
+
     struct AdditionalTransition // move this after Update()
     {
         AdditionalTransition(Texture* texture) : m_texture(texture), m_name(nullptr), m_optional(false) {}
@@ -384,7 +386,6 @@ public:
         const char*     m_name;
         bool            m_optional = false;
     };
-    virtual void Update(const TemplateData& templateData /*REMOVE_ME:*/, std::vector<AdditionalTransition>& additionalTransitions) {}
     virtual void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
 
     virtual void Begin(Device* device) {}

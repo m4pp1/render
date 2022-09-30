@@ -13,7 +13,7 @@ protected:
     const bool DummyPass = false;
 
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
-    void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) override;
+    void Update(const TemplateData& templateData) override;
 
 private:
     std::string AddReduceSubPasses(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);

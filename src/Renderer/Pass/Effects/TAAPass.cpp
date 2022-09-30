@@ -147,7 +147,7 @@ void TAAPass::Attach(Device* device)
     m_frame = 0;
 }
 
-void TAAPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
+void TAAPass::Update(const TemplateData& templateData)
 {
 #ifdef TAA_JITTER
     glm::vec3 offset;

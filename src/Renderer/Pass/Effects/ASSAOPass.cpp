@@ -349,7 +349,7 @@ float Clamp(const float val, const float min, const float max)
     return std::min(std::max(val, min), max);
 }
 
-void ASSAOPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
+void ASSAOPass::Update(const TemplateData& templateData)
 {
     Camera* camera = Device::Get()->GetCamera();
 

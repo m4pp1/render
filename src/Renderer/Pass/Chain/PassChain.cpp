@@ -738,11 +738,7 @@ void PassChain::Begin(Device* device)
     templateData.m_height = device->GetHeight();
 
     for (Pass* pass : m_passes)
-    {
-        std::vector<Pass::AdditionalTransition> additionalTransitions;
-        pass->Update(templateData, additionalTransitions);
-        assert(additionalTransitions.size() == 0); // just keeping the param for the moment to avoid changing a tonne of code
-    }
+        pass->Update(templateData);
 
     // apply m_externalEnabledFlagPtr, if exists
     for (SubPass* subPass : m_subPasses)

@@ -41,7 +41,7 @@ protected:
         subPassSetups.push_back(setup);
     }
 
-    void Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions) override;
+    void Update(const TemplateData& templateData) override;
     void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
     void Begin(Device* device) override;
     void PreRender(Device* device, const std::vector<Texture*>& inputTextures) override;

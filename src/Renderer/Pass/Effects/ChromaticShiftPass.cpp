@@ -31,7 +31,7 @@ void ChromaticShiftPass::GatherSubPassSetups(const TemplateData& templateData, s
     subPassSetups.push_back(setup);
 }
 
-void ChromaticShiftPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
+void ChromaticShiftPass::Update(const TemplateData& templateData)
 {
     m_fragUB.m_dirty = true;
 }

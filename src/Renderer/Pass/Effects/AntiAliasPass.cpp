@@ -32,7 +32,7 @@ void AntiAliasPass::GatherSubPassSetups(const TemplateData& templateData, std::v
     subPassSetups.push_back(setup);
 }
 
-void AntiAliasPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
+void AntiAliasPass::Update(const TemplateData& templateData)
 {
     Device* device = Device::Get(); // clunky, but pixel size is scaled by 'm_offsetScale'
 

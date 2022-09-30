@@ -96,7 +96,7 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
 #endif
 }
 
-void SSAOPass::Update(const TemplateData& templateData, std::vector<AdditionalTransition>& additionalTransitions)
+void SSAOPass::Update(const TemplateData& templateData)
 {
     m_pixelUB.m_dirty = true; // TODO: could likely go in UpdateScreenSize() if we're sure tweak would also dirty it
 }
