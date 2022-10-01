@@ -137,6 +137,8 @@ file(
 	"${CMAKE_CURRENT_SOURCE_DIR}/data/shaders/*.hlsl"
 )
 list(APPEND ALL_SRC ${SHADER_SOURCE})
+# idk if this is a valid language, i just want anything to stop it trying to hlsl compile these
+set_source_files_properties(${SHADER_SOURCE} PROPERTIES LANGUAGE "NONE")
 
 # create list of project files (header + source)
 set(PROJECT_FILES ${ALL_SRC})
