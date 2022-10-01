@@ -6,6 +6,7 @@
 #include "System/Log.h"
 #include "System/Timer.h"
 
+//#define DEBUG_DUMP_NEED_NEXT_OUTPUTS
 //#define PROFILE_LOG_RECALC_TIME
 
 PassChain::PassChain(const ResourceName& name)
@@ -535,7 +536,7 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
         }
     }
 
-    // debug dump
+#ifdef DEBUG_DUMP_NEED_NEXT_OUTPUTS
     Log("NEW FRAME\n");
     for (SubPass* subPass : m_subPasses)
     {
@@ -550,6 +551,7 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
             Log("- OUT:%s NEED:%d NEXT:%d\n", ref->m_attachment->m_name.c_str(), ref->m_needLayout, ref->m_nextLayout);
         }
     }
+#endif
 }
 
 // TODO: move function to match call order?
