@@ -130,6 +130,14 @@ endif()
 # add natvis so visual studio shows vec3 in a less mad way
 list(APPEND ALL_SRC "${SRC_DIR}/contrib/glm_util/glm.natvis")
 
+# add shaders
+file(
+	GLOB_RECURSE SHADER_SOURCE
+	LIST_DIRECTORIES false
+	"${CMAKE_CURRENT_SOURCE_DIR}/data/shaders/*.hlsl"
+)
+list(APPEND ALL_SRC ${SHADER_SOURCE})
+
 # create list of project files (header + source)
 set(PROJECT_FILES ${ALL_SRC})
 
