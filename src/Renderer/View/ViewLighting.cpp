@@ -81,7 +81,9 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
     }
 
     // output using debug mechanisms
+#if 0 // as this is already define guarded, it's better to just render it (or at least, default to rendering it)
     if (light.m_debugRenderflags & Light::DebugRenderFlags_Locator)
+#endif
     {
         glm::matrix locatorMatrix;
 

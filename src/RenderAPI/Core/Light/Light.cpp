@@ -2,12 +2,109 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
+#include "Maths/MiscGLM.h"
+
+// attempt to form a clip rect for the shadowmap which encapsulates the scene camera's view
+// - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
+// - which links to
+//   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
+//   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
+static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& lightCamera, glm::vec2& xRange, glm::vec2& yRange, glm::vec2& zRange)
+{
+    glm::vec3 frustumPoints[8];
+    sceneCamera.CalculateFrustumPoints(frustumPoints);
+
+    const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
+
+    //glm::vec3 frustumCentre = (centreFar - centreNear) * 0.5f;
+
+#if 1 // muddled cameras: i think we're supposed to use the light matrix
+    glm::matrix lightView = lightCamera.GetViewMatrix();
+    //glm::matrix_clear_translation(lightView);
+
+    lightView = glm::lookAt(-glm::normalize(lightCamera.GetEyePos()), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+#else
+    glm::matrix lightView = sceneCameraMatrix;
+#endif
+    glm::vec3 frustumToLightView[8];
+    for (int i = 0; i < 8; i++)
+        frustumToLightView[i] = lightView * glm::vec4(frustumPoints[i], 1.0f);
+
+    glm::vec3 vMin = {  INFINITY,  INFINITY ,  INFINITY };
+    glm::vec3 vMax = { -INFINITY, -INFINITY , -INFINITY };
+    for (int i = 0; i < 8; ++i)
+    {
+        vMin.x = std::min(vMin.x, frustumToLightView[i].x);
+        vMin.y = std::min(vMin.y, frustumToLightView[i].y);
+        vMin.z = std::min(vMin.z, frustumToLightView[i].z);
+
+        vMax.x = std::max(vMax.x, frustumToLightView[i].x);
+        vMax.y = std::max(vMax.y, frustumToLightView[i].y);
+        vMax.z = std::max(vMax.z, frustumToLightView[i].z);
+    }
+
+    xRange[0] = vMin.x;
+    xRange[1] = vMax.x;
+
+    yRange[0] = vMin.y;
+    yRange[1] = vMax.y;
+
+#if 1 // i don't think flipped z applies to us
+    zRange[0] = vMin.z;
+    zRange[1] = vMax.z;
+#else
+    zRange[0] = -vMax.z; 
+    zRange[1] = -vMin.z;
+#endif
+}
 
 void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) const
 {
     const ShadowParams::CPP& shadowParams = Device::Get()->GetShadowParams().m_cpp;
 
+    // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
+    glm::vec2 xRange, yRange, zRange;
+#if 1
+    xRange[0] = -shadowParams.orthoXY;
+    xRange[1] =  shadowParams.orthoXY;
+    yRange[0] = -shadowParams.orthoXY;
+    yRange[1] =  shadowParams.orthoXY;
+    zRange[0] = shadowParams.orthoZNear;
+    zRange[1] = shadowParams.orthoZFar;
+#else
+    // does this approach even make sense with an ortho camera? << yeah, that's what he's using
+    CalculateClipRectForCamera(*sceneCamera, lightCamera, xRange, yRange, zRange);
+#endif
+
+#if 1 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
     assert(!m_isPoint); // TODO: handle point light camera setup
-    lightCamera.LookAt(m_vector * shadowParams.cameraLookScale, shadowParams.cameraAt, glm::vec3(0, 1, 0)); // TODO: less dodgy up vector
-    lightCamera.SetOrthographic(shadowParams.orthoXY, shadowParams.orthoZNear, shadowParams.orthoZFar);
+#endif
+
+    // in some rather peculiar logic i seem to have decided that my lights are in viewspace
+    // unless you set m_worldSpaceDirectional, see DeviceLight::Init() for proof
+    glm::vec3 worldSpaceLightVector;
+    if (m_worldSpaceDirectional)
+    {
+        // use the vector directly
+        worldSpaceLightVector = m_vector;
+    }
+    else
+    {
+        // transform viewspace into worldspace
+        glm::matrix sceneCameraViewMatrix = sceneCamera->GetViewMatrix();
+        glm::matrix_clear_translation(sceneCameraViewMatrix);
+
+        glm::matrix invViewMatrix = glm::inverse(sceneCameraViewMatrix);
+        worldSpaceLightVector = glm::transform(m_vector, invViewMatrix);
+    }
+
+#if 1
+    // seem to need a negate here >_<
+    glm::vec3 cameraPos = -worldSpaceLightVector * shadowParams.cameraLookScale;
+    lightCamera.LookAt(cameraPos, shadowParams.cameraAt, glm::vec3(0, 1, 0)); // TODO: less dodgy up vector
+#else
+    glm::vec3 lightCameraPos = lightCamera.GetAtPos();
+    lightCamera.LookAt(normalize(-lightCameraPos), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+#endif
+    lightCamera.SetOrthographic(xRange, yRange, zRange[0], zRange[1]);
 }

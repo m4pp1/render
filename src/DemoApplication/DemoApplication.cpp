@@ -1,6 +1,9 @@
 // concrete Application class for demo
 
 #include "stdafx.h"
+
+//#define GLOBAL_POS_LIGHT // this define has to go before we include DefaultGlobalLights.h
+
 #include "DemoApplication/DemoApplication.h"
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
@@ -11,9 +14,8 @@ float ambient = 0.2f; // note: overridden by Sample
 #define USE_DEFERRED_RENDERER
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
-//#define GLOBAL_POS_LIGHT
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -21,7 +23,15 @@ float ambient = 0.2f; // note: overridden by Sample
 #define USE_INTEL_SSAO
 #define USE_TAA
 #define USE_POSTPROCESS
+#if !defined(GLOBAL_POS_LIGHT)
 #define USE_SHADOWS
+#endif
+//#define ALT_DUCK_SETUP
+
+#if defined(USE_SHADOWS) || defined(ALT_DUCK_SETUP)
+#else
+    #define ALLOW_DEFERRED_LIGHTS
+#endif
 
 Application* gApplication = new RenderApplication;
 
@@ -61,8 +71,11 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 #ifdef USE_ASSIMP
     {
         Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
+#ifdef ALT_DUCK_SETUP
+#else
         sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
         //sample.m_zoom = 1.56f; << looks better without it
+#endif
         sample.m_ambient = 0.01f;
         m_samples.push_back(sample);
     }
@@ -375,7 +388,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             //SceneObject* obj = m_scene->Import("models/cube/normal/cube.fbx", params);
             SceneObject* obj = m_scene->Import("models/cube.dae", params);
 
+            #ifdef ALT_DUCK_SETUP
+            glm::vec3 pos = glm::vec3(0, 0, 10);
+            #else
             glm::vec3 pos = glm::vec3(0, 0, -10);
+            #endif
             glm::matrix scale = glm::scale(glm::vec3(0.1f));
             glm::matrix matrix = glm::mul(scale, glm::translate(pos));
             obj->SetLocalMatrix(matrix);
@@ -627,7 +644,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
     m_defaultGlobalLights->SetOnViewLighting(viewLighting);
-    #ifdef USE_SHADOWS
+    #ifdef ALLOW_DEFERRED_LIGHTS
     // simplest to just use single light if we're debugging shadows
     #else
     if (m_options.m_deferred && m_dummy->m_debugDeferredLights)

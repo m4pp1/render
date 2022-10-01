@@ -24,7 +24,9 @@ public:
 
     void LookAt(const glm::vec3& eye, const glm::vec3& at, const glm::vec3& up); // nb. at = eye + look
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
-    void SetOrthographic(float xyRange, float zNear, float zFar);
+    void SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, float zNear, float zFar);
+
+    void CalculateFrustumPoints(glm::vec3* frustumPoints) const;
 
     void EndFrame() { m_lastViewMatrix = m_viewMatrix; }
     const glm::matrix& GetLastViewMatrix() const { return m_lastViewMatrix; }
@@ -36,12 +38,13 @@ public:
     float GetZNear() const { return m_zNear; }
     float GetZFar() const { return m_zFar; }
     float GetAspect() const { return m_aspect; }
+    float GetFOV() const { return m_fov; }
 
 private:
     glm::matrix m_viewMatrix;
     glm::matrix m_projMatrix;
     glm::vec3 m_eyePos, m_atPos;
-    float m_zNear, m_zFar, m_aspect;
+    float m_zNear, m_zFar, m_aspect, m_fov;
   
     glm::matrix m_lastViewMatrix;
     bool m_isFirstCall;

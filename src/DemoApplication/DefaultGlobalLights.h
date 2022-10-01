@@ -9,7 +9,7 @@ public:
         : m_ambient(ambient)
     {
 #ifdef GLOBAL_POS_LIGHT
-        m_global.m_vector = DirectX::XMFLOAT3(-20, 50, 0); m_global.m_radius = 50.0f;
+        m_global.m_vector = glm::vec3(0, 0, -1.0f); m_global.m_radius = 50.0f;
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
 #else
@@ -52,7 +52,7 @@ public:
     }
 
     void SetGlobalLightVector(const glm::vec3& lightVector) { m_global.m_vector = lightVector; }
-    const Light& GetGlobalLight() const { return m_global; } // TODO: probably renders GetGlobalLightVector() redundant
+    const Light& GetGlobalLight() const { return m_global; } // beware this may or may not be in view space >_< (see m_worldSpaceDirectional)
 
 private:
     Light m_global;
