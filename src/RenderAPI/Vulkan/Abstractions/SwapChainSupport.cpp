@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "SwapChainSupport.h"
+#include "RenderAPI/Core/DebugUtil/Options/DebugOptions.h"
 
 #ifdef ANDROID
 #include <android/native_window.h>
@@ -77,6 +78,8 @@ VkPresentModeKHR SwapChainSupport::FindBestPresentMode() const
     // seems weird imo, VK_PRESENT_MODE_IMMEDIATE_KHR has tearing
     VkPresentModeKHR bestMode = VK_PRESENT_MODE_FIFO_KHR;
 
+#ifdef DEBUG_DISABLE_FPS_CAP
+    // disable fps cap, ie. run full speed
     for (const VkPresentModeKHR& availablePresentMode : m_presentModes)
     {
         if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR)
@@ -90,6 +93,10 @@ VkPresentModeKHR SwapChainSupport::FindBestPresentMode() const
             bestMode = availablePresentMode;
         }
     }
+#else
+    // enable fps cap (ie. use VK_PRESENT_MODE_FIFO_KHR) which caps us to 60hz
+    // https://github.com/KhronosGroup/Vulkan-Samples/blob/f12427dcf59b71fec030fe890423349db83a8c24/samples/performance/swapchain_images/README.md
+#endif
 
     return bestMode;
 }

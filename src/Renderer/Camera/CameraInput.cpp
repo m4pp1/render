@@ -24,8 +24,14 @@ bool                            g_firstUpdate;
 
 void CameraInput::Init()
 {
+#if 0 // original values before i used 'dt' >_<
     CameraMoveSpeed   = 0.25f * 0.05f;//1.0f;
     CameraRotateSpeed = 0.5f * ((float)M_PI * 2.0f) / 60.0f;
+#else
+    CameraMoveSpeed = 0.25f * 0.05f * 60.0f;
+    CameraRotateSpeed = 0.5f * ((float)M_PI * 2.0f);
+    MouseSpeedMultiplier = 0.1f * 60.0f;
+#endif
 
     g_orbitCameraInput.Init();
     g_flyCameraInput.Init();
@@ -123,9 +129,9 @@ void CameraInput::Update(Device* device, Camera* camera, float dt)
 
     // update camera for next frame
     BaseCameraInput::CommonCameraData commonData;
-    commonData.m_moveSpeed = CameraMoveSpeed;
-    commonData.m_rotateSpeed = CameraRotateSpeed;
-    commonData.m_mouseSpeedMultiplier = MouseSpeedMultiplier;
+    commonData.m_moveSpeed = CameraMoveSpeed * dt;
+    commonData.m_rotateSpeed = CameraRotateSpeed * dt;
+    commonData.m_mouseSpeedMultiplier = MouseSpeedMultiplier * dt;
 
     assert(g_activeCameraInput);
     g_activeCameraInput->UpdateVarsFromInputs(state, camera, commonData);

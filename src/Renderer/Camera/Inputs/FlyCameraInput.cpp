@@ -56,7 +56,6 @@ void FlyCameraInput::UpdateCameraFromVars(Camera* camera)
         up);
 }
 
-
 void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* camera, const CommonCameraData& commonData)
 {
     m_cameraRot.x += state.m_padLX * commonData.m_rotateSpeed * 1.5f;

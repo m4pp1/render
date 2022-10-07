@@ -11,7 +11,8 @@
     // adds validation to DEBUG_USE_EVENT_MARKERS (to check push/pops match)
     #define DEBUG_USE_DEBUG_MARKER_VECTOR
 
-    #define DEBUG_DISABLE_FPS_CAP
+    // uncomment to run full speed in debug (else: caps to 60hz)
+    //#define DEBUG_DISABLE_FPS_CAP
 
     //#define DEBUG_REFLECTION_DUMP
 #endif
