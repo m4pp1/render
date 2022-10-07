@@ -342,6 +342,12 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     // some clunky flow control for DebugQuad
     DebugQuad::PreRender(device);
 #endif
+
+    if (m_hasShadowCamera)
+    {
+        DebugLocator::Queue(glm::translate(m_shadowCameraPos));
+        DebugText::Render3D("ShadowCamera", m_shadowCameraPos, glm::vec4(1, 0, 0, 1));
+    }
 }
 
 // SubPass callback

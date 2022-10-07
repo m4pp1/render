@@ -30,13 +30,13 @@ struct PixelData
 
 float3 ApplyLightHelper(
     PixelData pix,
-    float3 vLightDirView,
+    float3 vViewToLight, // see comment in ApplyDirLight()
     float3 vLightColour)
 {
     float3 vColour = pix.vDiffuseColour;
 
     #ifdef DIFFUSE_LIGHTING
-    float fDiffuse = saturate(dot(vLightDirView, pix.vNormalView));
+    float fDiffuse = saturate(dot(vViewToLight, pix.vNormalView));
     vColour *= fDiffuse;
     #endif
 
@@ -44,15 +44,14 @@ float3 ApplyLightHelper(
     if (fDiffuse > 0) // needed? (yup, otherwise we specular light the backface - only really an issue for two-sided stuff)
     {
         // additional ref, per http://stackoverflow.com/questions/26639402/specular-reflection-in-hlsl
-
         float3 vertexToEye = normalize(-pix.vPositionView);
 
         #ifdef CHEAP_BLINN_PHONG // Blinn–Phong
-        float3 L = vLightDirView; // nb. not negated. so presumably my light vector is wrong
+        float3 L = vViewToLight;
         float3 halfVector = normalize(L + vertexToEye);
         float fSpecular = saturate(dot(pix.vNormalView, halfVector));
         #else // full Phong (reflect() is expensive)
-        float3 lightReflect = normalize(reflect(-vLightDirView, pix.vNormalView));
+        float3 lightReflect = normalize(reflect(-vViewToLight, pix.vNormalView));
         float fSpecular = saturate(dot(vertexToEye, lightReflect));
         #endif
 
@@ -69,7 +68,10 @@ float3 ApplyDirLight(
     PixelData pix,
     LightData light)
 {
-    return ApplyLightHelper(pix, light.m_vLightPosDir, light.m_vLightColour);
+    // prior to this i'd been using vLightDirView directly, and my lights had been "vector to light" rather than "light direction vector"
+    // even though this is less hassle, it's quite confusing to debug
+    // convert from a 'viewspace direction vector' to a 
+    return ApplyLightHelper(pix, -light.m_vLightPosDir, light.m_vLightColour);
 }
 
 float3 ApplyPosLight(

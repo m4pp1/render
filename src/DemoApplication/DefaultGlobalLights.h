@@ -2,18 +2,21 @@
 #include "Tweak/TweakClass.h"
 #include "Renderer/View/ViewLighting.h"
 
+// don't rely on the ifdefs in this file because it's included before most of them are defined >_<
 class DefaultGlobalLights : public TweakClass
 {
 public:
     DefaultGlobalLights(float& ambient)
         : m_ambient(ambient)
     {
+        m_global.SetName("DebugLight");
+
 #ifdef GLOBAL_POS_LIGHT
-        m_global.m_vector = glm::vec3(0, 0, -1.0f); m_global.m_radius = 50.0f;
+        m_global.m_vector = glm::vec3(0, 0, -1.0f); m_global.m_radius = 5.0f;
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
 #else
-        m_global.m_vector = glm::vec3(0, 0.0f, -1);
+        m_global.m_vector = glm::vec3(0, 0.0f, 1);
         //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
 #endif
@@ -36,7 +39,11 @@ public:
         RegisterRangedFloat("GlobalLight.Ambient", m_ambient, 0, 1);
         RegisterRangedFloat3("GlobalLight.Colour", m_global.m_colour, TweakClass::AxisType_RGB, 0, 1);
         RegisterRangedFloat3("GlobalLight.Vector", m_global.m_vector, TweakClass::AxisType_XYZ, -1, 1);
+#ifdef GLOBAL_POS_LIGHT
+        // i assume all point lights are in worldspace, so just hide this
+#else
         RegisterBool("GlobalLight.WorldSpace", m_global.m_worldSpaceDirectional);
+#endif
     }
 
     void SetOnViewLighting(ViewLighting& viewLighting)

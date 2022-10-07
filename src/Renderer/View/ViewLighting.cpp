@@ -61,7 +61,25 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
     }
     else
     {
-        glm::vec3 pos = glm::normalize(light.m_vector);
+#if 1
+        if (light.m_worldSpaceDirectional)
+        {
+            worldMatrix = glm::translate(-light.m_vector);
+        }
+        else
+        {
+            // viewspace
+            glm::vec4 vsDir(light.m_vector, 0);
+            glm::vec4 wsDir;
+            glm::Transform(glm::inverse(camera->GetViewMatrix()), vsDir, wsDir);
+            
+            glm::vec3 wsDir3(wsDir);
+            wsDir3 += camera->GetEyePos();
+
+            worldMatrix = glm::translate(wsDir3);
+        }
+#else
+        glm::vec3 pos = glm::normalize(-light.m_vector);
 
         float scale = 30.0f;
         pos *= scale;
@@ -78,6 +96,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
             glm::matrix invViewMatrixRotation = glm::inverse(viewMatrixRotation);
             worldMatrix = glm::mul(worldMatrix, invViewMatrixRotation);
         }
+#endif
     }
 
     // output using debug mechanisms
@@ -97,16 +116,20 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         DebugLocator::Queue(locatorMatrix);
     }
 
-    #ifdef LIGHT_STORE_NAME
-    if (light.m_debugRenderflags & Light::DebugRenderFlags_Name)
+    const char* name = light.GetName();
+#if 0
+    if (strlen(name) && (light.m_debugRenderflags & Light::DebugRenderFlags_Name))
+#else
+    if (strlen(name))
+#endif
     {
-        DirectX::XMFLOAT4 colour;
+        glm::vec4 colour;
         colour.x = light.m_colour.x;
         colour.y = light.m_colour.y;
         colour.z = light.m_colour.z;
         colour.w = 1.0f;
 
-        Text::Render3D(light.GetName(), worldMatrix.r[3], colour);
+        glm::vec3 pos = worldMatrix[3];
+        DebugText::Render3D(light.GetName(), pos, colour);
     }
-    #endif
 }

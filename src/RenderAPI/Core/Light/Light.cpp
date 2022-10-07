@@ -76,7 +76,7 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     CalculateClipRectForCamera(*sceneCamera, lightCamera, xRange, yRange, zRange);
 #endif
 
-#if 1 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
+#if 0 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
     assert(!m_isPoint); // TODO: handle point light camera setup
 #endif
 
@@ -99,9 +99,13 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     }
 
 #if 1
-    // seem to need a negate here >_<
-    glm::vec3 cameraPos = -worldSpaceLightVector * shadowParams.cameraLookScale;
-    lightCamera.LookAt(cameraPos, shadowParams.cameraAt, glm::vec3(0, 1, 0)); // TODO: less dodgy up vector
+    // note
+    // - doesn't currently handle position lights
+    // - look scale is negative, so we don't need an additional negate
+    // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
+    glm::vec3 cameraPos = worldSpaceLightVector * shadowParams.cameraLookScale; 
+    glm::vec3 dodgyUpVector(0, 1, 0); // TODO:
+    lightCamera.LookAt(cameraPos, shadowParams.cameraAt, dodgyUpVector);
 #else
     glm::vec3 lightCameraPos = lightCamera.GetAtPos();
     lightCamera.LookAt(normalize(-lightCameraPos), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));

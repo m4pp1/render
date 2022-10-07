@@ -17,12 +17,15 @@ namespace DebugLocator
         glm::vec4   colour;
     } g_vertices[] =
     {
+        // red +x
         { glm::float3(0,0,0), glm::float4(1,0,0, 1) },
         { glm::float3(1,0,0), glm::float4(1,0,0, 1) },
 
+        // green +y
         { glm::float3(0,0,0), glm::float4(0,1,0, 1) },
         { glm::float3(0,1,0), glm::float4(0,1,0, 1) },
 
+        // blue +z
         { glm::float3(0,0,0), glm::float4(0,0,1, 1) },
         { glm::float3(0,0,1), glm::float4(0,0,1, 1) },
     };
@@ -78,7 +81,7 @@ namespace DebugLocator
 
     void RenderAll(Device* device)
     {
-        // nb. if the lines were transformed, we could collapese this into a single draw call
+        // nb. if the lines were transformed, we could collapse this into a single draw call
         // this is only a debug feature so as a concession to RenderDoc noise, i've just grouped them
         ScopedDebugEvent scope(device, "Locators");
 

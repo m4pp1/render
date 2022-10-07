@@ -32,7 +32,7 @@ public:
     const glm::matrix& GetLastViewMatrix() const { return m_lastViewMatrix; }
 
     const glm::matrix& GetViewMatrix() const { return m_viewMatrix; }
-    const glm::vec3& GetEyePos() const { return m_eyePos; }
+    const glm::vec3& GetEyePos() const { return m_eyePos; } // TOOD: this could use m_viewMatrix[3], and we could expose other rows
     const glm::vec3& GetAtPos() const { return m_atPos; }
     const glm::matrix& GetProjMatrix() const { return m_projMatrix; }
     float GetZNear() const { return m_zNear; }

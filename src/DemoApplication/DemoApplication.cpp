@@ -26,7 +26,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #if !defined(GLOBAL_POS_LIGHT)
 #define USE_SHADOWS
 #endif
-//#define ALT_DUCK_SETUP
+#define ALT_DUCK_SETUP
 
 #if defined(USE_SHADOWS) || defined(ALT_DUCK_SETUP)
 #else
@@ -640,16 +640,17 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_reflectionView->UpdateCameraFrom(m_camera);
     #endif
 
+    #ifdef ALLOW_DEFERRED_LIGHTS
+    #else
+    m_dummy->m_debugDeferredLights = false;
+    #endif
+
     // setup a default set of lights
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
     m_defaultGlobalLights->SetOnViewLighting(viewLighting);
-    #ifdef ALLOW_DEFERRED_LIGHTS
-    // simplest to just use single light if we're debugging shadows
-    #else
     if (m_options.m_deferred && m_dummy->m_debugDeferredLights)
         SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
-    #endif
 
     m_scene->Update(dt);
 
@@ -690,6 +691,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     Camera lightCamera;
     globalLight.SetupLightCamera(m_camera, lightCamera);
     m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
+    m_debugPass->SetShadowCameraPos(lightCamera.GetEyePos());
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
