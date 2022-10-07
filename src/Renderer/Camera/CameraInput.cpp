@@ -97,8 +97,8 @@ void CameraInput::InitForScene(glm::vec3 sceneCentre, float sceneRadius)
 
 void CameraInput::SetupForTerrain()
 {
-    CameraRotateSpeed *= 0.25f;
-    CameraMoveSpeed *= 0.25f;
+    //CameraRotateSpeed *= 0.25f;
+    //CameraMoveSpeed *= 0.25f;
 }
 
 void CameraInput::SetPos(const glm::vec3& pos)
