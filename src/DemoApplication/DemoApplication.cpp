@@ -15,7 +15,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 #define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -381,19 +381,24 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
-    #if defined(USE_SHADOWS) && !defined(TERRAIN_TEST)
+    #if defined(USE_SHADOWS) //&& !defined(TERRAIN_TEST)
         {
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
             //SceneObject* obj = m_scene->Import("models/cube/normal/cube.fbx", params);
             SceneObject* obj = m_scene->Import("models/cube.dae", params);
 
-            #ifdef ALT_DUCK_SETUP
+            float scaleMul = 1.0f;
+            #if defined(USE_SHADOWS)
+            glm::vec3 pos = glm::vec3(0, 1, 0);
+            scaleMul = 0.1f;
+            #elif defined(ALT_DUCK_SETUP)
             glm::vec3 pos = glm::vec3(0, 0, 10);
+            float scale = 0.1f;
             #else
             glm::vec3 pos = glm::vec3(0, 0, -10);
             #endif
-            glm::matrix scale = glm::scale(glm::vec3(0.1f));
+            glm::matrix scale = glm::scale(glm::vec3(0.1f * scaleMul));
             glm::matrix matrix = glm::mul(scale, glm::translate(pos));
             obj->SetLocalMatrix(matrix);
 
@@ -544,6 +549,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         #if defined(TERRAIN_TEST) && defined(USE_SHADOWS)
         m_defaultGlobalLights->SetGlobalLightVector(glm::vec3(0, -0.097, -0.161f));
+        m_defaultGlobalLights->SetGlobalLightWorldSpace(true);
+        m_defaultGlobalLights->HideDebugName();
         #endif
 
         Bounds sceneBounds = m_scene->CalcBounds();
@@ -691,7 +698,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     Camera lightCamera;
     globalLight.SetupLightCamera(m_camera, lightCamera);
     m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
-    m_debugPass->SetShadowCameraPos(lightCamera.GetEyePos());
+    m_debugPass->SetShadowCameraMatrix(glm::inverse(lightCamera.GetViewMatrix()));
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);

@@ -28,7 +28,7 @@ public:
     void SetCamera(Camera* camera) override;
 
     //
-    void SetShadowCameraPos(const glm::vec3& shadowCameraPos) { m_shadowCameraPos = shadowCameraPos; m_hasShadowCamera = true; }
+    void SetShadowCameraMatrix(const glm::matrix& shadowCameraMatrix) { m_shadowCameraMatrix = shadowCameraMatrix; m_hasShadowCamera = true; }
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
 
@@ -68,6 +68,6 @@ private:
     Texture* m_texture;
     glm::vec2 m_buttonMin, m_buttonMax;
 
-    glm::vec3 m_shadowCameraPos;
+    glm::matrix m_shadowCameraMatrix;
     bool m_hasShadowCamera;
 };

@@ -9,8 +9,6 @@ public:
     DefaultGlobalLights(float& ambient)
         : m_ambient(ambient)
     {
-        m_global.SetName("DebugLight");
-
 #ifdef GLOBAL_POS_LIGHT
         m_global.m_vector = glm::vec3(0, 0, -1.0f); m_global.m_radius = 5.0f;
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
@@ -52,16 +50,21 @@ public:
 
 #ifdef GLOBAL_POS_LIGHT
 #else
-        m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
+        if (m_globalShowName)
+            m_global.SetName(m_global.m_isPoint ? "WorldPosLight" : (m_global.m_worldSpaceDirectional ? "WorldDirLight" : "ViewDirLight"));
 #endif
 
         viewLighting.SetGlobalLights(ambientLight, &m_global, 1);
     }
 
     void SetGlobalLightVector(const glm::vec3& lightVector) { m_global.m_vector = lightVector; }
+    void SetGlobalLightWorldSpace(bool worldSapce) { m_global.m_worldSpaceDirectional = true; }
+    void HideDebugName() { m_globalShowName = false; }
+
     const Light& GetGlobalLight() const { return m_global; } // beware this may or may not be in view space >_< (see m_worldSpaceDirectional)
 
 private:
     Light m_global;
+    bool m_globalShowName = true;
     float& m_ambient;
 };

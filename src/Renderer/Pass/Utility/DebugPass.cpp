@@ -345,8 +345,8 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
 
     if (m_hasShadowCamera)
     {
-        DebugLocator::Queue(glm::translate(m_shadowCameraPos));
-        DebugText::Render3D("ShadowCamera", m_shadowCameraPos, glm::vec4(1, 0, 0, 1));
+        DebugLocator::Queue(m_shadowCameraMatrix);
+        DebugText::Render3D("ShadowCamera", m_shadowCameraMatrix[3], glm::vec4(1, 0, 0, 1));
     }
 }
 
