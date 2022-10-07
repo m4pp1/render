@@ -101,6 +101,7 @@ struct ShadowParams
     struct HLSL
     {
         float               m_shadowBias;
+        float               m_shadowStrength;
     } m_hlsl;
 };
 

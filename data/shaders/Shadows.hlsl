@@ -37,6 +37,8 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	if (vProj.z > 1.0f)
 		shadow = 0.0f;
 
+	shadow *= multiLightData.g_shadowGlobals.m_shadowStrength;
+
 	// debug
 	outShadowUV = shadowUV;
 

@@ -10,6 +10,8 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
     RegisterFloat("Shadows.orthoZFar", m_shadowParams.m_cpp.orthoZFar, 0);
 
     RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
+
+    RegisterRangedFloat("Shadows.strength", m_shadowParams.m_hlsl.m_shadowStrength, 0.0f, 1.0f, 0);
 }
 
 void ShadowSceneRendererRenderPass::TweakEventRaised(int id)

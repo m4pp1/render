@@ -15,6 +15,7 @@ struct LightData
 struct ShadowGlobals
 {
     float       m_shadowBias;
+    float       m_shadowStrength;
 };
 
 struct DeviceMultiLightData

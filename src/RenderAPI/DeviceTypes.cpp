@@ -10,4 +10,5 @@ ShadowParams::ShadowParams()
     m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
 
     m_hlsl.m_shadowBias = 0.005f;
+    m_hlsl.m_shadowStrength = 1.0f;
 }
