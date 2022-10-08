@@ -219,6 +219,11 @@ PS_OUTPUT main(VertexToPixel Input)
     }
     //colour = fade;
 
+#if !defined(LANDSCAPE_NORMAL_MAPS)
+    // optimiser should throw away all the normal work we've done
+    normal = float4(Input.normal, 1);
+#endif
+
 #ifdef DEFERRED_LIGHTING
     output.diffuseColour = colour;
     //output.diffuseColour = float4(1, 1, 1, 1);
@@ -226,18 +231,14 @@ PS_OUTPUT main(VertexToPixel Input)
     float specular = 0.05f;
     output.specularColour = float4(specular, specular, specular, 1); // TODO: use PackSpecPower()?
 
-    #ifdef LANDSCAPE_NORMAL_MAPS
     output.normal = PackNormal(normal);
-    #else // optimiser should throw away all the normal work we've done
-    output.normal = PackNormal(Input.normal);
-    #endif
 
 #elif defined(NO_COLOUR_WRITES)
 #else
     output.finalColour.rgb = ApplyLighting(
         g_lighting,
         Input.posView,
-        normal.xyz,//Input.normal,
+        normal.xyz,
         colour.rgb,
         float3(0, 0, 0),
         1);

@@ -449,12 +449,15 @@ void VulkanTexture::Unmap(LogicalDevice* logicalDevice, CommandBuffer* commandBu
     switch (m_mapType)
     {
     case MapType_Read:
-        assertm(false, "test me - this code looks weird!");
-        #if 0
-        m_staging.Unmap(logicalDevice);
-        m_staging.Done(logicalDevice);
-        #endif
-        break;
+        // TODO: come back to this...
+        // fall through: not certain this is correct, but it's more correct than the assert ;P
+
+        //assertm(false, "test me - this code looks weird!");
+        //#if 0
+        //m_staging.Unmap(logicalDevice);
+        //m_staging.Done(logicalDevice);
+        //#endif
+        //break;
 
     case MapType_Write:
         {

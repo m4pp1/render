@@ -17,15 +17,17 @@ float ambient = 0.2f; // note: overridden by Sample
 //#define SKINANDBONES_REF_TEST
 #define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
-#define TERRAIN_TEST_WATER_EDGE
+//#define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
 
 #define USE_INTEL_SSAO
+#ifndef USE_INTEL_SSAO
+    //#define USE_LEGACY_SSAO
+#endif
+
 #define USE_TAA
 #define USE_POSTPROCESS
-#if !defined(GLOBAL_POS_LIGHT)
 #define USE_SHADOWS
-#endif
 #define ALT_DUCK_SETUP
 
 #if defined(USE_SHADOWS) || defined(ALT_DUCK_SETUP)
@@ -330,9 +332,15 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 #else
                 bool enableIntelSSAO = false;
                 #endif
+                
+                bool enableLegacySSAO = !enableIntelSSAO;
+                #ifdef USE_LEGACY_SSAO
+                #else
+                enableLegacySSAO = false;
+                #endif
 
-                m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO)); // currently, this does need normals, but ultimately it won't
-                m_passChain->Setup_AddPass(new SSAOPass(m_device, !enableIntelSSAO));        // needs normals
+                m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
+                m_passChain->Setup_AddPass(new SSAOPass(m_device, enableLegacySSAO));   // needs normals
             }
 
             m_passChain->Setup_AddPass(new BloomPass);
@@ -389,12 +397,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             SceneObject* obj = m_scene->Import("models/cube.dae", params);
 
             float scaleMul = 1.0f;
-            #if defined(USE_SHADOWS)
+            #if defined(TERRAIN_TEST)
             glm::vec3 pos = glm::vec3(0, 1, 0);
             scaleMul = 0.1f;
             #elif defined(ALT_DUCK_SETUP)
             glm::vec3 pos = glm::vec3(0, 0, 10);
-            float scale = 0.1f;
             #else
             glm::vec3 pos = glm::vec3(0, 0, -10);
             #endif
@@ -409,7 +416,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models/box.ms3d"); g_cameraZoom = 20.0f;
     #elif defined(TERRAIN_TEST)
+        #if 0 // debug texture to compare normals output vs a reference cube
+        m_landscapeSceneObject = new LandscapeSceneObject(m_device, "flat.png", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+        #else
         m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+        #endif
         m_reflectionView = new ReflectionView(m_device, lightingConfig);
 
         m_scene->AddObject(m_landscapeSceneObject);
@@ -598,6 +609,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             CameraInput::SetOrbitCamera(false);
             CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
             CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
+            #elif 1
+            CameraInput::SetOrbitCamera(false);
+            CameraInput::SetPos(glm::vec3(0, 4.5f, 9.0f));
+            CameraInput::SetRot(glm::vec3(3.14, 0, 0.45));
             #else
             CameraInput::SetRot(glm::vec3(0.06f, 0, 0.67f));
             CameraInput::SetZoom(15.5f);

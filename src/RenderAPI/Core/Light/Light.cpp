@@ -80,35 +80,58 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     assert(!m_isPoint); // TODO: handle point light camera setup
 #endif
 
-    // in some rather peculiar logic i seem to have decided that my lights are in viewspace
-    // unless you set m_worldSpaceDirectional, see DeviceLight::Init() for proof
-    glm::vec3 worldSpaceLightVector;
-    if (m_worldSpaceDirectional)
+    glm::vec3 cameraPos;
+    glm::vec3 dodgyUpVector(0, 1, 0); // TODO:
+    if (m_isPoint)
     {
-        // use the vector directly
-        worldSpaceLightVector = m_vector;
+        #if 0 // tie to the scene camera for sanity checking
+        cameraPos = sceneCamera->GetEyePos();
+        #else // take from light position
+        cameraPos = -m_vector * shadowParams.cameraLookScale;
+        #endif
     }
     else
     {
-        // transform viewspace into worldspace
-        glm::matrix sceneCameraViewMatrix = sceneCamera->GetViewMatrix();
-        glm::matrix_clear_translation(sceneCameraViewMatrix);
+        // in some rather peculiar logic i seem to have decided that my lights are in viewspace
+        // unless you set m_worldSpaceDirectional, see DeviceLight::Init() for proof
+        glm::vec3 worldSpaceLightVector;
+        if (m_worldSpaceDirectional)
+        {
+            // use the vector directly
+            worldSpaceLightVector = m_vector;
+        }
+        else
+        {
+            // transform viewspace into worldspace
+            glm::matrix sceneCameraViewMatrix = sceneCamera->GetViewMatrix();
+            glm::matrix_clear_translation(sceneCameraViewMatrix);
 
-        glm::matrix invViewMatrix = glm::inverse(sceneCameraViewMatrix);
-        worldSpaceLightVector = glm::transform(m_vector, invViewMatrix);
+            glm::matrix invViewMatrix = glm::inverse(sceneCameraViewMatrix);
+            worldSpaceLightVector = glm::transform(m_vector, invViewMatrix);
+        }
+
+        // note
+        // - doesn't currently handle position lights
+        // - look scale is negative, so we don't need an additional negate
+        // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
+        cameraPos = worldSpaceLightVector * shadowParams.cameraLookScale;
     }
 
-#if 1
-    // note
-    // - doesn't currently handle position lights
-    // - look scale is negative, so we don't need an additional negate
-    // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
-    glm::vec3 cameraPos = worldSpaceLightVector * shadowParams.cameraLookScale; 
-    glm::vec3 dodgyUpVector(0, 1, 0); // TODO:
-    lightCamera.LookAt(cameraPos, shadowParams.cameraAt, dodgyUpVector);
-#else
-    glm::vec3 lightCameraPos = lightCamera.GetAtPos();
-    lightCamera.LookAt(normalize(-lightCameraPos), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+#if 0 // apparently irrelvant
+    glm::vec3 forward = glm::normalize(shadowParams.cameraAt - cameraPos);
+    glm::vec3 right = -glm::cross(forward, dodgyUpVector);
+    dodgyUpVector = glm::cross(forward, right);
 #endif
+
+    lightCamera.LookAt(cameraPos, shadowParams.cameraAt, dodgyUpVector);
+#if 1
     lightCamera.SetOrthographic(xRange, yRange, zRange[0], zRange[1]);
+#else // fudgy setup to check my problem isn't with ortho projection
+    Camera::PerspectiveVars vars;
+    vars.m_fovy = lightCamera.GetFOV();
+    vars.m_aspect = lightCamera.GetAspect();
+    vars.m_zNear = lightCamera.GetZNear();
+    vars.m_zFar = lightCamera.GetZFar();
+    lightCamera.SetPerspectiveVars(vars);
+#endif
 }

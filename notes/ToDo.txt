@@ -919,6 +919,7 @@ misc
 - light should probably have a method to get worldspace and viewspace vectors (ie. handling the switch)
 - srsly, using vec4(normal, 0) avoids having to use glm::matrix_clear_translation() :P
 - per comment in Camera::CalculateFrustumPoints(), "probably add these as helpers"
+- why are all the shaders all in one folder?! subdir for effects at hte very least
 
 vulkan has no fps cap
 - if we set VK_PRESENT_MODE_FIFO_KHR in FindBestPresentMode() it does cap at 60,

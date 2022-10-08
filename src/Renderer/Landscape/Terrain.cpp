@@ -295,12 +295,12 @@ Terrain::Terrain(Device* device, const char* heightMap)
     Texture* heightTexture = TextureManager::Load(texSetup);//m_material->GetTexture(ShaderType_Vert, VertMaterialSlot_Height);
     LandscapeSampler sampler(device, heightTexture, m_subDiv);
 
-    DirectX::XMFLOAT2 offsets[4] =
+    glm::vec2 offsets[4] =
     {
-        DirectX::XMFLOAT2(-1, 0),
-        DirectX::XMFLOAT2( 1, 0),
-        DirectX::XMFLOAT2( 0, 1),
-        DirectX::XMFLOAT2( 0,-1)
+        glm::vec2( 0,-1),
+        glm::vec2( 0, 1),
+        glm::vec2(-1, 0),
+        glm::vec2( 1, 0),
     };
     float pixelSize = 1.0f / m_subDiv;
 
@@ -348,12 +348,11 @@ Terrain::Terrain(Device* device, const char* heightMap)
             float heightL = sampler.Sample(uf + offsets[2].x * pixelSize, vf + offsets[2].y * pixelSize) / (146.0f / 255.0f);
             float heightR = sampler.Sample(uf + offsets[3].x * pixelSize, vf + offsets[3].y * pixelSize) / (146.0f / 255.0f);
 
-            DirectX::XMFLOAT3 normal;
-            normal.x = (heightR - heightL);
-            normal.z = (heightB - heightT);
+            glm::vec3 normal;
+            normal.x = (heightL - heightR);
+            normal.z = (heightT - heightB);
             normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
-            DirectX::XMVECTOR xNormal = DirectX::XMVector3Normalize(DirectX::XMLoadFloat3(&normal));
-            DirectX::XMStoreFloat3(&v->m_normal, xNormal);
+            v->m_normal = glm::normalize(normal);
             
             #ifdef CPU_BLEND
             float height = y / (146.0f / 255.0f);

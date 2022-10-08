@@ -86,10 +86,10 @@ VertexToPixel main( const VertexIn Input )
     // normal is calculated in vertex shader by neighbour sampling
     float2 offsets[4] =
     {
+        float2( 0, 1),
+        float2( 0,-1),
         float2(-1, 0),
-        float2(1, 0),
-        float2(0, 1),
-        float2(0,-1)
+        float2( 1, 0),
     };
 
     float heightT = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[0] * g_pixelSize, 0).r / maxHeight;
@@ -98,8 +98,8 @@ VertexToPixel main( const VertexIn Input )
     float heightR = g_heightTexture.SampleLevel(g_heightSampler, Input.uv + offsets[3] * g_pixelSize, 0).r / maxHeight;
 
     float3 normal;
-    normal.x = (heightR - heightL);
-    normal.z = (heightB - heightT);
+    normal.x = (heightL - heightR);
+    normal.z = (heightT - heightB);
     normal.y = 1.0f - sqrt((normal.x*normal.x) + (normal.z * normal.z));
     normal = normalize(normal);
 

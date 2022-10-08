@@ -10,7 +10,7 @@ public:
         : m_ambient(ambient)
     {
 #ifdef GLOBAL_POS_LIGHT
-        m_global.m_vector = glm::vec3(0, 0, -1.0f); m_global.m_radius = 5.0f;
+        m_global.m_vector = glm::vec3(0, 0, -1.0f); m_global.m_radius = 10.0f;
         //DirectX::XMStoreFloat3(&light.m_vector, camera.GetEyePos()); m_global.m_radius = 150.0f;
         m_global.m_isPoint = true;
 #else
