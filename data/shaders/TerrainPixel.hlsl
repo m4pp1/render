@@ -53,7 +53,7 @@ void TextureSample(Texture2DArray colourTex, SamplerState colourSamp, Texture2DA
 #endif
 {
 #ifdef TRI_PLANAR_TEXTURE_PROJECTION
-    float3 blendWeights = abs(normal);
+    float3 blendWeights = abs(normal.zyx); // swapped xz here as it's simpler than swapping the uvN here and in !NON_DEPENDANT_READS path
     blendWeights = (blendWeights - 0.2f) * 7.0f;
     blendWeights = max(blendWeights, 0);
     blendWeights /= (blendWeights.x + blendWeights.y + blendWeights.z);
