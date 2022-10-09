@@ -906,6 +906,9 @@ x the terrain's sun is in the opposite direction it should be :P
     - just tightening the clip window (see the first reply, which summarises the end result of thread it links to.
       (though note: he's changed conventions in the some weird ways, i forget the details)
       https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
+- ideally this would be less ifdef-heavy
+  - configurable so we can just turn the pass on and off, per other passes
+  - probably on a debug options
 
 tiled lighting
 - forward should support this
@@ -915,7 +918,7 @@ misc
 - lol i think the bloom downscale has some (clamping?) bugs, look at the textures in terrain_test
 - Log("CMD_BindDescriptorSetsToCurrentPipeline() null pipeline\n");
     ^ this is largely harmless i think, but the spam is irritating
-- fix vs debug visualisation of float3 (and others) so it shows xyz, not a load of repeated numbers
+x fix vs debug visualisation of float3 (and others) so it shows xyz, not a load of repeated numbers
 - light should probably have a method to get worldspace and viewspace vectors (ie. handling the switch)
 - srsly, using vec4(normal, 0) avoids having to use glm::matrix_clear_translation() :P
 - per comment in Camera::CalculateFrustumPoints(), "probably add these as helpers"
