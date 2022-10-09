@@ -15,8 +15,8 @@ public:
     DX11Material(Device* device, const MaterialSetup& materialSetup/*, const MaterialSlots& materialSlots*/, ID3D11ShaderReflection** reflectionPtrs)
         : Material(materialSetup/*, materialSlots*/)
     {
-        //
-        Log("%s\n", materialSetup.m_name.c_str());
+        //Log("Create material %s\n", materialSetup.m_name.c_str());
+
         for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
         {
             ID3D11ShaderReflection* reflection = reflectionPtrs[shaderType];
