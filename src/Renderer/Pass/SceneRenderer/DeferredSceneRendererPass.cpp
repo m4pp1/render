@@ -13,7 +13,7 @@
 
 enum GBufferNormals
 {
-    GBufferNormals_Float,                   // original note was: specular highlights pixelated without this
+    GBufferNormals_Float,                   // original note was: specular highlights pixelated without this (TODO: fix for ASSAO)
     GBufferNormals_XY_U16_ReconstructZ,     // tolerable precision. saves bandwidth, costs alu
     GBufferNormals_U8,                      // low precision
 };

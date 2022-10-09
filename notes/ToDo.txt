@@ -920,6 +920,9 @@ misc
 - srsly, using vec4(normal, 0) avoids having to use glm::matrix_clear_translation() :P
 - per comment in Camera::CalculateFrustumPoints(), "probably add these as helpers"
 - why are all the shaders all in one folder?! subdir for effects at hte very least
+- [FIXME] ASSAO looks like it hasn't been tested with GBufferNormals_Float
+- [FIXME] Camera.h GetEyePos() TODO: this could use m_viewMatrix[3], and we could expose other rows
+- [FIXME] Light::SetupLightCamera() point light support isn't tested much
 
 vulkan has no fps cap
 - if we set VK_PRESENT_MODE_FIFO_KHR in FindBestPresentMode() it does cap at 60,
