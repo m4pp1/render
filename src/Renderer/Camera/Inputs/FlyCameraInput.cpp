@@ -120,5 +120,5 @@ void FlyCameraInput::DebugRender(Device* device)
         m_cameraPos.x, m_cameraPos.y, m_cameraPos.z, 
         m_cameraRot.x, m_cameraRot.y, m_cameraRot.z, 
         m_cameraLook.x, m_cameraLook.y, m_cameraLook.z);
-    DebugText::Render2D(a, glm::vec3(-1.0f, -0.9f, 0), glm::vec4(1, 1, 1, 1));
+    DebugText::Queue2D(a, glm::vec3(-1.0f, -0.9f, 0), glm::vec4(1, 1, 1, 1));
 }

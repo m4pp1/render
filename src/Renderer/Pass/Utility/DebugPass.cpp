@@ -224,7 +224,7 @@ void DebugPass::BeginView(Device* device)
 #endif
         );
     //Log("%s\n", m_statusText);
-    DebugText::Render2D(m_statusText, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
+    DebugText::Queue2D(m_statusText, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
 
     //
 #if 0
@@ -242,7 +242,7 @@ void DebugPass::BeginView(Device* device)
         char buf[64];
         sprintf(buf, "%s:%5d", timing.name, timing.time);
 
-        DebugText::Render2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1), DebugText::Align_Right);
+        DebugText::Queue2D(buf, glm::vec3(x, y, 0), glm::vec4(1, 1, 1, 1), DebugText::Align_Right);
 
         y -= fontHeight;
     }
@@ -336,7 +336,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
 
         char buf[256];
         sprintf(buf, "%s (%dx%d)", m_texture->GetName().c_str(), m_texture->GetWidth(), m_texture->GetHeight());
-        DebugText::Render2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
+        DebugText::Queue2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
     }
 
     // some clunky flow control for DebugQuad
@@ -346,7 +346,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     if (m_hasShadowCamera)
     {
         DebugLocator::Queue(m_shadowCameraMatrix);
-        DebugText::Render3D("ShadowCamera", m_shadowCameraMatrix[3], glm::vec4(1, 0, 0, 1));
+        DebugText::Queue3D("ShadowCamera", m_shadowCameraMatrix[3], glm::vec4(1, 0, 0, 1));
     }
 }
 

@@ -130,6 +130,6 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         colour.w = 1.0f;
 
         glm::vec3 pos = worldMatrix[3];
-        DebugText::Render3D(light.GetName(), pos, colour);
+        DebugText::Queue3D(light.GetName(), pos, colour);
     }
 }

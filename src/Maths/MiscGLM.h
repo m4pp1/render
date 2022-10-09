@@ -45,7 +45,7 @@ namespace glm
     inline glm::vec3 transform(const glm::vec3& vec, const glm::matrix& matrix)
     {
 #ifdef HACK_TRANSFORM
-        // called most heavily from DebugText::Render2D()
+        // called most heavily from DebugText::Queue2D()
         const DirectX::XMMATRIX& dxMatrix = (const DirectX::XMMATRIX&)matrix;
         const DirectX::XMVECTOR dxVectorIn = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&vec);
         const DirectX::XMVECTOR dxVectorOut = DirectX::XMVector3TransformCoord(dxVectorIn, dxMatrix);

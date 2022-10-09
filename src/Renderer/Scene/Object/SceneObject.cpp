@@ -113,7 +113,7 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
         DebugLocator::Queue(worldMatrix);
 
     if (SceneObjectDebug_RenderNames)
-        DebugText::Render3D(m_name.c_str(), worldMatrix[3], glm::vec4(1, 1, 1, 1)); // TODO: is cast vec4 to vec3 ok?
+        DebugText::Queue3D(m_name.c_str(), worldMatrix[3], glm::vec4(1, 1, 1, 1)); // TODO: is cast vec4 to vec3 ok?
 
     Render(device, data, sceneRenderPass);
 }

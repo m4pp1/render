@@ -50,7 +50,7 @@ void SkeletonBone::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatr
         DebugLocator::Queue(boneWorldMatrix);
 
     if (flags & DebugRenderFlag_BoneNames)
-        DebugText::Render3D(m_name.c_str(), boneWorldPos, glm::vec4(1, 1, 0, 1));
+        DebugText::Queue3D(m_name.c_str(), boneWorldPos, glm::vec4(1, 1, 0, 1));
 
     if (flags & DebugRenderFlag_Lines)
         DebugLine::Queue3D((const glm::vec3&)parentMatrix[3], boneWorldPos);

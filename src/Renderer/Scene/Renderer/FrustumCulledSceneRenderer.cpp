@@ -135,7 +135,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     {
         const glm::vec3& centre = worldBounds.CalcCentre();
 
-        DebugText::Render3D(sceneObject->GetName().c_str(), centre, glm::vec4(1, 1, 1, 1));
+        DebugText::Queue3D(sceneObject->GetName().c_str(), centre, glm::vec4(1, 1, 1, 1));
 
         if (m_cullTest == ECullTest_Point)
             DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);

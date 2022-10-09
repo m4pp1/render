@@ -216,7 +216,7 @@ namespace DebugText
         }
     }
 
-    void Render2D(const char* text, const glm::vec3& pos, glm::vec4 colour, Align align)
+    void Queue2D(const char* text, const glm::vec3& pos, glm::vec4 colour, Align align)
     {
         glm::vec3 modifiedPos(pos);
         if (align == Align_Right)
@@ -228,7 +228,7 @@ namespace DebugText
         Render(text, modifiedPos, colour, g_2dCharW, g_2dCharH, matrix);
     }
 
-    void Render3D(const char* text, const glm::vec3& pos, glm::vec4 colour)
+    void Queue3D(const char* text, const glm::vec3& pos, glm::vec4 colour)
     {
         glm::matrix matrix = g_inverseViewMatrix;
         matrix[3] = glm::vec4(pos, 1);
