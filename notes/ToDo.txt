@@ -908,6 +908,10 @@ x the terrain's sun is in the opposite direction it should be :P
       https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
 - ideally this would be less ifdef-heavy
   - configurable so we can just turn the pass on and off, per other passes
+    - reflectionScene (and mainScene) would need to be able to dynamically define their inputs,
+      since currently these passes refer to shadowDepth but find its first use is as an input.
+      both have a pipeline variant, this /can/ be controlled dynamically.
+      could we have a texture array, but change it to zero elements? (something would still have to create it)
   - probably on a debug options
 
 tiled lighting
