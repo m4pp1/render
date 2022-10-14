@@ -89,11 +89,11 @@ void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints) const
 
     const glm::matrix& sceneCameraMatrix = GetViewMatrix();
     glm::vec3 cameraPos = GetEyePos();
-#if 0
-    // my (evidently incorrect) assumption of what we can use
-    glm::vec3 cameraRight = sceneCameraMatrix[0]; // probably add these as helpers
-    glm::vec3 cameraUp = sceneCameraMatrix[1];
-    glm::vec3 cameraLook = sceneCameraMatrix[2];
+#if 1
+    // glm is column-major so we need to access like this >_<
+    glm::vec3 cameraRight = glm::row(sceneCameraMatrix, 0);
+    glm::vec3 cameraUp = glm::row(sceneCameraMatrix, 1);
+    glm::vec3 cameraLook = glm::row(sceneCameraMatrix, 2);
 #else
     // vector building from http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-implementation/
     glm::vec3 cameraLook = -(m_eyePos - m_atPos); // negate is mine as his nc/fc calculations subtract
