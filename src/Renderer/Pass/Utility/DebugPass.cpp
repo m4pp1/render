@@ -18,6 +18,17 @@
 
 #define DEBUG_PASS_TIME_SMOOTHING
 
+DebugPass::DebugPass()
+    : Pass("debug")
+    , m_beginViewCalled(false)
+    , m_hasShadowCamera(false)
+    , m_renderFrustum(false)
+    , m_captureFrustum(true)
+{
+    RegisterBool("PostProc.debug.Render frustum", m_renderFrustum);
+    RegisterCallback("PostProc.debug.Capture frustum", ECallback_Capture);
+}
+
 void DebugPass::Init(Device* device)
 {
     m_texture = TextureManager::DEBUG_GetNext(nullptr);
@@ -250,59 +261,69 @@ void DebugPass::BeginView(Device* device)
     m_beginViewCalled = true;
 }
 
+void DebugPass::TweakEventRaised(int id)
+{
+    switch (id)
+    {
+    case ECallback_Capture:
+        m_captureFrustum = true;
+        break;
+    }
+}
+
 void DebugPass::SetCamera(Camera* camera)
 {
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 
-    static glm::vec3 frustumPoints[8];
-    static bool capture = true;
-
-    if (GetAsyncKeyState('1'))
-        capture = true;
-
-    if (capture)
+    if (m_renderFrustum)
     {
-        camera->CalculateFrustumPoints(frustumPoints);
-        capture = false;
-    }
+        static glm::vec3 frustumPoints[8];
+
+        if (Input::Pressed('1'))
+            m_captureFrustum = true;
+
+        if (m_captureFrustum)
+        {
+            camera->CalculateFrustumPoints(frustumPoints);
+            m_captureFrustum = false;
+        }
 
 #if 0 // sanity test ;)
-    glm::vec3 size(10, 10, 10);
-    frustumPoints[0] = glm::vec3(-size.x, -size.y, -size.z);
-    frustumPoints[1] = glm::vec3( size.x, -size.y, -size.z);
-    frustumPoints[2] = glm::vec3(-size.x,  size.y, -size.z);
-    frustumPoints[3] = glm::vec3( size.x,  size.y, -size.z);
+        glm::vec3 size(10, 10, 10);
+        frustumPoints[0] = glm::vec3(-size.x, -size.y, -size.z);
+        frustumPoints[1] = glm::vec3(size.x, -size.y, -size.z);
+        frustumPoints[2] = glm::vec3(-size.x, size.y, -size.z);
+        frustumPoints[3] = glm::vec3(size.x, size.y, -size.z);
 
-    frustumPoints[4] = glm::vec3(-size.x, -size.y,  size.z);
-    frustumPoints[5] = glm::vec3( size.x, -size.y,  size.z);
-    frustumPoints[6] = glm::vec3(-size.x,  size.y,  size.z);
-    frustumPoints[7] = glm::vec3( size.x,  size.y,  size.z);
+        frustumPoints[4] = glm::vec3(-size.x, -size.y, size.z);
+        frustumPoints[5] = glm::vec3(size.x, -size.y, size.z);
+        frustumPoints[6] = glm::vec3(-size.x, size.y, size.z);
+        frustumPoints[7] = glm::vec3(size.x, size.y, size.z);
 #endif
 
-#if 0 // frustum render
-    // near
-    DebugLine::Queue3D(frustumPoints[0], frustumPoints[1]);
-    DebugLine::Queue3D(frustumPoints[1], frustumPoints[3]);
-    DebugLine::Queue3D(frustumPoints[3], frustumPoints[2]);
-    DebugLine::Queue3D(frustumPoints[2], frustumPoints[0]);
+        // near
+        DebugLine::Queue3D(frustumPoints[0], frustumPoints[1]);
+        DebugLine::Queue3D(frustumPoints[1], frustumPoints[3]);
+        DebugLine::Queue3D(frustumPoints[3], frustumPoints[2]);
+        DebugLine::Queue3D(frustumPoints[2], frustumPoints[0]);
 
-    // far
-    DebugLine::Queue3D(frustumPoints[4], frustumPoints[5]);
-    DebugLine::Queue3D(frustumPoints[5], frustumPoints[7]);
-    DebugLine::Queue3D(frustumPoints[7], frustumPoints[6]);
-    DebugLine::Queue3D(frustumPoints[6], frustumPoints[4]);
+        // far
+        DebugLine::Queue3D(frustumPoints[4], frustumPoints[5]);
+        DebugLine::Queue3D(frustumPoints[5], frustumPoints[7]);
+        DebugLine::Queue3D(frustumPoints[7], frustumPoints[6]);
+        DebugLine::Queue3D(frustumPoints[6], frustumPoints[4]);
 
-    // connecting
-    DebugLine::Queue3D(frustumPoints[0], frustumPoints[4]);
-    DebugLine::Queue3D(frustumPoints[1], frustumPoints[5]);
-    DebugLine::Queue3D(frustumPoints[2], frustumPoints[6]);
-    DebugLine::Queue3D(frustumPoints[3], frustumPoints[7]);
-#endif
+        // connecting
+        DebugLine::Queue3D(frustumPoints[0], frustumPoints[4]);
+        DebugLine::Queue3D(frustumPoints[1], frustumPoints[5]);
+        DebugLine::Queue3D(frustumPoints[2], frustumPoints[6]);
+        DebugLine::Queue3D(frustumPoints[3], frustumPoints[7]);
 
 #if 0 // more sanity tests
-    DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 0)));
-    DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 1)));
+        DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 0)));
+        DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 1)));
 #endif
+    }
 }
 
 // called at start of Pass

@@ -14,12 +14,7 @@
 class DebugPass : public Pass, public DeviceInitable
 {
 public:
-    DebugPass()
-        : Pass("debug")
-        , m_beginViewCalled(false)
-        , m_hasShadowCamera(false)
-    {
-    }
+    DebugPass();
 
     // DeviceInitable interface
     void Init(Device* device) override;
@@ -51,7 +46,14 @@ protected:
     void Render(Device* device, const RenderData& renderData) override;
     void End(Device* device) override;
 
+    void TweakEventRaised(int id) override;
+
 private:
+    enum
+    {
+        ECallback_Capture,
+    };
+
     void NextTexture();
 
     char m_statusText[256];
@@ -70,4 +72,7 @@ private:
 
     glm::matrix m_shadowCameraMatrix;
     bool m_hasShadowCamera;
+
+    bool m_renderFrustum;
+    bool m_captureFrustum;
 };
