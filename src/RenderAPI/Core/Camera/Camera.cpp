@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
+#include "Maths/MiscGLM.h"
 
 Camera::Camera()
     : m_isFirstCall(true)
@@ -61,10 +62,17 @@ void Camera::SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, f
     // m_fov unset
 }
 
-// THIS IS VERY WIP
+// THIS IS VERY WIP [probably this makes more sense to be in 'class Frustum', esp as it's only debug code
 // see comment in Light.cpp's CalculateClipRectForCamera()
 void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints) const
 {
+#if 0
+    // - approach from link in CalculateClipRectForCamera()
+    // - supported by http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
+    //   (though he builds the right/up/look differently)
+    // - this is giving points which seem negated in x look (yaw) and y look (pitch) flips when you 180
+    //   they also rotate around the look vector (roll) as you yaw
+
     float ar = m_aspect;
     float fov = m_fov;
     float nearDist = 0.01f, farDist = 100.0f; // obviously these should come from source (but we've already junked them)
@@ -111,4 +119,48 @@ void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints) const
     frustumPoints[5] = topRightFar;
     frustumPoints[6] = botLeftFar;
     frustumPoints[7] = topLeftFar;
+#else
+    // use approach from https://stackoverflow.com/questions/45143729/get-world-coordinates-of-frustum-from-matrix (and elsewhere tbh)
+    // applying the perspective divide from the fixes, also listed here https://stackoverflow.com/questions/24085238/how-to-draw-frustum-in-opengl
+
+    glm::matrix projView = m_projMatrix * m_viewMatrix; // note: projview, not viewproj
+
+    static glm::vec4 CubeCoordinates[8]
+    {
+#if 0 // original (tbh sane) order (per-lin comments are mine)
+        // https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-coordinates
+        // says top of screen is positive, bottom of screen is negative
+        glm::vec4(-1.0f, -1.0f,  1.0f, 1.0f), // bot left  far
+        glm::vec4(-1.0f,  1.0f,  1.0f, 1.0f), // top left  far
+        glm::vec4( 1.0f,  1.0f,  1.0f, 1.0f), // top right far
+        glm::vec4( 1.0f, -1.0f,  1.0f, 1.0f), // bot right far
+        glm::vec4(-1.0f, -1.0f, -1.0f, 1.0f), // bot left  near
+        glm::vec4(-1.0f,  1.0f, -1.0f, 1.0f), // top left  near
+        glm::vec4( 1.0f,  1.0f, -1.0f, 1.0f), // top right near
+        glm::vec4( 1.0f, -1.0f, -1.0f, 1.0f), // bot right near
+#else // values in my strange order
+        glm::vec4( 1.0f, -1.0f, -1.0f, 1.0f), // bot right near
+        glm::vec4( 1.0f,  1.0f, -1.0f, 1.0f), // top right near
+        glm::vec4(-1.0f, -1.0f, -1.0f, 1.0f), // bot left  near
+        glm::vec4(-1.0f,  1.0f, -1.0f, 1.0f), // top left  near
+
+        glm::vec4( 1.0f, -1.0f,  1.0f, 1.0f), // bot right far
+        glm::vec4( 1.0f,  1.0f,  1.0f, 1.0f), // top right far
+        glm::vec4(-1.0f, -1.0f,  1.0f, 1.0f), // bot left  far
+        glm::vec4(-1.0f,  1.0f,  1.0f, 1.0f), // top left  far
+#endif
+    };
+
+    glm::mat4 InvertedViewProjectionMatrix = glm::inverse(projView);
+
+    for (uint32_t i = 0; i < 8; ++i)
+    {
+        glm::vec4 v4 = InvertedViewProjectionMatrix * CubeCoordinates[i];
+        #if 1
+        frustumPoints[i] = v4 / v4.w;
+        #else // sanity check: how i would have done it - very long winded ;)
+        frustumPoints[i] = glm::transform(glm::vec3(CubeCoordinates[i].x, CubeCoordinates[i].y, CubeCoordinates[i].z), InvertedViewProjectionMatrix);
+        #endif
+    }
+#endif
 }

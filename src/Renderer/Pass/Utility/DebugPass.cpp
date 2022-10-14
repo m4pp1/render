@@ -22,7 +22,7 @@ DebugPass::DebugPass()
     : Pass("debug")
     , m_beginViewCalled(false)
     , m_hasShadowCamera(false)
-    , m_renderFrustum(false)
+    , m_renderFrustum(true)
     , m_captureFrustum(true)
 {
     RegisterBool("PostProc.debug.Render frustum", m_renderFrustum);
@@ -318,6 +318,10 @@ void DebugPass::SetCamera(Camera* camera)
         DebugLine::Queue3D(frustumPoints[1], frustumPoints[5]);
         DebugLine::Queue3D(frustumPoints[2], frustumPoints[6]);
         DebugLine::Queue3D(frustumPoints[3], frustumPoints[7]);
+
+        // some reference points
+        DebugSphere::Queue(frustumPoints[3], 0.005f, true); // top left near
+        DebugSphere::Queue(frustumPoints[0], 0.010f, true); // bottom right near
 
 #if 0 // more sanity tests
         DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 0)));
