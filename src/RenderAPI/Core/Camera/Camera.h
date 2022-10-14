@@ -44,6 +44,7 @@ private:
     glm::matrix m_viewMatrix;
     glm::matrix m_projMatrix;
     glm::vec3 m_eyePos, m_atPos;
+    glm::vec3 m_lookAtUp; // not a reliable up vector, just what was given to LookAt()
     float m_zNear, m_zFar, m_aspect, m_fov;
   
     glm::matrix m_lastViewMatrix;

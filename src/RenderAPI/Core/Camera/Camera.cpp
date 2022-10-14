@@ -21,6 +21,7 @@ void Camera::LookAt(const glm::vec3& eye, const glm::vec3& at, const glm::vec3& 
 {
     m_eyePos = eye;
     m_atPos = at;
+    m_lookAtUp = up;
 
     // EyePosition, FocusPosition (ie. it will convert this into a direction), UpDirection
     m_viewMatrix = glm::lookAtLH(eye, at, up);
@@ -66,7 +67,7 @@ void Camera::SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, f
 // see comment in Light.cpp's CalculateClipRectForCamera()
 void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints) const
 {
-#if 0
+#if 1
     // - approach from link in CalculateClipRectForCamera()
     // - supported by http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
     //   (though he builds the right/up/look differently)
@@ -88,9 +89,21 @@ void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints) const
 
     const glm::matrix& sceneCameraMatrix = GetViewMatrix();
     glm::vec3 cameraPos = GetEyePos();
+#if 0
+    // my (evidently incorrect) assumption of what we can use
     glm::vec3 cameraRight = sceneCameraMatrix[0]; // probably add these as helpers
     glm::vec3 cameraUp = sceneCameraMatrix[1];
     glm::vec3 cameraLook = sceneCameraMatrix[2];
+#else
+    // vector building from http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-implementation/
+    glm::vec3 cameraLook = -(m_eyePos - m_atPos); // negate is mine as his nc/fc calculations subtract
+    cameraLook = glm::normalize(cameraLook);
+
+    glm::vec3 cameraRight = glm::cross(m_lookAtUp, cameraLook); // note: comments indicate his operator* is cross product
+    cameraRight = glm::normalize(cameraRight);
+
+    glm::vec3 cameraUp = glm::cross(cameraLook, cameraRight);
+#endif
 
     cameraRight = glm::normalize(cameraRight);
     cameraUp = glm::normalize(cameraUp);
