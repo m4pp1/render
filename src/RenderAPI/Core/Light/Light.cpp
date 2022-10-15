@@ -9,11 +9,16 @@
 // - which links to
 //   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
 //   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
-static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& lightCamera, glm::vec2& xRange, glm::vec2& yRange, glm::vec2& zRange)
+static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& lightCamera, const ShadowParams::CPP& shadowParams, glm::vec2& xRange, glm::vec2& yRange, glm::vec2& zRange)
 {
     // get the worldspace scene camera frustum points
+    Camera::CalculateFrustumParams frustumParams;
+    frustumParams.useLegacy = true;
+    frustumParams.legacyNearClip = shadowParams.orthoZNear;//0.01f;
+    frustumParams.legacyFarClip = shadowParams.orthoZFar;//10.0f;
+
     glm::vec3 frustumPoints[8];
-    sceneCamera.CalculateFrustumPoints(frustumPoints, false); // don't use NDC method, we want to be able to mess with far clip
+    sceneCamera.CalculateFrustumPoints(frustumPoints, frustumParams); // don't use NDC method, we want to be able to mess with far clip
 
     const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
 
@@ -120,8 +125,10 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     zRange[0] = shadowParams.orthoZNear;
     zRange[1] = shadowParams.orthoZFar;
 #else
+    // ** set orthoZFar = 20.0 for this **
+
     // does this approach even make sense with an ortho camera? << yeah, that's what he's using
-    CalculateClipRectForCamera(*sceneCamera, lightCamera, xRange, yRange, zRange);
+    CalculateClipRectForCamera(*sceneCamera, lightCamera, shadowParams, xRange, yRange, zRange);
 #endif
 
 #if 1

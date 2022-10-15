@@ -65,9 +65,9 @@ void Camera::SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, f
 
 // THIS IS VERY WIP [probably this makes more sense to be in 'class Frustum', esp as it's only debug code
 // see comment in Light.cpp's CalculateClipRectForCamera()
-void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints, const bool ndcMethod) const
+void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints, const CalculateFrustumParams& frustumParams) const
 {
-    if (!ndcMethod)
+    if (frustumParams.useLegacy)
     {
         // - approach from link in CalculateClipRectForCamera()
         // - supported by http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
@@ -77,12 +77,12 @@ void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints, const bool ndcMeth
 
         float ar = m_aspect;
         float fov = m_fov;
-#if 1
+#if 0
         // reducing the far plane distance helps with zoom (because it reduces the bounding extents)
         // but as we pull back we can then see the geometry is further than the far plane so is clipped :P
         float nearDist = 0.01f, farDist = 10.0f; // obviously these should come from source (but we've already junked them)
 #else
-        float nearDist = 0.01f, farDist = 100.0f; // obviously these should come from source (but we've already junked them)
+        float nearDist = frustumParams.legacyNearClip, farDist = frustumParams.legacyFarClip;
 #endif
     //float nearDist = m_zNear, farDist = m_zFar;
 
