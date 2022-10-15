@@ -76,7 +76,13 @@ void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints) const
 
     float ar = m_aspect;
     float fov = m_fov;
+#if 1
+    // reducing the far plane distance helps with zoom (because it reduces the bounding extents)
+    // but as we pull back we can then see the geometry is further than the far plane so is clipped :P
+    float nearDist = 0.01f, farDist = 10.0f; // obviously these should come from source (but we've already junked them)
+#else
     float nearDist = 0.01f, farDist = 100.0f; // obviously these should come from source (but we've already junked them)
+#endif
     //float nearDist = m_zNear, farDist = m_zFar;
 
     float doubleTanFovOverTwo = 2 * tan(fov / 2.0f); // tbh doubling this and then halving it everwhere is kinda insane

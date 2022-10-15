@@ -714,6 +714,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     globalLight.SetupLightCamera(m_camera, lightCamera);
     m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
     m_debugPass->SetShadowCameraMatrix(glm::inverse(lightCamera.GetViewMatrix()));
+    m_debugPass->SetLightCamera(&lightCamera);
     #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);

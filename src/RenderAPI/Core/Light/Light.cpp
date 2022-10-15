@@ -11,25 +11,22 @@
 //   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
 static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& lightCamera, glm::vec2& xRange, glm::vec2& yRange, glm::vec2& zRange)
 {
+    // get the worldspace scene camera frustum points
     glm::vec3 frustumPoints[8];
     sceneCamera.CalculateFrustumPoints(frustumPoints);
 
     const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
 
-    //glm::vec3 frustumCentre = (centreFar - centreNear) * 0.5f;
-
-#if 1 // muddled cameras: i think we're supposed to use the light matrix
+    // transform them to the light camera's viewspace
     glm::matrix lightView = lightCamera.GetViewMatrix();
-    //glm::matrix_clear_translation(lightView);
-
-    lightView = glm::lookAt(-glm::normalize(lightCamera.GetEyePos()), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
-#else
-    glm::matrix lightView = sceneCameraMatrix;
-#endif
     glm::vec3 frustumToLightView[8];
     for (int i = 0; i < 8; i++)
-        frustumToLightView[i] = lightView * glm::vec4(frustumPoints[i], 1.0f);
+        if (GetAsyncKeyState(VK_LCONTROL))
+            frustumToLightView[i] = glm::transform(frustumPoints[i], lightView);
+        else
+            frustumToLightView[i] = lightView * glm::vec4(frustumPoints[i], 1.0f);
 
+    // calculate bounding
     glm::vec3 vMin = {  INFINITY,  INFINITY ,  INFINITY };
     glm::vec3 vMax = { -INFINITY, -INFINITY , -INFINITY };
     for (int i = 0; i < 8; ++i)
@@ -61,20 +58,6 @@ static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& 
 void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) const
 {
     const ShadowParams::CPP& shadowParams = Device::Get()->GetShadowParams().m_cpp;
-
-    // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
-    glm::vec2 xRange, yRange, zRange;
-#if 1
-    xRange[0] = -shadowParams.orthoXY;
-    xRange[1] =  shadowParams.orthoXY;
-    yRange[0] = -shadowParams.orthoXY;
-    yRange[1] =  shadowParams.orthoXY;
-    zRange[0] = shadowParams.orthoZNear;
-    zRange[1] = shadowParams.orthoZFar;
-#else
-    // does this approach even make sense with an ortho camera? << yeah, that's what he's using
-    CalculateClipRectForCamera(*sceneCamera, lightCamera, xRange, yRange, zRange);
-#endif
 
 #if 0 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
     assert(!m_isPoint); // TODO: handle point light camera setup
@@ -123,10 +106,27 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     dodgyUpVector = glm::cross(forward, right);
 #endif
 
-    lightCamera.LookAt(cameraPos, shadowParams.cameraAt, dodgyUpVector);
+    glm::vec3 cameraLook = sceneCamera->GetAtPos() - sceneCamera->GetEyePos();
+    //lightCamera.LookAt(cameraPos, shadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
+    lightCamera.LookAt(sceneCamera->GetEyePos(), sceneCamera->GetEyePos() + m_vector, dodgyUpVector);
+
+    // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
+    glm::vec2 xRange, yRange, zRange;
+#if 0
+    xRange[0] = -shadowParams.orthoXY;
+    xRange[1] = shadowParams.orthoXY;
+    yRange[0] = -shadowParams.orthoXY;
+    yRange[1] = shadowParams.orthoXY;
+    zRange[0] = shadowParams.orthoZNear;
+    zRange[1] = shadowParams.orthoZFar;
+#else
+    // does this approach even make sense with an ortho camera? << yeah, that's what he's using
+    CalculateClipRectForCamera(*sceneCamera, lightCamera, xRange, yRange, zRange);
+#endif
+
 #if 1
     lightCamera.SetOrthographic(xRange, yRange, zRange[0], zRange[1]);
-#else // fudgy setup to check my problem isn't with ortho projection
+#else // fudgy setup to check my problem isn't with ortho projection (this doesn't use the clip i've carefully calculated :P)
     Camera::PerspectiveVars vars;
     vars.m_fovy = lightCamera.GetFOV();
     vars.m_aspect = lightCamera.GetAspect();

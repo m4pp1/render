@@ -26,6 +26,7 @@ public:
     void SetShadowCameraMatrix(const glm::matrix& shadowCameraMatrix) { m_shadowCameraMatrix = shadowCameraMatrix; m_hasShadowCamera = true; }
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
+    void SetLightCamera(Camera* lightCamera) { m_lightCamera = lightCamera; }
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
@@ -75,4 +76,5 @@ private:
 
     bool m_renderFrustum;
     bool m_captureFrustum;
+    Camera* m_lightCamera = nullptr;
 };
