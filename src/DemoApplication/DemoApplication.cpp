@@ -274,7 +274,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
             1,                                      // TODO: no downscale support?
             shadowDepthName,
-            false);
+            0);
         m_passChain->Setup_AddPass(m_shadowSceneRenderPass);
     #else
         const char* shadowDepthName = nullptr;

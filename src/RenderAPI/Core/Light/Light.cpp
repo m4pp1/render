@@ -13,7 +13,7 @@ static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& 
 {
     // get the worldspace scene camera frustum points
     glm::vec3 frustumPoints[8];
-    sceneCamera.CalculateFrustumPoints(frustumPoints);
+    sceneCamera.CalculateFrustumPoints(frustumPoints, false); // don't use NDC method, we want to be able to mess with far clip
 
     const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
 

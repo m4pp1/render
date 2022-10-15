@@ -285,13 +285,13 @@ void DebugPass::SetCamera(Camera* camera)
         if (m_lightCamera)
         {
             camera = m_lightCamera;
-            m_captureFrustum = true;
+            //m_captureFrustum = true;
         }
 
         if (m_captureFrustum)
         {
             // this only uses the view matrix, so misses the clipping in the projection
-            camera->CalculateFrustumPoints(frustumPoints);
+            camera->CalculateFrustumPoints(frustumPoints, true);
             m_captureFrustum = false;
         }
 

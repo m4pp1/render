@@ -26,7 +26,7 @@ public:
     void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
     void SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, float zNear, float zFar);
 
-    void CalculateFrustumPoints(glm::vec3* frustumPoints) const;
+    void CalculateFrustumPoints(glm::vec3* frustumPoints, const bool ndcMethod) const;
 
     void EndFrame() { m_lastViewMatrix = m_viewMatrix; }
     const glm::matrix& GetLastViewMatrix() const { return m_lastViewMatrix; }
