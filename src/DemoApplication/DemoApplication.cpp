@@ -8,6 +8,7 @@
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
 #include "DemoApplication/UnitCube.h"
+#include "contrib/glm/gtx/intersect.hpp" // or glm/ext.hpp
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -709,6 +710,31 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
     #ifdef USE_SHADOWS
+    bool hitPlane = false;
+    if (m_shadowSceneRenderPass->CastForZFar())
+    {
+        const float lookScale = 20.0f;
+        const glm::vec3 groundPlane(0, 0.5f, 0); // elevated slightly
+        const glm::vec3 up(0, 1, 0);
+
+        glm::vec3 lookDir = glm::normalize(m_camera->GetAtPos() - m_camera->GetEyePos());
+
+        float time;
+        if (glm::intersectRayPlane(m_camera->GetEyePos(), lookDir * lookScale, groundPlane, up, time))
+        {
+            float dist = time * lookScale;
+
+            hitPlane = true;
+
+            Log("hit at dist %.02f\n", dist);
+            m_debugPass->SetHitPos(true, m_camera->GetEyePos() + (lookDir * dist));
+            
+            m_shadowSceneRenderPass->OverrideZFar(dist);
+        }
+    }
+    if (!hitPlane)
+        m_debugPass->SetHitPos(false, glm::vec3(0));
+
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
     Camera lightCamera;
     globalLight.SetupLightCamera(m_camera, lightCamera);
@@ -745,7 +771,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 #ifdef USE_STUB_PASS
 #else
     // i think this is really just a redundant debug now
-    if (/*GetAsyncKeyState('R') || */m_dummy->m_needsReload)
+    if (Input::Held('R') || m_dummy->m_needsReload)
     {
         m_dummy->m_needsReload = false;
 

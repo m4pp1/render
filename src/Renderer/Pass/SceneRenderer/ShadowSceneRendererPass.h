@@ -20,6 +20,9 @@ public:
 
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
     
+    bool CastForZFar();
+    void OverrideZFar(const float zFar);
+
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
     void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
     {
@@ -65,6 +68,9 @@ protected:
     }
 
     void TweakEventRaised(int id) override;
+
+private:
+    void UpdateShadowParams();
 
 private:
     PipelineStateVariant m_pipelineStateVariant;

@@ -145,7 +145,7 @@ private:
     DummyTweakClass* m_dummy;
 
     PassChain* m_passChain;
-    SceneRendererPass* m_shadowSceneRenderPass;
+    ShadowSceneRendererRenderPass* m_shadowSceneRenderPass;
     SceneRendererPass* m_mainSceneRenderPass;
     DebugPass* m_debugPass;
     Scene* m_scene;

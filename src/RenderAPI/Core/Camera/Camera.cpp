@@ -147,30 +147,34 @@ void Camera::CalculateFrustumPoints(glm::vec3* frustumPoints, const CalculateFru
 
         glm::matrix projView = m_projMatrix * m_viewMatrix; // note: projview, not viewproj
 
+        // gl ndc z clip range is -1 to 1, dx is 0 to 1 says https://github.com/Microsoft/DirectXMath/issues/45
+        // 0 also looks correct using CalculateFrustumPoints() in DebugPass.cpp
+        static float zNear = 0;
         static glm::vec4 CubeCoordinates[8]
         {
-    #if 0 // original (tbh sane) order (per-lin comments are mine)
+#if 0 // original (tbh sane) order (per-line comments are mine)
             // https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-coordinates
             // says top of screen is positive, bottom of screen is negative
             glm::vec4(-1.0f, -1.0f,  1.0f, 1.0f), // bot left  far
             glm::vec4(-1.0f,  1.0f,  1.0f, 1.0f), // top left  far
-            glm::vec4(1.0f,  1.0f,  1.0f, 1.0f), // top right far
-            glm::vec4(1.0f, -1.0f,  1.0f, 1.0f), // bot right far
+            glm::vec4( 1.0f,  1.0f,  1.0f, 1.0f), // top right far
+            glm::vec4( 1.0f, -1.0f,  1.0f, 1.0f), // bot right far
             glm::vec4(-1.0f, -1.0f, -1.0f, 1.0f), // bot left  near
             glm::vec4(-1.0f,  1.0f, -1.0f, 1.0f), // top left  near
-            glm::vec4(1.0f,  1.0f, -1.0f, 1.0f), // top right near
-            glm::vec4(1.0f, -1.0f, -1.0f, 1.0f), // bot right near
-    #else // values in my strange order
-            glm::vec4(1.0f, -1.0f, -1.0f, 1.0f), // bot right near
-            glm::vec4(1.0f,  1.0f, -1.0f, 1.0f), // top right near
-            glm::vec4(-1.0f, -1.0f, -1.0f, 1.0f), // bot left  near
-            glm::vec4(-1.0f,  1.0f, -1.0f, 1.0f), // top left  near
+            glm::vec4( 1.0f,  1.0f, -1.0f, 1.0f), // top right near
+            glm::vec4( 1.0f, -1.0f, -1.0f, 1.0f), // bot right near
+#else // values in my strange order
+            // near z=0 looks more sensible in a debug render. though afaik ndc near z should be -1
+            glm::vec4( 1.0f, -1.0f, zNear, 1.0f), // bot right near
+            glm::vec4( 1.0f,  1.0f, zNear, 1.0f), // top right near
+            glm::vec4(-1.0f, -1.0f, zNear, 1.0f), // bot left  near
+            glm::vec4(-1.0f,  1.0f, zNear, 1.0f), // top left  near
 
-            glm::vec4(1.0f, -1.0f,  1.0f, 1.0f), // bot right far
-            glm::vec4(1.0f,  1.0f,  1.0f, 1.0f), // top right far
+            glm::vec4( 1.0f, -1.0f,  1.0f, 1.0f), // bot right far
+            glm::vec4( 1.0f,  1.0f,  1.0f, 1.0f), // top right far
             glm::vec4(-1.0f, -1.0f,  1.0f, 1.0f), // bot left  far
             glm::vec4(-1.0f,  1.0f,  1.0f, 1.0f), // top left  far
-    #endif
+#endif
         };
 
         glm::mat4 InvertedViewProjectionMatrix = glm::inverse(projView);

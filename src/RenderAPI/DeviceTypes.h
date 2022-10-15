@@ -95,6 +95,8 @@ struct ShadowParams
         float               orthoXY;
         float               orthoZNear;
         float               orthoZFar;
+
+        bool                castForFarPlane;
     } m_cpp;
 
     // ShadowGlobals

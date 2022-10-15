@@ -275,6 +275,9 @@ void DebugPass::SetCamera(Camera* camera)
 {
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 
+    if (m_hit)
+        DebugSphere::Queue(m_hitPos, 1.0f, true);
+
     if (m_renderFrustum)
     {
         static glm::vec3 frustumPoints[8];

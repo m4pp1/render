@@ -27,6 +27,7 @@ public:
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
     void SetLightCamera(Camera* lightCamera) { m_lightCamera = lightCamera; }
+    void SetHitPos(const bool hit, const glm::vec3& hitPos) { m_hit = hit; m_hitPos = hitPos; }
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
@@ -77,4 +78,7 @@ private:
     bool m_renderFrustum;
     bool m_captureFrustum;
     Camera* m_lightCamera = nullptr;
+
+    bool m_hit = false;
+    glm::vec3 m_hitPos;
 };
