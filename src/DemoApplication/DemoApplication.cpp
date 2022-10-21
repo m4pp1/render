@@ -15,7 +15,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -739,7 +739,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
     Camera lightCamera;
-    globalLight.SetupLightCamera(m_camera, lightCamera);
+    Frustum::SetupLightCamera(*m_camera, globalLight, lightCamera);
     m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
     m_debugPass->SetShadowCameraMatrix(glm::inverse(lightCamera.GetViewMatrix()));
     m_debugPass->SetLightCamera(&lightCamera);

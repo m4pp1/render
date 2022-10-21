@@ -17,7 +17,7 @@
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/Scene/Renderer/ImmediateSceneRenderer.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
-#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 #include "Renderer/Camera/CameraInput.h"
 #ifdef _WINDOWS
 #include "Tweak/TweakSystem/TweakSystem.h"

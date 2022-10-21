@@ -30,6 +30,8 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "RenderAPI/Device.h"
+#include "Maths/MiscGLM.h"
 
 Frustum::Frustum(const Camera& camera)
 {
@@ -249,4 +251,91 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
     // - mjp advocated the same, and calls out the values should be negative in the first place
     outClipRange.zRange[0] = vMin.z;
     outClipRange.zRange[1] = vMax.z;
+}
+
+// this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
+// really the 'mucking around building world space directions based on flags' parts should be in Light
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, Camera& outLightCamera)
+{
+    const ShadowParams::CPP& shadowParams = Device::Get()->GetShadowParams().m_cpp; // dubious globals read, we could easily pass this in, nested struct is main complication
+
+#if 0 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
+    assert(!m_isPoint); // TODO: handle point light camera setup
+#endif
+
+    glm::vec3 cameraPos;
+    glm::vec3 dodgyUpVector(0, 1, 0); // TODO:
+    if (light.m_isPoint)
+    {
+        #if 0 // tie to the scene camera for sanity checking
+        cameraPos = sceneCamera->GetEyePos();
+        #else // take from light position
+        cameraPos = -light.m_vector * shadowParams.cameraLookScale;
+        #endif
+    }
+    else
+    {
+        // in some rather peculiar logic i seem to have decided that my lights are in viewspace
+        // unless you set m_worldSpaceDirectional, see DeviceLight::Init() for proof
+        glm::vec3 worldSpaceLightVector;
+        if (light.m_worldSpaceDirectional)
+        {
+            // use the vector directly
+            worldSpaceLightVector = light.m_vector;
+        }
+        else
+        {
+            // transform viewspace into worldspace
+            glm::matrix sceneCameraViewMatrix = sceneCamera.GetViewMatrix();
+            glm::matrix_clear_translation(sceneCameraViewMatrix);
+
+            glm::matrix invViewMatrix = glm::inverse(sceneCameraViewMatrix);
+            worldSpaceLightVector = glm::transform(light.m_vector, invViewMatrix);
+        }
+
+        // note
+        // - doesn't currently handle position lights
+        // - look scale is negative, so we don't need an additional negate
+        // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
+        cameraPos = worldSpaceLightVector * shadowParams.cameraLookScale;
+    }
+
+    #if 0 // seemed smart, but appears to be unncessary
+    glm::vec3 forward = glm::normalize(shadowParams.cameraAt - cameraPos);
+    glm::vec3 right = -glm::cross(forward, dodgyUpVector);
+    dodgyUpVector = glm::cross(forward, right);
+    #endif
+
+    assert(shadowParams.inited);
+
+    glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
+    if (shadowParams.forceCameraAt)
+        outLightCamera.LookAt(cameraPos, shadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
+    else
+        outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+
+    // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
+    ClipRange clipRange;
+    if (shadowParams.useFixedOrthoBounds)
+    {
+        clipRange.xRange = glm::vec2(-shadowParams.orthoXY, shadowParams.orthoXY);
+        clipRange.yRange = glm::vec2(-shadowParams.orthoXY, shadowParams.orthoXY);
+        clipRange.zRange = glm::vec2(shadowParams.orthoZNear, shadowParams.orthoZFar);
+    }
+    else
+    {
+        // ** set orthoZFar = 20.0 for this **
+        CalculateClipRect(sceneCamera, outLightCamera, shadowParams.orthoZNear, shadowParams.orthoZFar, clipRange);
+    }
+
+    #if 1
+    outLightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);
+    #else // fudgy setup to check my problem isn't with ortho projection (this doesn't use the clip i've carefully calculated :P)
+    Camera::PerspectiveVars vars;
+    vars.m_fovy = lightCamera.GetFOV();
+    vars.m_aspect = lightCamera.GetAspect();
+    vars.m_zNear = lightCamera.GetZNear();
+    vars.m_zFar = lightCamera.GetZFar();
+    outLightCamera.SetPerspectiveVars(vars);
+    #endif
 }

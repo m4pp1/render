@@ -21,7 +21,7 @@ void ShadowSceneRendererRenderPass::InitShadowParams(const bool forceCameraAt, c
     m_shadowParams.m_cpp.forceCameraAt = forceCameraAt;
     m_shadowParams.m_cpp.useFixedOrthoBounds = !dynamicFrustum;
 
-    // these values are more suitable when using the Frustum::CalculateClipRect() path in Light::SetupLightCamera()
+    // these values are more suitable when using the Frustum::CalculateClipRect() path in Frustum::SetupLightCamera()
     m_shadowParams.m_cpp.orthoZFar = forceCameraAt ? 200.0f : 20.0f;
     m_shadowParams.m_hlsl.m_shadowBias = 0.05f;
 

@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
-#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
@@ -158,7 +158,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
     ScissorRect scissorRect;
     {
         LightingPixelConstantBuffer cb;
-        Camera* camera = GetCamera();
+        Camera* sceneCamera = GetCamera();
 
         cb.m_ambient = /*SRGBiseColour*/(ambient);
 
@@ -169,10 +169,10 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             assert(srcLight.m_isPoint == ((lightingConfig->m_lightFlagsPoint & mask) == mask)); // TODO: ultimately we could fill remainder
 
-            dstLight.Init(srcLight, camera, fullViewportRect, scissorRect);
+            dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
             Camera lightCamera;
-            srcLight.SetupLightCamera(camera, lightCamera);
+            Frustum::SetupLightCamera(*sceneCamera, srcLight, lightCamera);
 
             // similar process to CameraVars::Set(), Device::BuildPerObjectData()
             // potentially we could only do this if some property of the light indicated it was a shadow caster

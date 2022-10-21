@@ -204,7 +204,7 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
 
     // all these are intended to improve the 'looking down' case.
     // looking accross is still awful as we don't yaw
-#if 0
+#if 1
     // best so far: cast a ray along the centre of top face of the frustum and see if that hits 
     glm::matrix viewProj = glm::mul(sceneCamera.GetViewMatrix(), sceneCamera.GetProjMatrix());
     glm::matrix inverseViewProj = glm::inverse(viewProj);

@@ -3,6 +3,8 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/Bounds.h"
 
+struct Light;
+
 class Frustum
 {
 public:
@@ -35,6 +37,8 @@ public:
         glm::vec2 zRange;
     };
     static void CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange);
+
+    static void SetupLightCamera(const Camera& sceneCamera, const Light& light, Camera& outLightCamera);
 
 private:
     enum Planes
