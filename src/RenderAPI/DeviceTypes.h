@@ -89,13 +89,19 @@ struct ShadowParams
     // CPP variables for building matrix
     struct CPP
     {
+        // we've got some fairly mad flags, which should probably be reversed or unified, but at least they're in one place :P
+
         float               cameraLookScale;
+        bool                forceCameraAt; // otherwise will calculate from light vector (ie. light camera look)
         glm::vec3           cameraAt;
 
+        // if useFixedOrthoBounds, we'll use below, else we'll attempt to calculate them
+        bool                useFixedOrthoBounds;
         float               orthoXY;
         float               orthoZNear;
         float               orthoZFar;
 
+        // if !useFixedOrthoBounds, optionally use dynamic far plane (tbh this is just somewhere to store this flag)
         bool                castForFarPlane;
     } m_cpp;
 

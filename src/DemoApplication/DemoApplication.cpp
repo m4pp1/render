@@ -277,6 +277,15 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             shadowDepthName,
             0);
         m_passChain->Setup_AddPass(m_shadowSceneRenderPass);
+
+        #ifdef TERRAIN_TEST
+        bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
+        bool castForFarPlane = true; // true = improve the clip rect calculation, by bringing far clip in to the point it hits the landscale
+        m_shadowSceneRenderPass->InitShadowParams(false, dynamicFrustum, castForFarPlane);
+        #else
+        m_shadowSceneRenderPass->InitShadowParams(true, false, false);
+        #endif
+
     #else
         const char* shadowDepthName = nullptr;
     #endif
@@ -710,6 +719,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
     #ifdef USE_SHADOWS
+    // TODO: this code should move out to landscape, or similar
     bool hitPlane = false;
     if (m_shadowSceneRenderPass->CastForZFar())
     {

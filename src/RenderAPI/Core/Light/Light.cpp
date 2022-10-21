@@ -59,22 +59,24 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
 #endif
 
     glm::vec3 cameraLook = sceneCamera->GetAtPos() - sceneCamera->GetEyePos();
-    //lightCamera.LookAt(cameraPos, shadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
-    lightCamera.LookAt(sceneCamera->GetEyePos(), sceneCamera->GetEyePos() + m_vector, dodgyUpVector);
+    if (shadowParams.forceCameraAt)
+        lightCamera.LookAt(cameraPos, shadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
+    else
+        lightCamera.LookAt(sceneCamera->GetEyePos(), sceneCamera->GetEyePos() + m_vector, dodgyUpVector);
 
     // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
     Frustum::ClipRange clipRange;
-#if 0
-    xRange[0] = -shadowParams.orthoXY;
-    xRange[1] = shadowParams.orthoXY;
-    yRange[0] = -shadowParams.orthoXY;
-    yRange[1] = shadowParams.orthoXY;
-    zRange[0] = shadowParams.orthoZNear;
-    zRange[1] = shadowParams.orthoZFar;
-#else
-    // ** set orthoZFar = 20.0 for this **
-    Frustum::CalculateClipRect(*sceneCamera, lightCamera, shadowParams.orthoZNear, shadowParams.orthoZFar, clipRange);
-#endif
+    if (shadowParams.useFixedOrthoBounds)
+    {
+        clipRange.xRange = glm::vec2(-shadowParams.orthoXY, shadowParams.orthoXY);
+        clipRange.yRange = glm::vec2(-shadowParams.orthoXY, shadowParams.orthoXY);
+        clipRange.zRange = glm::vec2(shadowParams.orthoZNear, shadowParams.orthoZFar);
+    }
+    else
+    {
+        // ** set orthoZFar = 20.0 for this **
+        Frustum::CalculateClipRect(*sceneCamera, lightCamera, shadowParams.orthoZNear, shadowParams.orthoZFar, clipRange);
+    }
 
 #if 1
     lightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);

@@ -19,7 +19,8 @@ public:
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
-    
+
+    void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum, const bool castForFarPlane);
     bool CastForZFar();
     void OverrideZFar(const float zFar);
 
@@ -75,4 +76,5 @@ private:
 private:
     PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
+    bool m_inited;
 };
