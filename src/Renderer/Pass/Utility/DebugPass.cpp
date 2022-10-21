@@ -280,7 +280,7 @@ void DebugPass::SetCamera(Camera* camera)
 
     if (m_renderFrustum)
     {
-        static glm::vec3 frustumPoints[8];
+        static Frustum::Points frustumPoints;
 
         if (Input::Pressed('1'))
             m_captureFrustum = true;
@@ -297,46 +297,45 @@ void DebugPass::SetCamera(Camera* camera)
             Frustum::CalculatePointsParams frustumParams;
             frustumParams.useLegacy = false;
 
-            Frustum::Points points;
-            Frustum::CalculatePoints(*camera, frustumParams, points);
+            Frustum::CalculatePoints(*camera, frustumParams, frustumPoints);
 
             m_captureFrustum = false;
         }
 
 #if 0 // sanity test ;)
         glm::vec3 size(10, 10, 10);
-        frustumPoints[0] = glm::vec3(-size.x, -size.y, -size.z);
-        frustumPoints[1] = glm::vec3(size.x, -size.y, -size.z);
-        frustumPoints[2] = glm::vec3(-size.x, size.y, -size.z);
-        frustumPoints[3] = glm::vec3(size.x, size.y, -size.z);
+        frustumPoints.frustumPoints[0] = glm::vec3(-size.x, -size.y, -size.z);
+        frustumPoints.frustumPoints[1] = glm::vec3(size.x, -size.y, -size.z);
+        frustumPoints.frustumPoints[2] = glm::vec3(-size.x, size.y, -size.z);
+        frustumPoints.frustumPoints[3] = glm::vec3(size.x, size.y, -size.z);
 
-        frustumPoints[4] = glm::vec3(-size.x, -size.y, size.z);
-        frustumPoints[5] = glm::vec3(size.x, -size.y, size.z);
-        frustumPoints[6] = glm::vec3(-size.x, size.y, size.z);
-        frustumPoints[7] = glm::vec3(size.x, size.y, size.z);
+        frustumPoints.frustumPoints[4] = glm::vec3(-size.x, -size.y, size.z);
+        frustumPoints.frustumPoints[5] = glm::vec3(size.x, -size.y, size.z);
+        frustumPoints.frustumPoints[6] = glm::vec3(-size.x, size.y, size.z);
+        frustumPoints.frustumPoints[7] = glm::vec3(size.x, size.y, size.z);
 #endif
 
         // near
-        DebugLine::Queue3D(frustumPoints[0], frustumPoints[1]);
-        DebugLine::Queue3D(frustumPoints[1], frustumPoints[3]);
-        DebugLine::Queue3D(frustumPoints[3], frustumPoints[2]);
-        DebugLine::Queue3D(frustumPoints[2], frustumPoints[0]);
+        DebugLine::Queue3D(frustumPoints.points[0], frustumPoints.points[1]);
+        DebugLine::Queue3D(frustumPoints.points[1], frustumPoints.points[3]);
+        DebugLine::Queue3D(frustumPoints.points[3], frustumPoints.points[2]);
+        DebugLine::Queue3D(frustumPoints.points[2], frustumPoints.points[0]);
 
         // far
-        DebugLine::Queue3D(frustumPoints[4], frustumPoints[5]);
-        DebugLine::Queue3D(frustumPoints[5], frustumPoints[7]);
-        DebugLine::Queue3D(frustumPoints[7], frustumPoints[6]);
-        DebugLine::Queue3D(frustumPoints[6], frustumPoints[4]);
+        DebugLine::Queue3D(frustumPoints.points[4], frustumPoints.points[5]);
+        DebugLine::Queue3D(frustumPoints.points[5], frustumPoints.points[7]);
+        DebugLine::Queue3D(frustumPoints.points[7], frustumPoints.points[6]);
+        DebugLine::Queue3D(frustumPoints.points[6], frustumPoints.points[4]);
 
         // connecting
-        DebugLine::Queue3D(frustumPoints[0], frustumPoints[4]);
-        DebugLine::Queue3D(frustumPoints[1], frustumPoints[5]);
-        DebugLine::Queue3D(frustumPoints[2], frustumPoints[6]);
-        DebugLine::Queue3D(frustumPoints[3], frustumPoints[7]);
+        DebugLine::Queue3D(frustumPoints.points[0], frustumPoints.points[4]);
+        DebugLine::Queue3D(frustumPoints.points[1], frustumPoints.points[5]);
+        DebugLine::Queue3D(frustumPoints.points[2], frustumPoints.points[6]);
+        DebugLine::Queue3D(frustumPoints.points[3], frustumPoints.points[7]);
 
         // some reference points
-        DebugSphere::Queue(frustumPoints[3], 0.005f, true); // top left near
-        DebugSphere::Queue(frustumPoints[0], 0.010f, true); // bottom right near
+        DebugSphere::Queue(frustumPoints.points[3], 0.005f, true); // top left near
+        DebugSphere::Queue(frustumPoints.points[0], 0.010f, true); // bottom right near
 
 #if 0 // more sanity tests
         DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 0)));
