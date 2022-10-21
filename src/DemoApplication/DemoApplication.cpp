@@ -8,7 +8,6 @@
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
 #include "DemoApplication/UnitCube.h"
-#include "contrib/glm/gtx/intersect.hpp" // or glm/ext.hpp
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -718,69 +717,15 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
     #endif
 
-    #ifdef USE_SHADOWS
-    // TODO: this code should move out to landscape, or similar
+#ifdef USE_SHADOWS
     bool hitPlane = false;
-    if (m_shadowSceneRenderPass->CastForZFar())
+
+    #ifdef TERRAIN_TEST
+    //if (m_shadowSceneRenderPass->CastForZFar()) // TODO: should be a landscape method
     {
-        const glm::vec3 groundPlane(0, 0.5f, 0); // elevated slightly
-        const glm::vec3 up(0, 1, 0);
-
         glm::vec3 hitPos;
-        float maxDist = 0.0f;
-#if 1
-        // cast a ray along the centre of top face of the frustum and see if that hits 
-        // (basically this improves 'looking down' case - looking accross is still awful as we don't yaw)
-        glm::matrix viewProj = glm::mul(m_camera->GetViewMatrix(), m_camera->GetProjMatrix());
-        glm::matrix inverseViewProj = glm::inverse(viewProj);
-        glm::vec4 viewTopRay = glm::vec4(0, 1, 1, 1); // x=centre y=top z=far
-        glm::vec4 v4 = inverseViewProj * viewTopRay;
-        glm::vec3 v3 = v4 / v4.w;
+        float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
 
-        float time;
-        if (glm::intersectRayPlane(m_camera->GetEyePos(), v3, groundPlane, up, time))
-        {
-            glm::vec3 ray(v3 - m_camera->GetEyePos());
-            float dist = glm::length(ray) * time;
-            hitPos = m_camera->GetEyePos() + v3 * time;
-            maxDist = std::min(dist, 20.0f);
-        }
-#elif 1
-        // use all the points on the far plane; can be better, but once top plane doesn't hit we get near plane hits which don't help
-        glm::vec3 frustumPoints[8];
-        Camera::CalculateFrustumParams frustumParams;
-        frustumParams.useLegacy = false;
-        m_camera->CalculateFrustumPoints(frustumPoints, frustumParams);
-        for (int i = 0; i < 4; i++)
-        {
-            const glm::vec3& pointNear = frustumPoints[i];
-            const glm::vec3& pointFar = frustumPoints[i + 4] * 100000.0f;
-            glm::vec3 dir = pointNear - pointFar;
-            float castLength = glm::length(dir);
-
-            float time;
-            if (glm::intersectRayPlane(pointNear, pointFar, groundPlane, up, time))
-            {
-                float dist = time * castLength;
-
-                if (dist > maxDist)
-                {
-                    hitPos = pointNear + dir * time;
-                    maxDist = dist;
-                }
-            }
-        }
-        maxDist = std::min(maxDist, 20.0f);
-#else
-        const float lookScale = 20.0f;
-        glm::vec3 lookDir = glm::normalize(m_camera->GetAtPos() - m_camera->GetEyePos());
-        float time;
-        if (glm::intersectRayPlane(m_camera->GetEyePos(), lookDir * lookScale, groundPlane, up, time))
-        {
-            maxDist = time * lookScale;
-            hitPos = m_camera->GetEyePos() + (lookDir * maxDist);
-        }
-#endif
         if (maxDist)
         {
             Log("hit at dist %.02f\n", maxDist);
@@ -789,6 +734,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
             hitPlane = true;
         }
     }
+    #endif
+
     if (!hitPlane)
         m_debugPass->SetHitPos(false, glm::vec3(0));
 

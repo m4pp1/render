@@ -20,8 +20,11 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
+#include "Maths/MiscGLM.h"
+#include "contrib/glm/gtx/intersect.hpp" // or glm/ext.hpp
 
 #define USE_TERRAIN
 #define USE_WATER
@@ -189,6 +192,79 @@ LandscapeSceneObject::~LandscapeSceneObject()
 //#ifdef USE_WATER
 //    delete m_water;
 //#endif
+}
+
+// since if we have a landscape, we have a ground plane
+// this seems a reasonable place to attempt to try to calculate a far clip for the shadow camera
+float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, glm::vec3& hitPos)
+{
+    const glm::vec3 groundPlane(0, 0.5f, 0); // elevated slightly (TODO: probably this should use m_bounds, which implies a sequencing change)
+    const glm::vec3 up(0, 1, 0);
+    float maxDist = 0.0f;
+
+    // all these are intended to improve the 'looking down' case.
+    // looking accross is still awful as we don't yaw
+#if 0
+    // best so far: cast a ray along the centre of top face of the frustum and see if that hits 
+    glm::matrix viewProj = glm::mul(sceneCamera.GetViewMatrix(), sceneCamera.GetProjMatrix());
+    glm::matrix inverseViewProj = glm::inverse(viewProj);
+    glm::vec4 viewTopRay = glm::vec4(0, 1, 1, 1); // x=centre y=top z=far
+    glm::vec4 v4 = inverseViewProj * viewTopRay;
+    glm::vec3 v3 = v4 / v4.w;
+
+    float time;
+    if (glm::intersectRayPlane(sceneCamera.GetEyePos(), v3, groundPlane, up, time))
+    {
+        glm::vec3 ray(v3 - sceneCamera.GetEyePos());
+        float dist = glm::length(ray) * time;
+        hitPos = sceneCamera.GetEyePos() + v3 * time;
+        maxDist = std::min(dist, 20.0f);
+    }
+#elif 0
+    // not as good:
+    // use *all* the points on the far plane; can be better, but once top plane doesn't hit we get near plane hits which don't help
+    Frustum::CalculatePointsParams frustumParams;
+    frustumParams.useLegacy = false;
+
+    Frustum::Points frustumPoints;
+    Frustum::CalculatePoints(sceneCamera, frustumParams, frustumPoints);
+    for (int i = 0; i < 4; i++)
+    {
+        const glm::vec3& pointNear = frustumPoints.points[i];
+        const glm::vec3& pointFar = frustumPoints.points[i + 4] * 100000.0f;
+        glm::vec3 dir = pointNear - pointFar;
+        float castLength = glm::length(dir);
+
+        float time;
+        if (glm::intersectRayPlane(pointNear, pointFar, groundPlane, up, time))
+        {
+            float dist = time * castLength;
+
+            if (dist > maxDist)
+            {
+                hitPos = pointNear + dir * time;
+                maxDist = dist;
+            }
+        }
+    }
+    maxDist = std::min(maxDist, 20.0f);
+#elif 0
+    // worst (simplest)
+    // use a hit point from a ray along the camera look vector
+    const float lookScale = 20.0f;
+    glm::vec3 lookDir = glm::normalize(sceneCamera.GetAtPos() - sceneCamera.GetEyePos());
+    float time;
+    if (glm::intersectRayPlane(sceneCamera.GetEyePos(), lookDir * lookScale, groundPlane, up, time))
+    {
+        maxDist = time * lookScale;
+        hitPos = sceneCamera.GetEyePos() + (lookDir * maxDist);
+    }
+#else
+    // make no attempt to restrict the far clip
+    maxDist = 0;
+#endif
+
+    return maxDist;
 }
 
 void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVector)

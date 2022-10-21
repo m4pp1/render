@@ -26,6 +26,8 @@ public:
     LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass);
     ~LandscapeSceneObject();
 
+    float           CalculateCameraFarClip(const Camera& sceneCamera, glm::vec3& hitPos);
+
     void            Update(const float dt, const glm::vec3& globalLightVector);
 
     virtual void    Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const;

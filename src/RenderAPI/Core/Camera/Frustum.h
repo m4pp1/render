@@ -23,7 +23,7 @@ public:
     };
     struct Points
     {
-        glm::vec3 points[8];
+        glm::vec3 points[8]; // we don't really need a struct, but it's easier to debug than passing in a glm::vec3*
     };
     static void CalculatePoints(const Camera& camera, const CalculatePointsParams& params, Points& outPoints);
 
