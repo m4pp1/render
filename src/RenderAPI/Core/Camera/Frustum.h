@@ -4,6 +4,7 @@
 #include "Maths/Bounds.h"
 
 struct Light;
+struct ShadowParams;
 
 class Frustum
 {
@@ -38,7 +39,8 @@ public:
     };
     static void CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange);
 
-    static void SetupLightCamera(const Camera& sceneCamera, const Light& light, Camera& outLightCamera);
+    // static helper for setting up light camera using above methods
+    static void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera);
 
 private:
     enum Planes

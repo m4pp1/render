@@ -30,7 +30,8 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
-#include "RenderAPI/Device.h"
+#include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/DeviceTypes.h"
 #include "Maths/MiscGLM.h"
 
 Frustum::Frustum(const Camera& camera)
@@ -253,11 +254,12 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
     outClipRange.zRange[1] = vMax.z;
 }
 
-// this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
-// really the 'mucking around building world space directions based on flags' parts should be in Light
-void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, Camera& outLightCamera)
+// - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
+// - really the 'mucking around building world space directions based on flags' parts should be in Light
+// - we only actually need the 'ShadowParams::CPP', but the nested structs make it fiddly to forward declare
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera)
 {
-    const ShadowParams::CPP& shadowParams = Device::Get()->GetShadowParams().m_cpp; // dubious globals read, we could easily pass this in, nested struct is main complication
+    const ShadowParams::CPP& cppShadowParams = shadowParams.m_cpp;
 
 #if 0 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
     assert(!m_isPoint); // TODO: handle point light camera setup
@@ -270,7 +272,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, Ca
         #if 0 // tie to the scene camera for sanity checking
         cameraPos = sceneCamera->GetEyePos();
         #else // take from light position
-        cameraPos = -light.m_vector * shadowParams.cameraLookScale;
+        cameraPos = -light.m_vector * cppShadowParams.cameraLookScale;
         #endif
     }
     else
@@ -297,7 +299,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, Ca
         // - doesn't currently handle position lights
         // - look scale is negative, so we don't need an additional negate
         // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
-        cameraPos = worldSpaceLightVector * shadowParams.cameraLookScale;
+        cameraPos = worldSpaceLightVector * cppShadowParams.cameraLookScale;
     }
 
     #if 0 // seemed smart, but appears to be unncessary
@@ -306,26 +308,26 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, Ca
     dodgyUpVector = glm::cross(forward, right);
     #endif
 
-    assert(shadowParams.inited);
+    assert(cppShadowParams.inited);
 
     glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
-    if (shadowParams.forceCameraAt)
-        outLightCamera.LookAt(cameraPos, shadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
+    if (cppShadowParams.forceCameraAt)
+        outLightCamera.LookAt(cameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
     else
         outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
 
     // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
     ClipRange clipRange;
-    if (shadowParams.useFixedOrthoBounds)
+    if (cppShadowParams.useFixedOrthoBounds)
     {
-        clipRange.xRange = glm::vec2(-shadowParams.orthoXY, shadowParams.orthoXY);
-        clipRange.yRange = glm::vec2(-shadowParams.orthoXY, shadowParams.orthoXY);
-        clipRange.zRange = glm::vec2(shadowParams.orthoZNear, shadowParams.orthoZFar);
+        clipRange.xRange = glm::vec2(-cppShadowParams.orthoXY, cppShadowParams.orthoXY);
+        clipRange.yRange = glm::vec2(-cppShadowParams.orthoXY, cppShadowParams.orthoXY);
+        clipRange.zRange = glm::vec2(cppShadowParams.orthoZNear, cppShadowParams.orthoZFar);
     }
     else
     {
         // ** set orthoZFar = 20.0 for this **
-        CalculateClipRect(sceneCamera, outLightCamera, shadowParams.orthoZNear, shadowParams.orthoZFar, clipRange);
+        CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, cppShadowParams.orthoZFar, clipRange);
     }
 
     #if 1
