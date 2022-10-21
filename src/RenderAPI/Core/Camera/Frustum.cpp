@@ -93,3 +93,160 @@ bool Frustum::Test(const Bounds& bounds) const
 
     return true;
 }
+
+// multiple paths, comment in CalculateClipRect() provides some context
+void Frustum::CalculatePoints(const Camera& camera, const CalculatePointsParams& params, Points& outPoints)
+{
+    if (params.useLegacy)
+    {
+        // legacy path: the key advantage here is we can override the clip planes.
+        // this assumes a perspective camera (as we use aspect and fov)
+        // 
+        // - approach from link in CalculateClipRectForCamera()
+        // - supported by http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
+        //   (though he builds the right/up/look differently)
+
+        float ar = camera.GetAspect();
+        float fov = camera.GetFOV();
+        float nearDist = params.legacyNearClip, farDist = params.legacyFarClip;
+
+        float doubleTanFovOverTwo = 2 * tan(fov / 2.0f); // tbh doubling this and then halving it everwhere is kinda insane
+
+        float hNear = doubleTanFovOverTwo * nearDist; // nearHalfHeight
+        float wNear = hNear * ar;
+
+        float hFar = doubleTanFovOverTwo * farDist; // farHalfWidth
+        float wFar = hFar * ar;
+
+        const glm::matrix& sceneCameraMatrix = camera.GetViewMatrix();
+        glm::vec3 cameraPos = camera.GetEyePos();
+
+        // glm is column-major so we need to access like this >_<
+        glm::vec3 cameraRight = glm::row(sceneCameraMatrix, 0);
+        glm::vec3 cameraUp = glm::row(sceneCameraMatrix, 1);
+        glm::vec3 cameraLook = glm::row(sceneCameraMatrix, 2);
+
+        cameraRight = glm::normalize(cameraRight);
+        cameraUp = glm::normalize(cameraUp);
+        cameraLook = glm::normalize(cameraLook);
+
+        glm::vec3 centreFar = cameraPos + (cameraLook * farDist);
+        glm::vec3 topLeftFar = centreFar + (cameraUp * (hFar / 2.0f)) - (cameraRight * (wFar / 2.0f));
+        glm::vec3 topRightFar = centreFar + (cameraUp * (hFar / 2.0f)) + (cameraRight * (wFar / 2.0f));
+        glm::vec3 botLeftFar = centreFar - (cameraUp * (hFar / 2.0f)) - (cameraRight * (wFar / 2.0f));
+        glm::vec3 botRightFar = centreFar - (cameraUp * (hFar / 2.0f)) + (cameraRight * (wFar / 2.0f));
+
+        glm::vec3 centreNear = cameraPos + (cameraLook * nearDist);
+        glm::vec3 topLeftNear = centreNear + (cameraUp * (hNear / 2.0f)) - (cameraRight * (wNear / 2.0f));
+        glm::vec3 topRightNear = centreNear + (cameraUp * (hNear / 2.0f)) + (cameraRight * (wNear / 2.0f));
+        glm::vec3 botLeftNear = centreNear - (cameraUp * (hNear / 2.0f)) - (cameraRight * (wNear / 2.0f));
+        glm::vec3 botRightNear = centreNear - (cameraUp * (hNear / 2.0f)) + (cameraRight * (wNear / 2.0f));
+
+        //glm::vec3 frustumCentre = (centreFar - centreNear) * 0.5f;
+
+        outPoints.points[0] = botRightNear;
+        outPoints.points[1] = topRightNear;
+        outPoints.points[2] = botLeftNear;
+        outPoints.points[3] = topLeftNear;
+
+        outPoints.points[4] = botRightFar;
+        outPoints.points[5] = topRightFar;
+        outPoints.points[6] = botLeftFar;
+        outPoints.points[7] = topLeftFar;
+    }
+    else
+    {
+        // construct points by inverse projection of ndc-space coordinates
+        //
+        // - approach from https://stackoverflow.com/questions/45143729/get-world-coordinates-of-frustum-from-matrix (and elsewhere tbh)
+        //   applying the perspective divide from the fixes, also listed here https://stackoverflow.com/questions/24085238/how-to-draw-frustum-in-opengl
+
+        // i think this is effectively viewProj, and we could use glm::mul() but we've inherited the gl ordering
+        // (tbh both glm::mul() and glm::transform() are fairly horrific currently, but were at least running on android)
+        glm::matrix projView = camera.GetProjMatrix() * camera.GetViewMatrix();
+
+        // - https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-coordinates
+        //   says top of screen is positive, bottom of screen is negative
+        // - gl ndc z clip range is -1 to 1, dx is 0 to 1 says https://github.com/Microsoft/DirectXMath/issues/45
+        //   0 also looks correct using CalculateFrustumPoints() in DebugPass.cpp
+        // - values below were reordered given the above notes to match the order used by the useLegacy path
+        const float zNear = 0;
+        static glm::vec4 ndcCoordinates[8]
+        {
+            glm::vec4( 1.0f, -1.0f, zNear, 1.0f), // bot right near
+            glm::vec4( 1.0f,  1.0f, zNear, 1.0f), // top right near
+            glm::vec4(-1.0f, -1.0f, zNear, 1.0f), // bot left  near
+            glm::vec4(-1.0f,  1.0f, zNear, 1.0f), // top left  near
+
+            glm::vec4( 1.0f, -1.0f,  1.0f, 1.0f), // bot right far
+            glm::vec4( 1.0f,  1.0f,  1.0f, 1.0f), // top right far
+            glm::vec4(-1.0f, -1.0f,  1.0f, 1.0f), // bot left  far
+            glm::vec4(-1.0f,  1.0f,  1.0f, 1.0f), // top left  far
+        };
+
+        glm::mat4 InvertedViewProjectionMatrix = glm::inverse(projView);
+
+        for (uint32_t i = 0; i < 8; ++i)
+        {
+            glm::vec4 v4 = InvertedViewProjectionMatrix * ndcCoordinates[i];
+
+            // below is a cheaper
+            // outPoints.points[i] = glm::transform(glm::vec3(ndcCoordinates[i].x, ndcCoordinates[i].y, ndcCoordinates[i].z), InvertedViewProjectionMatrix);
+            outPoints.points[i] = v4 / v4.w;
+        }
+    }
+}
+
+// attempt to form a clip rect for the shadowmap which encapsulates the scene camera's view
+// - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
+// - which links to
+//   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
+//   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
+void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange)
+{
+    // get the worldspace scene camera frustum points
+    CalculatePointsParams frustumParams;
+    frustumParams.useLegacy = true; // don't use NDC method, we want to be able to mess with far clip
+    frustumParams.legacyNearClip = zNear;
+    frustumParams.legacyFarClip = zFar;
+
+    Points frustumPoints;
+    CalculatePoints(sceneCamera, frustumParams, frustumPoints);
+
+    const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
+
+    // transform them to the light camera's viewspace
+    glm::matrix lightView = lightCamera.GetViewMatrix();
+    glm::vec3 frustumToLightView[8];
+    for (int i = 0; i < 8; i++)
+    {
+        // equivalent to: frustumToLightView[i] = glm::transform(frustumPoints[i], lightView);
+        frustumToLightView[i] = lightView * glm::vec4(frustumPoints.points[i], 1.0f);
+    }
+
+    // calculate bounding
+    glm::vec3 vMin = { INFINITY,  INFINITY ,  INFINITY };
+    glm::vec3 vMax = { -INFINITY, -INFINITY , -INFINITY };
+    for (int i = 0; i < 8; ++i)
+    {
+        vMin.x = std::min(vMin.x, frustumToLightView[i].x);
+        vMin.y = std::min(vMin.y, frustumToLightView[i].y);
+        vMin.z = std::min(vMin.z, frustumToLightView[i].z);
+
+        vMax.x = std::max(vMax.x, frustumToLightView[i].x);
+        vMax.y = std::max(vMax.y, frustumToLightView[i].y);
+        vMax.z = std::max(vMax.z, frustumToLightView[i].z);
+    }
+
+    outClipRange.xRange[0] = vMin.x;
+    outClipRange.xRange[1] = vMax.x;
+
+    outClipRange.yRange[0] = vMin.y;
+    outClipRange.yRange[1] = vMax.y;
+
+    // note: 
+    // - original code uses -vMax.z, -vMin.z
+    // - mjp advocated the same, and calls out the values should be negative in the first place
+    outClipRange.zRange[0] = vMin.z;
+    outClipRange.zRange[1] = vMax.z;
+}

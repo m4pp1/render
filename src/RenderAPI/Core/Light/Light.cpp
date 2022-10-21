@@ -1,65 +1,12 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Device.h"
 #include "Maths/MiscGLM.h"
 
-// attempt to form a clip rect for the shadowmap which encapsulates the scene camera's view
-// - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
-// - which links to
-//   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
-//   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
-static void CalculateClipRectForCamera(const Camera& sceneCamera, const Camera& lightCamera, const ShadowParams::CPP& shadowParams, glm::vec2& xRange, glm::vec2& yRange, glm::vec2& zRange)
-{
-    // get the worldspace scene camera frustum points
-    Camera::CalculateFrustumParams frustumParams;
-    frustumParams.useLegacy = true;
-    frustumParams.legacyNearClip = shadowParams.orthoZNear;//0.01f;
-    frustumParams.legacyFarClip = shadowParams.orthoZFar;//10.0f;
-
-    glm::vec3 frustumPoints[8];
-    sceneCamera.CalculateFrustumPoints(frustumPoints, frustumParams); // don't use NDC method, we want to be able to mess with far clip
-
-    const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
-
-    // transform them to the light camera's viewspace
-    glm::matrix lightView = lightCamera.GetViewMatrix();
-    glm::vec3 frustumToLightView[8];
-    for (int i = 0; i < 8; i++)
-        if (GetAsyncKeyState(VK_LCONTROL))
-            frustumToLightView[i] = glm::transform(frustumPoints[i], lightView);
-        else
-            frustumToLightView[i] = lightView * glm::vec4(frustumPoints[i], 1.0f);
-
-    // calculate bounding
-    glm::vec3 vMin = {  INFINITY,  INFINITY ,  INFINITY };
-    glm::vec3 vMax = { -INFINITY, -INFINITY , -INFINITY };
-    for (int i = 0; i < 8; ++i)
-    {
-        vMin.x = std::min(vMin.x, frustumToLightView[i].x);
-        vMin.y = std::min(vMin.y, frustumToLightView[i].y);
-        vMin.z = std::min(vMin.z, frustumToLightView[i].z);
-
-        vMax.x = std::max(vMax.x, frustumToLightView[i].x);
-        vMax.y = std::max(vMax.y, frustumToLightView[i].y);
-        vMax.z = std::max(vMax.z, frustumToLightView[i].z);
-    }
-
-    xRange[0] = vMin.x;
-    xRange[1] = vMax.x;
-
-    yRange[0] = vMin.y;
-    yRange[1] = vMax.y;
-
-#if 1 // i don't think flipped z applies to us
-    zRange[0] = vMin.z;
-    zRange[1] = vMax.z;
-#else
-    zRange[0] = -vMax.z; 
-    zRange[1] = -vMin.z;
-#endif
-}
-
+// possibly some of this could move to Camera or Frustum
+// but ideally we'd retain (fixed?) parts of the worldSpaceLightVector code, otherwise the code spills everywhere. 
+// possibly even a static, taking vector and bool
 void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) const
 {
     const ShadowParams::CPP& shadowParams = Device::Get()->GetShadowParams().m_cpp;
@@ -116,7 +63,7 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     lightCamera.LookAt(sceneCamera->GetEyePos(), sceneCamera->GetEyePos() + m_vector, dodgyUpVector);
 
     // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
-    glm::vec2 xRange, yRange, zRange;
+    Frustum::ClipRange clipRange;
 #if 0
     xRange[0] = -shadowParams.orthoXY;
     xRange[1] = shadowParams.orthoXY;
@@ -126,13 +73,11 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     zRange[1] = shadowParams.orthoZFar;
 #else
     // ** set orthoZFar = 20.0 for this **
-
-    // does this approach even make sense with an ortho camera? << yeah, that's what he's using
-    CalculateClipRectForCamera(*sceneCamera, lightCamera, shadowParams, xRange, yRange, zRange);
+    Frustum::CalculateClipRect(*sceneCamera, lightCamera, shadowParams.orthoZNear, shadowParams.orthoZFar, clipRange);
 #endif
 
 #if 1
-    lightCamera.SetOrthographic(xRange, yRange, zRange[0], zRange[1]);
+    lightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);
 #else // fudgy setup to check my problem isn't with ortho projection (this doesn't use the clip i've carefully calculated :P)
     Camera::PerspectiveVars vars;
     vars.m_fovy = lightCamera.GetFOV();

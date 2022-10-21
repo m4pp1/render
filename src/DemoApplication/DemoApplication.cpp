@@ -719,7 +719,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         glm::vec3 hitPos;
         float maxDist = 0.0f;
 #if 1
-        // cast a ray along the centre of top face of the frustum and see if that hits (basically this improves 'looking down' case)
+        // cast a ray along the centre of top face of the frustum and see if that hits 
+        // (basically this improves 'looking down' case - looking accross is still awful as we don't yaw)
         glm::matrix viewProj = glm::mul(m_camera->GetViewMatrix(), m_camera->GetProjMatrix());
         glm::matrix inverseViewProj = glm::inverse(viewProj);
         glm::vec4 viewTopRay = glm::vec4(0, 1, 1, 1); // x=centre y=top z=far

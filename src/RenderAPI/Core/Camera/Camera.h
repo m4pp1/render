@@ -22,21 +22,19 @@ public:
 
     Camera();
 
+    // view matrix (world -> view)
     void LookAt(const glm::vec3& eye, const glm::vec3& at, const glm::vec3& up); // nb. at = eye + look
-    void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
-    void SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, float zNear, float zFar);
 
-    struct CalculateFrustumParams
-    {
-        bool useLegacy;
-        float legacyNearClip;
-        float legacyFarClip;
-    };
-    void CalculateFrustumPoints(glm::vec3* frustumPoints, const CalculateFrustumParams& frustumParams) const;
+    // projection matrix (view -> clip)
+    void SetPerspectiveVars(const PerspectiveVars& perspectiveVars);
+    // at a push we could add OrthoVars, but i /think/ we need both in some cases. an ortho camera is only just about a Camera (ie. aspect and fov are ?)
+    // potentially we could also derive PerspCamera and OrthoCamera
+    void SetOrthographic(const glm::vec2& xRange, const glm::vec2& yRange, float zNear, float zFar); 
 
     void EndFrame() { m_lastViewMatrix = m_viewMatrix; }
     const glm::matrix& GetLastViewMatrix() const { return m_lastViewMatrix; }
 
+    // member accessors
     const glm::matrix& GetViewMatrix() const { return m_viewMatrix; }
     const glm::vec3& GetEyePos() const { return m_eyePos; } // TODO: this could use m_viewMatrix[3], and we could expose other rows (beware: this would be columns, as glm is column-major"
     const glm::vec3& GetAtPos() const { return m_atPos; }

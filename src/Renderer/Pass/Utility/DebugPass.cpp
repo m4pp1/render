@@ -6,7 +6,7 @@
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugQuad.h"
-#include "RenderAPI/Core/Camera/Camera.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "Maths/Bounds.h"
 #include "System/Input.h"
@@ -294,9 +294,12 @@ void DebugPass::SetCamera(Camera* camera)
         if (m_captureFrustum)
         {
             // this only uses the view matrix, so misses the clipping in the projection
-            Camera::CalculateFrustumParams frustumParams;
+            Frustum::CalculatePointsParams frustumParams;
             frustumParams.useLegacy = false;
-            camera->CalculateFrustumPoints(frustumPoints, frustumParams);
+
+            Frustum::Points points;
+            Frustum::CalculatePoints(*camera, frustumParams, points);
+
             m_captureFrustum = false;
         }
 

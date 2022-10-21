@@ -8,10 +8,33 @@ class Frustum
 public:
     Frustum(const Camera& camera);
 
+    // non-static plane methods
     // returns true if partially or completely inside
     bool Test(const glm::vec3& point) const;
     bool Test(const glm::vec3& point, const float radius) const;
     bool Test(const Bounds& bounds) const;
+
+    // static support methods: points
+    struct CalculatePointsParams
+    {
+        bool useLegacy;
+        float legacyNearClip;
+        float legacyFarClip;
+    };
+    struct Points
+    {
+        glm::vec3 points[8];
+    };
+    static void CalculatePoints(const Camera& camera, const CalculatePointsParams& params, Points& outPoints);
+
+    // static support methods: clip rect
+    struct ClipRange
+    {
+        glm::vec2 xRange;
+        glm::vec2 yRange;
+        glm::vec2 zRange;
+    };
+    static void CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange);
 
 private:
     enum Planes
