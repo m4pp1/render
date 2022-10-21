@@ -89,14 +89,16 @@ struct ShadowParams
     // CPP variables for building matrix
     struct CPP
     {
-        // we've got some fairly mad flags, which should probably be reversed or unified, but at least they're in one place :P
         bool                inited = false;
 
+        // distance scale factor for the shadow camera
         float               cameraLookScale;
-        bool                forceCameraAt; // otherwise will calculate from light vector (ie. light camera look)
+
+        // ability to force the camera target, else will calculate from light vector (ie. light camera's look vector)
+        bool                forceCameraAt;
         glm::vec3           cameraAt;
 
-        // if useFixedOrthoBounds, we'll use below, else we'll attempt to calculate them
+        // ability to force the orthographic camera bounds (clip rect), else we'll attempt to calculate them using the scene camera
         bool                useFixedOrthoBounds;
         float               orthoXY;
         float               orthoZNear;
