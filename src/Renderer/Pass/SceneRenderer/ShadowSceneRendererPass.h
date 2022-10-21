@@ -20,8 +20,7 @@ public:
 
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
-    void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum, const bool castForFarPlane);
-    bool CastForZFar();
+    void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
     void OverrideZFar(const float zFar);
 
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
@@ -76,5 +75,4 @@ private:
 private:
     PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
-    bool m_inited;
 };

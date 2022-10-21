@@ -58,6 +58,8 @@ void Light::SetupLightCamera(const Camera* sceneCamera, Camera& lightCamera) con
     dodgyUpVector = glm::cross(forward, right);
 #endif
 
+    assert(shadowParams.inited);
+
     glm::vec3 cameraLook = sceneCamera->GetAtPos() - sceneCamera->GetEyePos();
     if (shadowParams.forceCameraAt)
         lightCamera.LookAt(cameraPos, shadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);

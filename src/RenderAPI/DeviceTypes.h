@@ -90,6 +90,7 @@ struct ShadowParams
     struct CPP
     {
         // we've got some fairly mad flags, which should probably be reversed or unified, but at least they're in one place :P
+        bool                inited = false;
 
         float               cameraLookScale;
         bool                forceCameraAt; // otherwise will calculate from light vector (ie. light camera look)
@@ -100,9 +101,6 @@ struct ShadowParams
         float               orthoXY;
         float               orthoZNear;
         float               orthoZFar;
-
-        // if !useFixedOrthoBounds, optionally use dynamic far plane (tbh this is just somewhere to store this flag)
-        bool                castForFarPlane;
     } m_cpp;
 
     // ShadowGlobals

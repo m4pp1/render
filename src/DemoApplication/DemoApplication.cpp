@@ -279,10 +279,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         #ifdef TERRAIN_TEST
         bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
-        bool castForFarPlane = true; // true = improve the clip rect calculation, by bringing far clip in to the point it hits the landscale
-        m_shadowSceneRenderPass->InitShadowParams(false, dynamicFrustum, castForFarPlane);
+        m_shadowSceneRenderPass->InitShadowParams(false, dynamicFrustum);
         #else
-        m_shadowSceneRenderPass->InitShadowParams(true, false, false);
+        m_shadowSceneRenderPass->InitShadowParams(true, false);
         #endif
 
     #else
@@ -721,14 +720,13 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     bool hitPlane = false;
 
     #ifdef TERRAIN_TEST
-    //if (m_shadowSceneRenderPass->CastForZFar()) // TODO: should be a landscape method
     {
         glm::vec3 hitPos;
         float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
 
         if (maxDist)
         {
-            Log("hit at dist %.02f\n", maxDist);
+            //Log("hit at dist %.02f\n", maxDist);
             m_debugPass->SetHitPos(true, hitPos);
             m_shadowSceneRenderPass->OverrideZFar(maxDist);
             hitPlane = true;
