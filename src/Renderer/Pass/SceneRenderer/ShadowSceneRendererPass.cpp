@@ -12,6 +12,12 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
     RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
 
     RegisterRangedFloat("Shadows.strength", m_shadowParams.m_hlsl.m_shadowStrength, 0.0f, 1.0f, 0);
+
+#if 0
+    RegisterRangedFloat("Shadows.distanceOverride", m_shadowParams.m_cpp.distanceOverride, 0.0f, 20.0f, 0);
+#else
+    RegisterFloat("Shadows.distanceOverride", m_shadowParams.m_cpp.distanceOverride);
+#endif
 }
 
 void ShadowSceneRendererRenderPass::InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum)

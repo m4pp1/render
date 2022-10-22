@@ -17,6 +17,7 @@ public:
         m_global.m_vector = glm::vec3(0, 0.0f, 1);
         //m_global.m_vector = DirectX::XMFLOAT3(0.5f, 1.0f, -0.5f);
         m_global.m_isPoint = false;
+        //m_global.m_worldSpaceDirectional = true;
 #endif
 
 #ifdef SKINANDBONES_REF_TEST

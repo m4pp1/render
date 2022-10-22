@@ -33,6 +33,8 @@
 #define SKY_SHADER
 //#define DEBUG_SKY
 
+static float gFarZClamp = 20.0f;
+
 LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass)
     : SceneObject()
     , m_scale(20.0f)
@@ -173,6 +175,8 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);
     RegisterRangedFloat("Landscape.Sun.Scale", m_sunScale, 0, 4.0f);
     RegisterRangedFloat("Landscape.Sun.Luminance", m_sunLuma, 0, 50);
+
+    RegisterRangedFloat("Shadows.LandscapeFarZClamp", gFarZClamp, 0, 20);
 }
 
 LandscapeSceneObject::~LandscapeSceneObject()
@@ -218,7 +222,7 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
         glm::vec3 ray(v3 - sceneCamera.GetEyePos());
         float dist = glm::length(ray) * time;
         hitPos = sceneCamera.GetEyePos() + v3 * time;
-        maxDist = std::min(dist, 20.0f);
+        maxDist = std::min(dist, gFarZClamp);
     }
 #elif 0
     // not as good:
@@ -247,7 +251,7 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
             }
         }
     }
-    maxDist = std::min(maxDist, 20.0f);
+    maxDist = std::min(maxDist, gFarZClamp);
 #elif 0
     // worst (simplest)
     // use a hit point from a ray along the camera look vector

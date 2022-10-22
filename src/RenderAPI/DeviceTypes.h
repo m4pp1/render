@@ -103,6 +103,9 @@ struct ShadowParams
         float               orthoXY;
         float               orthoZNear;
         float               orthoZFar;
+
+        // when non-zero, this will override orthoZFar (useful if something else is setting orthoZFar dynamically)
+        float               distanceOverride;
     } m_cpp;
 
     // ShadowGlobals

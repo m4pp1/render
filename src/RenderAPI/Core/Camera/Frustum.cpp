@@ -200,6 +200,29 @@ void Frustum::CalculatePoints(const Camera& camera, const CalculatePointsParams&
     }
 }
 
+static void CalculateMinMax(glm::vec3* points, const size_t numPoints, glm::vec3& outMin, glm::vec3& outMax)
+{
+    outMin = {  INFINITY,  INFINITY ,  INFINITY };
+    outMax = { -INFINITY, -INFINITY , -INFINITY };
+
+    for (size_t i = 0; i < numPoints; ++i)
+    {
+#if 0 // test later?
+        outMin = glm::min(outMin, points[i]);
+        outMax = glm::max(outMax, points[i]);
+#else
+        outMin.x = std::min(outMin.x, points[i].x);
+        outMin.y = std::min(outMin.y, points[i].y);
+        outMin.z = std::min(outMin.z, points[i].z);
+
+        outMax.x = std::max(outMax.x, points[i].x);
+        outMax.y = std::max(outMax.y, points[i].y);
+        outMax.z = std::max(outMax.z, points[i].z);
+#endif
+    }
+}
+
+
 // attempt to form a clip rect for the shadowmap which encapsulates the scene camera's view
 // - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
 // - which links to
@@ -310,6 +333,108 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 
     assert(cppShadowParams.inited);
 
+#if 0 // possibly i've messed up, but this doesn't improve landscape and causes problems (with current values) in terrain, so i'm leaving this
+    //
+    // https://gamedev.net/forums/topic/505893-orthographic-projection-for-shadow-mapping/505893/
+    // - mjp's implementation
+    //   he has sample code on the same page which has lost it's formatting
+    //   the OP posts his interpretation on the next page, which still has problems
+    // - i'm still not getting negative min/max values, which both approaches have suggested should happen,
+    //   which strikes me as strange (though i think he's saying that is a right hand coordinate system issue, i use left-handed)
+    // - i'd also somehow imagined it would improve when looking accross the map, 
+    //   but that doesn't make any sense as the light always defines the direction, not the viewer :P
+    // - with useDistanceOverrideAsNearClipOffset on
+    //   - set orhoZFar at ~10 and use distanceOffset 10 to push camera behind viewer to handle 'shadow caster is behind camera'
+    //   - bias can be 0.5 instead of 0.05 now otherwise we get shadow artefacts on the main object
+    // - with it off, set distanceOverride directly to ~10
+    // - nearClipOffset is for pushing the camera behind the viewer, 
+    // - hopefully cascading shadow maps would improve both casess
+
+    float nearClip = sceneCamera.GetZNear();
+    float farClip = sceneCamera.GetZFar();
+    const bool useDistanceOverrideAsNearClipOffset = true;
+
+    // Figure out the world-space location of all 8 corners of the view frustum (this tutorial can show you how to do it)
+
+    CalculatePointsParams pointsParams;
+    #if 1
+    pointsParams.useLegacy = true;
+    nearClip = pointsParams.legacyNearClip = shadowParams.m_cpp.orthoZNear;
+    farClip = pointsParams.legacyFarClip = shadowParams.m_cpp.orthoZFar;
+    #else
+    pointsParams.useLegacy = false;
+    #endif
+
+    if (!useDistanceOverrideAsNearClipOffset && cppShadowParams.distanceOverride)
+        farClip = pointsParams.legacyFarClip = cppShadowParams.distanceOverride;
+
+    Points wsSceneCameraPoints;
+    CalculatePoints(sceneCamera, pointsParams, wsSceneCameraPoints);
+
+    // Find the centroid of the frustum (add all points together, divide by 8)
+
+    glm::vec3 wsSceneCameraCentroid = glm::zero<glm::vec3>();
+    for (int i = 0; i < 8; ++i)
+        wsSceneCameraCentroid += wsSceneCameraPoints.points[i];
+    wsSceneCameraCentroid *= (1.0f / 8.0f);
+
+    // Start at the centroid, and move back in the opposite direction of the light by an amount equal to the camera's farClip. 
+    // This is the temporary working position for the light
+
+    #if 1 // generic approach
+    glm::vec3 wsLook(glm::normalize(-cameraPos));
+    #else // simpler case for testing
+    assert(light.m_isPoint == false);
+    assert(light.m_worldSpaceDirectional == true);
+    glm::vec3 wsLook = glm::normalize(light.m_vector);
+    #endif
+
+    #if 0
+    glm::vec3 wsTempWorkingPos = wsSceneCameraCentroid - (wsLook * farClip);
+    #else // sample code uses a custom farClip just here (ie. not in the sceneCamera matrix), didn't seem to help
+    float nearClipOffset = useDistanceOverrideAsNearClipOffset ? cppShadowParams.distanceOverride : 0.0f;
+    float distFromCentroid = farClip + nearClipOffset;
+    glm::vec3 wsTempWorkingPos = wsSceneCameraCentroid - (wsLook * distFromCentroid);
+    #endif
+
+    // Create a view matrix using a LookAt function. 
+    // The position is the temporary working position derived in the last step, the lookAt point is the centroid.
+    // (my note: i seem to get a positive look.w regardless, idk if this is the problem)
+
+    outLightCamera.LookAt(wsTempWorkingPos, wsSceneCameraCentroid, glm::vec3(0, 1, 0));
+    const glm::matrix& tempViewMatrix = outLightCamera.GetViewMatrix();
+
+    // Use this view matrix to find the location of the frustum corners with respect to our temporary working position 
+    // (multiply the positions with the view matrix)
+
+    glm::vec3 vsTempPoints[8]; // strictly 'light space'
+    for (int i = 0; i < 8; ++i)
+        vsTempPoints[i] = glm::transform(wsSceneCameraPoints.points[i], tempViewMatrix);
+
+    // Loop through the 8 light-space frustum corners we just calculated, and find the Min and Max X, Y, and Z.
+
+    glm::vec3 vsTempMin, vsTempMax;
+    CalculateMinMax(vsTempPoints, 8, vsTempMin, vsTempMax);
+
+    // Create an off-center orthographic projection matrix (using glOrtho) based on the min and max values. 
+    // Left would be min X, Right would be the max X, 
+    // Bottom would be min Y, Top would be max Y, 
+    // near would -maxZ, far would -minZ.
+
+    outLightCamera.SetOrthographic(
+        glm::vec2(vsTempMin.x, vsTempMax.x),
+        glm::vec2(vsTempMin.y, vsTempMax.y),
+        #if 0
+        -tempMax.z - nearClipOffset,
+        -tempMin.z
+        #else // since i still have positive numbers, i seem to have to use this
+        vsTempMin.z - nearClipOffset,
+        vsTempMax.z
+        #endif
+    );
+
+    // Use these view and projection matrices to render geometry to the shadow buffer.
+#else
     glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
     if (cppShadowParams.forceCameraAt)
         outLightCamera.LookAt(cameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
@@ -340,4 +465,5 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     vars.m_zFar = lightCamera.GetZFar();
     outLightCamera.SetPerspectiveVars(vars);
     #endif
+#endif
 }
