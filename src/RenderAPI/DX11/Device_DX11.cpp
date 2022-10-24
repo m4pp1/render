@@ -461,7 +461,10 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
         dxDstTexture, 
         /*dxShaderResourceView, */
         dxDepthStencilView, dxDepthStencilViewReadOnly, dxStencilView,
-        desc.Width, desc.Height, DXGI_FORMAT_R24_UNORM_X8_TYPELESS,
+        desc.Width, desc.Height, 
+        desc.MipLevels,
+        desc.ArraySize,
+        DXGI_FORMAT_R24_UNORM_X8_TYPELESS,
         Texture::DepthBuffer);
     return deviceTexture;
 }

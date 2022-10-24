@@ -12,9 +12,10 @@ public:
     DX11DepthStencilTexture(
         const std::string& name, 
         UINT width, UINT height, 
-        const DXGI_FORMAT dxgiFormat, const Type type, 
+        UINT numMips, UINT numLayers, // TODO: while this does correctly now set up the texture with multiple layers, none of the views handle it :P
+        const DXGI_FORMAT dxgiFormat, const Type type,
         ID3D11Resource* resource)
-        : DX11Texture(name, width, height, 1, 1, 1, dxgiFormat, type, Flag_None, false, resource)
+        : DX11Texture(name, width, height, 1, numMips, numLayers, dxgiFormat, type, Flag_None, false, resource)
     {
     }
 
@@ -33,7 +34,9 @@ public:
         ID3D11DepthStencilView* depthStencilView,
         ID3D11DepthStencilView* depthStencilViewReadOnly,
         ID3D11ShaderResourceView* stencilView,
-        const UINT width, const UINT height, const DXGI_FORMAT dxgiFormat, const Type type)
+        const UINT width, const UINT height, 
+        const UINT numMips, const UINT numLayers,
+        const DXGI_FORMAT dxgiFormat, const Type type)
     {
         assert(depthStencilView);
 
