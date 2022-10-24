@@ -100,6 +100,8 @@ namespace DebugQuad
 
             // moved from BeginFrame(), which tbh is considerably more sane. that was stale data
             GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
+            texSetup.m_viewData.m_layerIndex = 0;
+            texSetup.m_viewData.m_mipIndex = 0;
             texSetup.m_existingTexture = quad.texture;
             GenericMaterialSetup matSetup;
             matSetup.m_name = "DebugQuad";

@@ -4,7 +4,7 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
-//#define CASCADING_SHADOW_MAPS
+#define CASCADING_SHADOW_MAPS
 
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)

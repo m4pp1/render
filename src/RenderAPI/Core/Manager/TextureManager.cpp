@@ -121,7 +121,7 @@ static bool IsValidTexture(Texture* texture)
     return (texture->GetType() != Texture::StagingWrite &&
         texture->GetType() != Texture::DepthBuffer && // skip until i can shim in an aspect
         texture->GetDepth() == 1 && // 3d textures (eg. tiles)
-        texture->GetNumLayers() == 1 && // multi-layer (eg. g_finalSSAO)
+        //texture->GetNumLayers() == 1 && // multi-layer (eg. g_finalSSAO)
         (texture->GetFlags() & Texture::Flag_Present) == 0);
 }
 
