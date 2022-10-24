@@ -41,7 +41,7 @@ public:
         assert(depthStencilView);
 
         // TODO: pass params in instead of setting externally?
-        DX11DepthStencilTexture* deviceTexture = new DX11DepthStencilTexture(name, width, height, dxgiFormat, type, resource);
+        DX11DepthStencilTexture* deviceTexture = new DX11DepthStencilTexture(name, width, height, numMips, numLayers, dxgiFormat, type, resource);
         deviceTexture->m_depthStencilView = depthStencilView;
         deviceTexture->m_depthStencilViewReadOnly = depthStencilViewReadOnly; // for use with OMSetRenderTargets() when we want to sample depth elsewhere
         deviceTexture->m_stencilView = stencilView;
