@@ -23,6 +23,8 @@ public:
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
     void OverrideZFar(const float zFar);
 
+    void SetupForCascades(Camera* sceneCamera, const Light& light);
+    
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
     void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
     {
@@ -42,31 +44,12 @@ public:
     }
     // <<
 
-    void Render(Device* device, const RenderData& renderData)
-    {
-        ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)SceneRenderPass_Shadow));
-
-        RenderScene(device, SceneRenderPass_Shadow);
-    }
+    void Begin(Device* device) override;
+    void Render(Device* device, const RenderData& renderData) override;
+    void End(Device* device) override;
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
-    {
-        if (!WriteColourBuffer)
-            m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
-
-        SubPassSetup setup(templateData, GetName());
-        if (WriteColourBuffer)
-            setup.AddColourOutput(GetName(), BlendMode_None, LoadOp_Clear);
-        setup.AddDepthOutput(m_depthName);
-        setup.SetRenderCallback(0);
-        setup.SetIsResult();
-        setup.SetStencilClear(true); // also force depth clear
-        setup.ReduceSize(m_downscale);
-        setup.SetPipelineStateVariant(m_pipelineStateVariant);
-        subPassSetups.push_back(setup);
-    }
-
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
     void TweakEventRaised(int id) override;
 
 private:
@@ -75,4 +58,7 @@ private:
 private:
     PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
+
+    Camera* m_sceneCamera;
+    Light m_light;
 };

@@ -496,16 +496,21 @@ void SubPass::Render(Device* device)
 
         for (const AttachmentRef* ref : m_outputs)
         {
+            Pass::RenderData::Output output;
+
             switch (ref->m_attachment->m_type)
             {
             case Pass::OutputType::CPU:
-                renderData.m_outputs.push_back(ref->m_attachment->m_stagingTexture);
+                output.m_texture = ref->m_attachment->m_stagingTexture;
                 break;
 
             default:
-                renderData.m_outputs.push_back(ref->m_attachment->m_outputTexture);
+                output.m_texture = ref->m_attachment->m_outputTexture;
                 break;
             }
+
+            output.m_viewData = ref->m_viewData;
+            renderData.m_outputs.push_back(output);
         }
 
         m_ownerPass->Render(device, renderData);

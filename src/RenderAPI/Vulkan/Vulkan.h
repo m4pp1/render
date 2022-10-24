@@ -226,7 +226,7 @@ struct Vulkan
         num_ObjectDescriptorSetBinding
     };
 
-    static const size_t MaxViews = 4;
+    static const size_t MaxViews = 8; // 4xshadows + reflection + main + ?
     VulkanMultiSlotBuffer<PerViewConstantBuffer>            m_vertGlobalUniformChain;
     VulkanMultiSlotBuffer<glm::matrix>                      m_skinningNullUniformChain;
     VulkanMultiSlotBuffer<DeviceMultiLightData>             m_lightingGlobalUniformChain;

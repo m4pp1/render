@@ -436,10 +436,25 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     // Use these view and projection matrices to render geometry to the shadow buffer.
 #else
     glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
+    float zFarBoost = 0;
     if (cppShadowParams.forceCameraAt)
         outLightCamera.LookAt(cameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
     else
+    {
+#if 1
+        // quirk: this doesn't use cameraLookScale
+        // bad: light.m_vector is assumed to be worldspace
         outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+#else
+        glm::vec3 wsLightVector(light.m_vector); // wrong, but at least documented :P
+        glm::vec3 wsAt = sceneCamera.GetEyePos();
+        glm::vec3 wsEye = wsAt + (wsLightVector * cppShadowParams.cameraLookScale);
+
+        // this works fine until we want a positive cppShadowParams.cameraLookScale, when the look vector flips
+        outLightCamera.LookAt(wsEye, wsAt, dodgyUpVector);
+        zFarBoost = -cppShadowParams.cameraLookScale; // if we push the camera back, we need to increase far clip the same amount or we'll see less
+#endif
+    }
 
     // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
     ClipRange clipRange;
@@ -451,8 +466,14 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     }
     else
     {
+        float zFar = cppShadowParams.orthoZFar;
+        if (cppShadowParams.distanceOverride)
+            zFar = cppShadowParams.distanceOverride;
+
+        zFar += zFarBoost;
+
         // ** set orthoZFar = 20.0 for this **
-        CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, cppShadowParams.orthoZFar, clipRange);
+        CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
     }
 
     #if 1

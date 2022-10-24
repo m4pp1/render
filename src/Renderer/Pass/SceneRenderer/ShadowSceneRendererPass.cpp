@@ -1,13 +1,36 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
+#include "RenderAPI/Core/Camera/Frustum.h"
+#include "RenderAPI/Device.h"
+#include "System/Log.h"
+
+//#define CASCADING_SHADOW_MAPS
 
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)
+    , m_sceneCamera(nullptr)
 {
+#if 1
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
+#else
+    RegisterRangedFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, -100.0f, -0.01f);
+#endif
+
     RegisterRangedFloat("Shadows.orthoXY", m_shadowParams.m_cpp.orthoXY, 1.0f, 10.0f);
     RegisterFloat("Shadows.orthoZNear", m_shadowParams.m_cpp.orthoZNear, 0);
     RegisterFloat("Shadows.orthoZFar", m_shadowParams.m_cpp.orthoZFar, 0);
+
+    for (int i = 0; i < ShadowParams::CPP::NumCascades; ++i)
+    {
+        char buf[256];
+        sprintf_s(buf, "Shadows.cascade%d", i);
+        RegisterFloat(buf, m_shadowParams.m_cpp.cascadeDistances[i], 0);
+    }
+
+    m_shadowParams.m_cpp.cascadeDistances[0] = 20.0f;
+    m_shadowParams.m_cpp.cascadeDistances[1] = 10.0f;
+    m_shadowParams.m_cpp.cascadeDistances[2] = 5.0f;
+    m_shadowParams.m_cpp.cascadeDistances[3] = 2.0f;
 
     RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
 
@@ -48,4 +71,93 @@ void ShadowSceneRendererRenderPass::TweakEventRaised(int id)
 void ShadowSceneRendererRenderPass::UpdateShadowParams()
 {
     Device::Get()->SetShadowParams(m_shadowParams);
+}
+
+void ShadowSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+{
+    if (!WriteColourBuffer)
+        m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
+
+#ifdef CASCADING_SHADOW_MAPS
+    const int numShadowPasses = ShadowParams::CPP::NumCascades;
+#else
+    const int numShadowPasses = 1;
+#endif
+    for (int i = 0; i < numShadowPasses; i++)
+    {
+        char name[64];
+        sprintf_s(name, "%s layer %d", GetName(), i);
+
+        SubPassSetup setup(templateData, name);
+        if (WriteColourBuffer)
+            setup.AddColourOutput(GetName(), BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
+        setup.AddDepthOutput(m_depthName, 1, 0, numShadowPasses, i);
+        setup.SetRenderCallback(0);
+        if (!i) // tbh this is a hack
+            setup.SetIsResult();
+        setup.SetStencilClear(true); // also force depth clear
+        setup.ReduceSize(m_downscale);
+        setup.SetPipelineStateVariant(m_pipelineStateVariant);
+        subPassSetups.push_back(setup);
+    }
+}
+
+// retain some data we'll need during the Render() passes
+void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const Light& light)
+{
+    m_sceneCamera = sceneCamera;
+    m_light = light;
+}
+
+void ShadowSceneRendererRenderPass::Begin(Device* device)
+{
+#ifdef CASCADING_SHADOW_MAPS
+    // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag
+#else
+    SceneRendererPass::Begin(device);
+#endif
+}
+
+// TODO: support viewing multi-layer textures
+void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)
+{
+    ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)SceneRenderPass_Shadow));
+
+#ifdef CASCADING_SHADOW_MAPS
+    int layer = renderData.m_outputs[0].m_viewData.m_layerIndex;
+    //Log("rendering shadow pass %d\n", layer);
+
+    // set some different cbuffer data depending on the layer
+    // this should resemble what we do in DemoApplication with "Camera lightCamera"
+    ShadowParams shadowParams = Device::Get()->GetShadowParams();
+    assert(layer < ShadowParams::CPP::NumCascades);
+    shadowParams.m_cpp.orthoZFar = shadowParams.m_cpp.cascadeDistances[layer];
+
+    Camera lightCamera;
+    Frustum::SetupLightCamera(*m_sceneCamera, m_light, shadowParams, lightCamera);
+    Configure(m_view, &lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
+
+    // dupe of SceneRendererPass::Begin(), normally this would only be called by the pass
+    // but since i'm doing the shadows in subpasses, we need to do it more frequently
+    // TODO: move somewhere common
+    bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
+    m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables);
+#endif
+
+    // main render call
+    RenderScene(device, SceneRenderPass_Shadow);
+
+#ifdef CASCADING_SHADOW_MAPS
+    // dupe of SceneRenderPass::End()
+    m_view->RenderEnd(device, *m_scene);
+#endif
+}
+
+void ShadowSceneRendererRenderPass::End(Device* device)
+{
+#ifdef CASCADING_SHADOW_MAPS
+    // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag
+#else
+    SceneRendererPass::End(device);
+#endif
 }

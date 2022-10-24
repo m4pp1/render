@@ -19,7 +19,7 @@ struct Image
     #endif
 
     void InitFromFile(LogicalDevice* logicalDevice, CommandBuffer* commandBuffer, const char* name, const std::vector<std::string>& filenames, VkImageCreateFlags flags, bool allowRead, bool forceLinear, bool generateMips);
-    void InitDepthBuffer(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, VkImageUsageFlagBits usage);
+    void InitDepthBuffer(LogicalDevice* logicalDevice, const char* name, uint32_t width, uint32_t height, uint32_t mipLevels, uint32_t arrayLayers, VkImageUsageFlagBits usage);
     void Done(LogicalDevice* logicalDevice);
 
     void CheckImageLayout(uint32_t baseMip, uint32_t numMips, uint32_t baseLayer, uint32_t numLayers, VkImageLayout oldLayout) const;

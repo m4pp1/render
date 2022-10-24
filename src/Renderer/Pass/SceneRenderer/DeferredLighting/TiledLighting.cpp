@@ -119,7 +119,7 @@ void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, c
 // TODO: clearly this could benefit from being split up
 void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
 {
-    Texture* tilesTexture = renderData.m_outputs[0];
+    Texture* tilesTexture = renderData.m_outputs[0].m_texture;
     Camera* camera = device->GetCamera();
 
     // write all lights to the uniform buffer and fill grid

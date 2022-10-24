@@ -160,7 +160,7 @@ VulkanTexture* VulkanTexture::CreateRenderTarget(const std::string& name, const 
         VK_IMAGE_ASPECT_COLOR_BIT, images, format, isMono, false);
 }
 
-VulkanTexture* VulkanTexture::CreateDepthBuffer(const std::string& name, const unsigned int width, const unsigned int height)
+VulkanTexture* VulkanTexture::CreateDepthBuffer(const std::string& name, const unsigned int width, const unsigned int height, const unsigned int numMips, const unsigned int numLayers)
 {
     VkImageAspectFlagBits aspectFlags = (VkImageAspectFlagBits)(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
 
@@ -170,6 +170,8 @@ VulkanTexture* VulkanTexture::CreateDepthBuffer(const std::string& name, const u
         name.c_str(),
         width,
         height,
+        numMips,
+        numLayers,
         VkImageUsageFlagBits(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | /*if reading*/ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT));
 
     #ifdef VK_STRICT_INITIAL_LAYOUT
@@ -188,7 +190,7 @@ VulkanTexture* VulkanTexture::CreateDepthBuffer(const std::string& name, const u
     std::vector<Image> images;
     images.push_back(image);
 
-    return new VulkanTexture(name, width, height, 1, 1, 1, Texture::DepthBuffer, Texture::Flag_None, aspectFlags, images, num_DeviceRenderTargetFormat, false, false);
+    return new VulkanTexture(name, width, height, 1, numMips, numLayers, Texture::DepthBuffer, Texture::Flag_None, aspectFlags, images, num_DeviceRenderTargetFormat, false, false);
 }
 
 // note: since this is for the back buffer (not any other render target), we must create an image per swapChain.GetNum()

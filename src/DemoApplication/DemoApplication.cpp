@@ -738,6 +738,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         m_debugPass->SetHitPos(false, glm::vec3(0));
 
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
+    m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight);
     Camera lightCamera;
     Frustum::SetupLightCamera(*m_camera, globalLight, m_device->GetShadowParams(), lightCamera);
     m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);

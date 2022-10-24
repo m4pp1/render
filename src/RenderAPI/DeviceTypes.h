@@ -104,6 +104,10 @@ struct ShadowParams
         float               orthoZNear;
         float               orthoZFar;
 
+        //
+        static const size_t NumCascades = 4;
+        float               cascadeDistances[NumCascades];
+
         // when non-zero, this will override orthoZFar (useful if something else is setting orthoZFar dynamically)
         float               distanceOverride;
     } m_cpp;

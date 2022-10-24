@@ -207,7 +207,11 @@ public:
             uint32_t baseMip = 0,
             uint32_t numLayers = 1,
             uint32_t baseLayer = 0)                                             { m_outputs.push_back(ColorOutput(name, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer)); }
-        void AddDepthOutput(const char* name)                                   { m_outputs.push_back(DepthOutput(name)); }
+        void AddDepthOutput(const char* name,
+            uint32_t numMips = 1,
+            uint32_t baseMip = 0,
+            uint32_t numLayers = 1,
+            uint32_t baseLayer = 0)                                             { m_outputs.push_back(DepthOutput(name, numMips, baseMip, numLayers, baseLayer)); }
         void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(CPUOutput(name, format)); }
         void AddPrebuiltOutput(const OutputRef& outputRef)                      { m_outputs.push_back(outputRef); } // pass ColorOutput, DepthOutput, CPUOutput you have built yourself
         void SetRenderCallback(int callbackID)                                  { m_renderCallbackID = callbackID; }
@@ -337,7 +341,12 @@ public:
 
         struct DepthOutput : public OutputRef
         {
-            DepthOutput(const char* name) : OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat) {}
+            DepthOutput(
+                const char* name,
+                uint32_t numMips = 1,
+                uint32_t baseMip = 0,
+                uint32_t numLayers = 1,
+                uint32_t baseLayer = 0) : OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat, nullptr, numMips, baseMip, numLayers, baseLayer) {}
             void SetSkipDescriptorWrite() { m_skipDescriptorWrite = true; }
         };
 
@@ -392,7 +401,13 @@ public:
     virtual void Begin(Device* device) {}
     struct RenderData
     {
-        std::vector<Texture*>   m_outputs;
+        struct Output
+        {
+            Texture*            m_texture;
+            TextureViewData     m_viewData;
+        };
+
+        std::vector<Output>     m_outputs;
         Material*               m_input;
         int                     m_callbackID;
     };

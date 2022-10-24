@@ -395,14 +395,14 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
 
 // TODO: this can move to TextureViewMap<> style implementation, as per other Texture classes
 // but it's not necessary yet
-Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height)
+Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int numMips, const unsigned int numLayers)
 {
     // Texture (nb. compatible formats cribbed from http://www.gamedev.net/topic/604931-directx-11-depth-stencil/)
     D3D11_TEXTURE2D_DESC desc;
     desc.Width = width;
     desc.Height = height;
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
+    desc.MipLevels = numMips;
+    desc.ArraySize = numLayers;
     desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
     desc.SampleDesc.Count = 1;
     desc.SampleDesc.Quality = 0;
@@ -927,7 +927,12 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
 
 void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup)
 {
+#if 1 // same hack as Vulkan::ShadowMap_Attach()
+    if (g_shadowSampler)
+        return;
+#else
     assert(!g_shadowSampler);
+#endif
 
     // create sampler
     g_shadowSampler = (DX11TextureSampler*)CreateTextureSampler(samplerSetup);

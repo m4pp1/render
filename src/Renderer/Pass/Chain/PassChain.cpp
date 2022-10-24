@@ -610,7 +610,9 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
             attachment->m_outputTexture = device->CreateDepthBuffer(
                 attachment->m_name,/*ResourceName("DepthStencil"),*/
                 attachment->m_width,
-                attachment->m_height);
+                attachment->m_height,
+                attachment->m_numMips,
+                attachment->m_numLayers);
             break;
 
         case Pass::OutputType::CPU:

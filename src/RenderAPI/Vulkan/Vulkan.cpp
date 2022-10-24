@@ -433,6 +433,13 @@ void Vulkan::DoneDescriptorSets()
 // this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
 void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup)
 {
+#if 1
+    // hack so i can have multiple shadow subpasses (one per cascade)
+    // - we're reliant on them all using the same texture
+    // - note: the resources we create below are for the read, a default TextureViewData is referencing all mips and layers
+    if (m_shadowSampler)
+        return;
+#else
     // assert quirk
     // - as this is global, we can only have one shadow pass per frame. 
     // - when that becomes a problem we can key shadow passes by output name, and have a descriptor set per entry
@@ -441,6 +448,7 @@ void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup&
     // - each descriptor set would need to have the current frames constant buffer updated
     assert(!m_shadowSampler);
     // <<
+#endif
 
     VkDevice vkLogicalDevice = GetVkDevice();
 
