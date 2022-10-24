@@ -195,6 +195,7 @@ uint32_t SubPass::CalculateStateHash() const
         const AttachmentRef& ref = m_attachmentRefs[ai];
 
         crc.Add(ref.m_attachment->m_name); // previously we used m_attachment pointer directly, but this obviously varies per run. the name should be sufficient
+        crc.Add(ref.m_viewData.m_key);
         crc.Add(ref.m_flags);
         crc.Add(ref.m_loadOp);
         crc.Add(ref.m_nextLayout);

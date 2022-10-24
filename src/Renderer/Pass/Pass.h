@@ -388,10 +388,22 @@ public:
 
     struct AdditionalTransition // move this after Update()
     {
-        AdditionalTransition(Texture* texture) : m_texture(texture), m_name(nullptr), m_optional(false) {}
-        AdditionalTransition(const char* existingAttachmentName, bool optional) : m_texture(nullptr), m_name(existingAttachmentName), m_optional(optional) {}
+        AdditionalTransition(Texture* texture, TextureViewData* viewData = nullptr) : m_texture(texture), m_name(nullptr), m_optional(false) { InitViewData(viewData); }
+        AdditionalTransition(const char* existingAttachmentName, bool optional, TextureViewData* viewData = nullptr) : m_texture(nullptr), m_name(existingAttachmentName), m_optional(optional) { InitViewData(viewData); }
+
+        void InitViewData(TextureViewData* viewData)
+        {
+            if (viewData)
+                m_viewData = *viewData;
+            else
+            {
+                m_viewData.m_mipIndex = TextureViewData::AllMips;
+                m_viewData.m_layerIndex = TextureViewData::AllLayers;
+            }
+        }
 
         Texture*        m_texture;
+        TextureViewData m_viewData;
         const char*     m_name;
         bool            m_optional = false;
     };

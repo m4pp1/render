@@ -21,6 +21,7 @@ namespace DebugQuad
     {
         // set during Queue()
         Texture*        texture;
+        int             layer;
         glm::matrix     matrix;
         void*           pushState;
         // PreRender() -> PostRender()
@@ -75,7 +76,7 @@ namespace DebugQuad
         g_numQuads = g_numAttempted = 0;
     }
 
-    void Queue(Texture* texture, const glm::vec2& pos, const glm::vec2& size)
+    void Queue(Texture* texture, const glm::vec2& pos, const glm::vec2& size, int layer)
     {
         #if 1
         if (g_numQuads < MaxQuads)
@@ -86,6 +87,7 @@ namespace DebugQuad
             matrix = glm::mul(matrix, glm::translate(glm::vec3(pos, 0)));
             quad.matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
             quad.texture = texture;
+            quad.layer = layer;
         }
 
         g_numAttempted++;
@@ -100,7 +102,7 @@ namespace DebugQuad
 
             // moved from BeginFrame(), which tbh is considerably more sane. that was stale data
             GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
-            texSetup.m_viewData.m_layerIndex = 0;
+            texSetup.m_viewData.m_layerIndex = quad.layer;
             texSetup.m_viewData.m_mipIndex = 0;
             texSetup.m_existingTexture = quad.texture;
             GenericMaterialSetup matSetup;

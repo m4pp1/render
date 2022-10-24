@@ -32,6 +32,7 @@ DebugPass::DebugPass()
 void DebugPass::Init(Device* device)
 {
     m_texture = TextureManager::DEBUG_GetNext(nullptr);
+    m_textureLayer = 0;
 
     DebugText::Init(device);
     DebugLocator::Init(device);
@@ -162,7 +163,13 @@ void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextu
                     found = false;
 
             if (!found)
-                additionalTransitions.push_back(AdditionalTransition(m_texture));
+            {
+                TextureViewData viewData;
+                viewData.m_layerIndex = m_textureLayer;
+                viewData.m_mipIndex = TextureViewData::AllMips;
+
+                additionalTransitions.push_back(AdditionalTransition(m_texture, &viewData));
+            }
         }
     }
 #endif
@@ -170,7 +177,16 @@ void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextu
 
 void DebugPass::NextTexture()
 {
+#if 1 // multiple layer support
+    ++m_textureLayer;
+    if (m_textureLayer == m_texture->GetNumLayers())
+    {
+        m_texture = TextureManager::DEBUG_GetNext(m_texture);
+        m_textureLayer = 0;
+    }
+#else
     m_texture = TextureManager::DEBUG_GetNext(m_texture);
+#endif
 }
 
 // called when the View which contains us (often part of a SceneRendererPass) begins
@@ -368,13 +384,18 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
         #endif
         glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y));
         //float offset = -1.0f + (textureSize / 2.0f);
-        DebugQuad::Queue(m_texture, glm::vec2(offset), size);
+        DebugQuad::Queue(m_texture, glm::vec2(offset), size, m_textureLayer);
 
         m_buttonMin = offset - size;
         m_buttonMax = offset + size;
 
+        char suffix[256] = { 0 };
+        if (m_texture->GetNumLayers() > 1)
+            sprintf(suffix, " layer %d", m_textureLayer);
+
         char buf[256];
-        sprintf(buf, "%s (%dx%d)", m_texture->GetName().c_str(), m_texture->GetWidth(), m_texture->GetHeight());
+        sprintf(buf, "%s%s (%dx%d)", m_texture->GetName().c_str(), suffix, m_texture->GetWidth(), m_texture->GetHeight());
+
         DebugText::Queue2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
     }
 

@@ -34,6 +34,7 @@ private:
     void        Attach_SetPresentFlags();
     void        Attach_SetDynamicSubPassInputs();
     void        Attach_SetNextLayoutsFromNeedLayouts();
+    void        Attach_DebugDumpNeedNextOutputs();
     void        Attach_SetCanBindAsInputFlags();
     void        Attach_CreateRenderTargets(Device* device);
     void        Attach_AttachSubPasses(Device* device);

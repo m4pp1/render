@@ -70,6 +70,7 @@ private:
     PassTimingVector m_timings;
 
     Texture* m_texture;
+    int m_textureLayer;
     glm::vec2 m_buttonMin, m_buttonMax;
 
     glm::matrix m_shadowCameraMatrix;

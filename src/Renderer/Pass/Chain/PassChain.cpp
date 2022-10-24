@@ -535,8 +535,43 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
             }
         }
     }
+}
 
-#ifdef DEBUG_DUMP_NEED_NEXT_OUTPUTS
+// this feels uncomfortably similar to code at the top of VulkanRenderPass.cpp
+void PassChain::Attach_DebugDumpNeedNextOutputs()
+{
+    #ifdef DEBUG_DUMP_NEED_NEXT_OUTPUTS
+    struct Helper
+    {
+        static const char* GetTextureLayoutName(TextureLayout layout)
+        {
+            switch (layout)
+            {
+            case TextureLayout_Read:        return "R-";
+            case TextureLayout_Write:       return "-W";
+            case TextureLayout_ReadWrite:   return "RW";
+            case num_TextureLayout:         return "--";
+            }
+            assert(false);
+            return "<error>";
+        }
+
+        static void DumpAttachmentRef(const char* type, AttachmentRef* ref)
+        {
+            char descr[256];
+            sprintf_s(descr, "%s (mipIndex=%d layerIndex=%d)",
+                ref->m_attachment->m_name.c_str(),
+                ref->m_viewData.m_mipIndex,
+                ref->m_viewData.m_layerIndex);
+
+            Log("- %s:%50s NEED:%s NEXT:%s\n", 
+                type,
+                descr,
+                GetTextureLayoutName(ref->m_needLayout), 
+                GetTextureLayoutName(ref->m_nextLayout));
+        }
+    };
+
     Log("NEW FRAME\n");
     for (SubPass* subPass : m_subPasses)
     {
@@ -544,11 +579,11 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
         for (size_t i = 0; i < subPass->m_numAttachmentRefsIncludingTemps; ++i)
         {
             AttachmentRef* ref = &subPass->m_attachmentRefs[i];
-            Log("- IN :%s NEED:%d NEXT:%d\n", ref->m_attachment->m_name.c_str(), ref->m_needLayout, ref->m_nextLayout);
+            Helper::DumpAttachmentRef("IN ", ref);
         }
         for (AttachmentRef* ref : subPass->m_outputs)
         {
-            Log("- OUT:%s NEED:%d NEXT:%d\n", ref->m_attachment->m_name.c_str(), ref->m_needLayout, ref->m_nextLayout);
+            Helper::DumpAttachmentRef("OUT", ref);
         }
     }
 #endif
@@ -876,6 +911,7 @@ void PassChain::Begin(Device* device)
                         AttachmentRef& ref = subPass->m_attachmentRefs[subPass->m_numAttachmentRefsIncludingTemps++];
                         ref = AttachmentRef();
                         ref.m_attachment = attachment;
+                        ref.m_viewData = transition.m_viewData;
                         ref.m_needLayout = TextureLayout_Read;
                         ref.m_loadOp = Pass::LoadOp_Load;
                         ref.m_flags = flags;
@@ -891,6 +927,9 @@ void PassChain::Begin(Device* device)
     // re-run the which sets 'next layout' on each pass ready for subsequent passes 
     if (addedTransitions)
         Attach_SetNextLayoutsFromNeedLayouts();
+
+    // optionally debug log, after all possible calls to Attach_SetNextLayoutsFromNeedLayouts() have been made
+    Attach_DebugDumpNeedNextOutputs();
 
     // decide if we need to rebuild anything for the new state
     for (SubPass* subPass : m_subPasses)
