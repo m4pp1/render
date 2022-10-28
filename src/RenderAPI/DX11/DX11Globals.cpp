@@ -285,20 +285,11 @@ void DX11Globals::Detach()
 {
 }
 
-void DX11Globals::SetRenderTargets(ID3D11RenderTargetView** renderTargetViews, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil)
+void DX11Globals::SetRenderTargets(ID3D11RenderTargetView** renderTargetViews, unsigned int numRenderTargets, ID3D11DepthStencilView* depthStencilView)
 {
     ClearShaderResources(); // workaround for depth buffer left set as an srv
 
-    ID3D11DepthStencilView* dsView = NULL;
-    if (depthStencil)
-    {
-        DX11DepthStencilTexture* deviceDepthStencil = (DX11DepthStencilTexture*)depthStencil;
-
-        assert(depthStencil->GetType() == Texture::DepthBuffer);
-        dsView = readOnlyDepthStencil ? deviceDepthStencil->m_depthStencilViewReadOnly : deviceDepthStencil->m_depthStencilView;
-    }
-
-    InternalSetRenderTargets(MaxRenderTargets, renderTargetViews, dsView);
+    InternalSetRenderTargets(MaxRenderTargets, renderTargetViews, depthStencilView);
 }
 
 void DX11Globals::InternalSetRenderTargets(UINT numViews, ID3D11RenderTargetView *const *ppRenderTargetViews, ID3D11DepthStencilView *pDepthStencilView)

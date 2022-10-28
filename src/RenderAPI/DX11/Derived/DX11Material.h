@@ -287,7 +287,7 @@ public:
                     if (slot.m_stencilRead)
                     {
                         assert(slot.m_texture->GetType() == Texture::Type::DepthBuffer);
-                        srv[slot.m_bindPoint] = static_cast<DX11DepthStencilTexture*>(slot.m_texture)->m_stencilView;
+                        srv[slot.m_bindPoint] = static_cast<DX11DepthStencilTexture*>(slot.m_texture)->GetStencilView(slot.m_viewData);
                     }
                     else
                     {

@@ -20,7 +20,7 @@ struct DX11Globals
     DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format);
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture
-    void SetRenderTargets(ID3D11RenderTargetView** renderTargetViews, unsigned int numRenderTargets, Texture* depthStencil, const bool readOnlyDepthStencil = false);
+    void SetRenderTargets(ID3D11RenderTargetView** renderTargetViews, unsigned int numRenderTargets, ID3D11DepthStencilView* depthStencilView /*Texture* depthStencil, const bool readOnlyDepthStencil = false*/);
 
     bool IsWindowRectUpToDate(UINT& newWidth, UINT& newHeight);
     void RecreateSwapChain(UINT newWidth, UINT newHeight);

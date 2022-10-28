@@ -393,8 +393,6 @@ Texture* Device::InternalCreateRenderTarget(const ResourceName& debugName, const
     return DX11RenderTargetTexture::Create(gDX11.m_device, debugName.NameOrNull(), dxDstTexture, width, height, depth, numMips, numLayers, format, Texture::RenderTarget, existingIsBackBuffer);
 }
 
-// TODO: this can move to TextureViewMap<> style implementation, as per other Texture classes
-// but it's not necessary yet
 Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned int width, const unsigned int height, const unsigned int numMips, const unsigned int numLayers)
 {
     // Texture (nb. compatible formats cribbed from http://www.gamedev.net/topic/604931-directx-11-depth-stencil/)
@@ -419,48 +417,9 @@ Texture* Device::CreateDepthBuffer(const ResourceName& debugName, const unsigned
     SetDebugObjectName(dxDstTexture, debugName.m_text);
     #endif
 
-    // SRV
-    D3D11_SHADER_RESOURCE_VIEW_DESC srViewDesc;
-    srViewDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
-    srViewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-    srViewDesc.TextureCube.MipLevels = desc.MipLevels;
-    srViewDesc.TextureCube.MostDetailedMip = 0;
-
-/*
-    ID3D11ShaderResourceView* dxShaderResourceView = NULL;
-    hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxShaderResourceView);
-    assert(SUCCEEDED(hr));
-*/
-
-    // read only stencil
-    srViewDesc.Format = DXGI_FORMAT_X24_TYPELESS_G8_UINT;
-    ID3D11ShaderResourceView* dxStencilView = NULL;
-    hr = gDX11.m_device->CreateShaderResourceView(dxDstTexture, &srViewDesc, &dxStencilView);
-    assert(SUCCEEDED(hr));
-
-    // DSV
-    D3D11_DEPTH_STENCIL_VIEW_DESC dsViewDesc;
-    dsViewDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
-    dsViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-    dsViewDesc.Texture2D.MipSlice = 0;
-    dsViewDesc.Flags = 0;
-
-    ID3D11DepthStencilView* dxDepthStencilView = NULL;
-    hr = gDX11.m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilView);
-    assert(SUCCEEDED(hr));
-
-    // read only DSV (thanks MJP: https://www.gamedev.net/topic/589695-directx11-and-deferred-rendering/page-2#entry4747808)
-    dsViewDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH;
-    ID3D11DepthStencilView* dxDepthStencilViewReadOnly = NULL;
-    hr = gDX11.m_device->CreateDepthStencilView(dxDstTexture, &dsViewDesc, &dxDepthStencilViewReadOnly);
-    assert(SUCCEEDED(hr));
-
-    // 
     DX11DepthStencilTexture* deviceTexture = DX11DepthStencilTexture::Create(
         gDX11.m_device, debugName.NameOrEmpty(),
         dxDstTexture, 
-        /*dxShaderResourceView, */
-        dxDepthStencilView, dxDepthStencilViewReadOnly, dxStencilView,
         desc.Width, desc.Height, 
         desc.MipLevels,
         desc.ArraySize,
@@ -827,7 +786,7 @@ void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
     gDX11.SetCamera(cb);
 }
 
-void Device::ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4)
+void Device::ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4, uint layer)
 {
     assert(texture->GetType() == Texture::RenderTarget);
 
@@ -852,6 +811,9 @@ void Device::ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4)
 
     for (uint32_t a = 0; a < dxTexture->GetNumLayers(); ++a)
     {
+        if (layer != -1 && a != layer)
+            continue;
+
         for (uint32_t m = 0; m < dxTexture->GetNumMips(); ++m)
         {
             TextureViewData data;

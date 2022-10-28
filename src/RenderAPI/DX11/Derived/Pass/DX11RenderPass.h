@@ -7,17 +7,19 @@ class DX11RenderPass : public RenderPass
 public:
     DX11RenderPass(const RenderPassSetup& renderPassSetup)
         : m_name(renderPassSetup.m_name)
-        , m_depthStencil(nullptr)
-        , m_clearDepthStencil(false)
-        , m_useReadOnlyDepthStencil(false)
         , m_fake(renderPassSetup.m_fakePass)
     {
+        m_depthTarget.m_texture = nullptr;
+        m_depthTarget.m_clearDepthStencil = false;
+        m_depthTarget.m_useReadOnlyDepthStencil = false;
+
         for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
         {
             if (output.IsDepthStencil())
             {
-                m_depthStencil = output.m_texture;
-                m_clearDepthStencil = (output.m_loadOp == RenderPassSetup::LoadOp_Clear);
+                m_depthTarget.m_texture = static_cast<DX11DepthStencilTexture*>(output.m_texture);
+                m_depthTarget.m_viewData = output.m_viewData;
+                m_depthTarget.m_clearDepthStencil = (output.m_loadOp == RenderPassSetup::LoadOp_Clear);
             }
             else
             {
@@ -29,8 +31,8 @@ public:
         }
 
         for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
-            if (input.m_texture == m_depthStencil)
-                m_useReadOnlyDepthStencil = true;
+            if (input.m_texture && input.m_texture == m_depthTarget.m_texture)
+                m_depthTarget.m_useReadOnlyDepthStencil = true;
     }
 
     ~DX11RenderPass()
@@ -52,21 +54,24 @@ public:
             *ppView++ = deviceTarget->GetRTV(target.m_viewData);
         }
 
+        ID3D11DepthStencilView* dsv = nullptr;
+        if (m_depthTarget.m_texture)
+            if (m_depthTarget.m_useReadOnlyDepthStencil)
+                dsv = m_depthTarget.m_texture->GetReadOnlyDSV(m_depthTarget.m_viewData);
+            else
+                dsv = m_depthTarget.m_texture->GetDSV(m_depthTarget.m_viewData);
+
         device->PushDebugEvent(m_name.c_str());
 
         if (m_fake == false)
         {
             for (const Target& target : m_targets)
                 if (target.m_clear)
-                    device->ClearRenderTarget(target.m_texture, &target.m_colour);
+                    device->ClearRenderTarget(target.m_texture, &target.m_colour, target.m_viewData.m_layerIndex);
 
-            gDX11.SetRenderTargets(
-                rtView,
-                (unsigned int)m_targets.size(),
-                m_depthStencil,
-                m_useReadOnlyDepthStencil);
+            gDX11.SetRenderTargets(rtView, (unsigned int)m_targets.size(), dsv);
 
-            if (m_clearDepthStencil)
+            if (m_depthTarget.m_clearDepthStencil)
                 gDX11.ClearCurrentDepthStencil();
         }
     }
@@ -77,7 +82,7 @@ public:
     }
 
 private:
-    struct Target
+    struct Target // TODO: rename ColourTarget, or similar
     {
         Target(DX11RenderTargetTexture* texture, const TextureViewData& viewData, const bool clear, const glm::vec4& colour)
             : m_texture(texture)
@@ -92,11 +97,16 @@ private:
         bool                        m_clear;
         glm::vec4                   m_colour;
     };
+    struct DepthTarget
+    {
+        DX11DepthStencilTexture*    m_texture;
+        TextureViewData             m_viewData;
+        bool                        m_clearDepthStencil;
+        bool                        m_useReadOnlyDepthStencil;
+    };
 
     std::string m_name;
     std::vector<Target> m_targets;
-    Texture* m_depthStencil;
-    bool m_clearDepthStencil;
-    bool m_useReadOnlyDepthStencil;
+    DepthTarget m_depthTarget;
     bool m_fake;
 };

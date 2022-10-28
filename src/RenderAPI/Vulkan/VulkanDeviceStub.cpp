@@ -3,7 +3,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Device.h"
 
-void Device::ClearRenderTarget(Texture* texture, const glm::vec4* clearColour4)
+void Device::ClearRenderTarget(Texture* texture, const glm::vec4* clearColour, uint layer)
 {
 #if 0
     assert(texture->GetType() == Texture::RenderTarget);
