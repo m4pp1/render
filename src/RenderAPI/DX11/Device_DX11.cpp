@@ -43,7 +43,7 @@
 
 DX11TextureSampler* g_shadowSampler;
 
-extern PipelineStateVariantStack gGlobalPipelineVariantStack;
+extern PipelineStateVariantStack g_globalPipelineVariantStack;
 
 bool IsCompressedFormat(DXGI_FORMAT format)
 {
@@ -462,7 +462,7 @@ void Device::SetPipelineState(PipelineState* pipelineState)
 {
     DX11PipelineState* devicePipelineState = (DX11PipelineState*)pipelineState;
     assert(devicePipelineState);
-    gDX11.g_currVertexShader = devicePipelineState->Set(this, gDX11.m_immediateContext, gGlobalPipelineVariantStack);
+    gDX11.g_currVertexShader = devicePipelineState->Set(this, gDX11.m_immediateContext, g_globalPipelineVariantStack);
 }
 
 RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)

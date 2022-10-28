@@ -23,7 +23,7 @@
 #endif
 
 Device* Device::sm_device = NULL;
-PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround << TODO: g_globalPipelineVariantStack
+PipelineStateVariantStack g_globalPipelineVariantStack; // clunky dependency workaround
 
 glm::vec4 Device::s_clearColour(0, 0.2f, 0.4f, 1.0f);
 
@@ -98,12 +98,12 @@ void Device::UnregisterInitable(DeviceInitable* initable)
 
 void Device::PushPipelineStateVariant(const PipelineStateVariant& variant)
 {
-    gGlobalPipelineVariantStack.Push(variant);
+    g_globalPipelineVariantStack.Push(variant);
 }
 
 void Device::PopPipelineStateVariant()
 {
-    gGlobalPipelineVariantStack.Pop();
+    g_globalPipelineVariantStack.Pop();
 }
 
 //

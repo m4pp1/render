@@ -4,7 +4,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 
 
-extern PipelineStateVariantStack gGlobalPipelineVariantStack;
+extern PipelineStateVariantStack g_globalPipelineVariantStack;
 
 PipelineState* Device::_CreatePipelineState(const ResourceName& resourceName, const PipelineStateSetup& pipelineStateSetup)
 {
@@ -14,7 +14,7 @@ PipelineState* Device::_CreatePipelineState(const ResourceName& resourceName, co
 void Device::SetPipelineState(PipelineState* pipelineState)
 {
     VulkanPipelineState* devicePipelineState = (VulkanPipelineState*)pipelineState;
-    const VulkanPipelineStateVariantData* vulkanVariantData = devicePipelineState->Get(gVulkan.m_currRenderPass, gGlobalPipelineVariantStack);
+    const VulkanPipelineStateVariantData* vulkanVariantData = devicePipelineState->Get(gVulkan.m_currRenderPass, g_globalPipelineVariantStack);
 
     if (gVulkan.UseStateCaching)
     {
