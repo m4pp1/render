@@ -1,6 +1,11 @@
 #pragma once
 #include "stdafx.h"
 
+#define CASCADING_SHADOW_MAPS
+
+class Camera;
+struct Light;
+
 struct ShadowParams
 {
     ShadowParams();
@@ -37,4 +42,7 @@ struct ShadowParams
         float               m_shadowBias;
         float               m_shadowStrength;
     } m_hlsl;
+
+    // helper, to handle cascade varying
+    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, Camera& outLightCamera);
 };

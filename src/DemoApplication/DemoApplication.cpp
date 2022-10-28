@@ -737,11 +737,16 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     if (!hitPlane)
         m_debugPass->SetHitPos(false, glm::vec3(0));
 
+    // TODO: some of this is redundant when CASCADING_SHADOW_MAPS is off, since the work is done in ShadowSceneRendererRenderPass anyway 
+    // we still need the DebugPass code though, so it remains here for now
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
     m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight);
+
+    ShadowParams shadowParams = Device::Get()->GetShadowParams();
     Camera lightCamera;
-    Frustum::SetupLightCamera(*m_camera, globalLight, m_device->GetShadowParams(), lightCamera);
+    shadowParams.SetupLightCamera(*m_camera, globalLight, 0, lightCamera);
     m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
+
     m_debugPass->SetShadowCameraMatrix(glm::inverse(lightCamera.GetViewMatrix()));
     m_debugPass->SetLightCamera(&lightCamera);
     #endif

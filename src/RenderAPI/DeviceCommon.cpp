@@ -174,7 +174,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
             Camera lightCamera;
-            Frustum::SetupLightCamera(*sceneCamera, srcLight, g_shadowParams, lightCamera);
+            g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, 0, lightCamera);
 
             // similar process to CameraVars::Set(), Device::BuildPerObjectData()
             // potentially we could only do this if some property of the light indicated it was a shadow caster

@@ -4,8 +4,6 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
-#define CASCADING_SHADOW_MAPS
-
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
@@ -131,10 +129,9 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
     // this should resemble what we do in DemoApplication with "Camera lightCamera"
     ShadowParams shadowParams = Device::Get()->GetShadowParams();
     assert(layer < ShadowParams::CPP::NumCascades);
-    shadowParams.m_cpp.orthoZFar = shadowParams.m_cpp.cascadeDistances[layer];
 
     Camera lightCamera;
-    Frustum::SetupLightCamera(*m_sceneCamera, m_light, shadowParams, lightCamera);
+    shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, lightCamera);
     Configure(m_view, &lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     // dupe of SceneRendererPass::Begin(), normally this would only be called by the pass
