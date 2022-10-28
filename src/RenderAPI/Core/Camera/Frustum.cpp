@@ -30,8 +30,8 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "RenderAPI/DeviceTypes.h"
 #include "Maths/MiscGLM.h"
 
 Frustum::Frustum(const Camera& camera)

@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/DeviceTypes.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h"
 
 ShadowParams::ShadowParams()
 {

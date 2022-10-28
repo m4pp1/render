@@ -82,44 +82,6 @@ enum DeviceTopology
     num_DeviceTopology
 };
 
-struct ShadowParams
-{
-    ShadowParams();
-
-    // CPP variables for building matrix
-    struct CPP
-    {
-        bool                inited = false;
-
-        // distance scale factor for the shadow camera
-        float               cameraLookScale;
-
-        // ability to force the camera target, else will calculate from light vector (ie. light camera's look vector)
-        bool                forceCameraAt;
-        glm::vec3           cameraAt;
-
-        // ability to force the orthographic camera bounds (clip rect), else we'll attempt to calculate them using the scene camera
-        bool                useFixedOrthoBounds;
-        float               orthoXY;
-        float               orthoZNear;
-        float               orthoZFar;
-
-        //
-        static const size_t NumCascades = 4;
-        float               cascadeDistances[NumCascades];
-
-        // when non-zero, this will override orthoZFar (useful if something else is setting orthoZFar dynamically)
-        float               distanceOverride;
-    } m_cpp;
-
-    // ShadowGlobals
-    struct HLSL
-    {
-        float               m_shadowBias;
-        float               m_shadowStrength;
-    } m_hlsl;
-};
-
 class DeviceAttachable
 {
 public:

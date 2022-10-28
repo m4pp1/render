@@ -1,5 +1,6 @@
 #pragma once
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h" // because we store this in a member, tbh we could probably use a global
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
