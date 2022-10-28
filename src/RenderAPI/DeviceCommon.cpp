@@ -23,7 +23,7 @@
 #endif
 
 Device* Device::sm_device = NULL;
-PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround
+PipelineStateVariantStack gGlobalPipelineVariantStack; // clunky dependency workaround << TODO: g_globalPipelineVariantStack
 
 glm::vec4 Device::s_clearColour(0, 0.2f, 0.4f, 1.0f);
 
@@ -33,6 +33,8 @@ const float Device::s_specPowerRangeMax = 1000.0f;
 #ifdef USE_PRE_ROTATE_MATRIX
 glm::matrix g_preRotateMatrix;
 #endif
+
+ShadowParams g_shadowParams;
 
 //
 //
@@ -172,7 +174,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
             Camera lightCamera;
-            Frustum::SetupLightCamera(*sceneCamera, srcLight, m_shadowParams, lightCamera);
+            Frustum::SetupLightCamera(*sceneCamera, srcLight, g_shadowParams, lightCamera);
 
             // similar process to CameraVars::Set(), Device::BuildPerObjectData()
             // potentially we could only do this if some property of the light indicated it was a shadow caster
@@ -181,7 +183,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
                 lightCamera.GetProjMatrix()));
         }
 
-        cb.m_shadowGlobals = m_shadowParams.m_hlsl;
+        cb.m_shadowGlobals = g_shadowParams.m_hlsl;
 
         SetLightingPixelConstantBuffer(cb);
     }
@@ -312,6 +314,24 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
 #endif
 }
 
+//
+//
+//
+
+void Device::SetShadowParams(const ShadowParams& shadowParams)
+{
+    g_shadowParams = shadowParams;
+}
+
+const ShadowParams& Device::GetShadowParams() const
+{
+    return g_shadowParams;
+}
+
+//
+//
+//
+
 void Device::SetPreRotateMatrix(const glm::matrix& matrix)
 {
 #ifdef USE_PRE_ROTATE_MATRIX
@@ -328,6 +348,9 @@ glm::matrix Device::GetPreRotateMatrix() const
 #endif
 }
 
+//
+//
+//
 
 void CameraVars::Set(Camera* camera, const glm::vec3& cameraOffset)
 {

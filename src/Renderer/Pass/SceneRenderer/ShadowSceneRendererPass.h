@@ -11,6 +11,7 @@
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Device.h"
 
 class ShadowSceneRendererRenderPass : public SceneRendererPass

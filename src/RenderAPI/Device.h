@@ -1,6 +1,5 @@
 #pragma once
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h" // because we store this in a member, tbh we could probably use a global
 #include "RenderAPI/Core/Light/LightingConfig.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
@@ -41,6 +40,7 @@ class RenderPass;
 enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
+struct ShadowParams;
 
 struct ObjectRenderData
 {
@@ -170,8 +170,8 @@ public:
     void Shadow_BeginReceive();
     void Shadow_EndReceive();
 
-    void SetShadowParams(const ShadowParams& shadowParams) { m_shadowParams = shadowParams; }
-    const ShadowParams& GetShadowParams() const { return m_shadowParams; }
+    void SetShadowParams(const ShadowParams& shadowParams);
+    const ShadowParams& GetShadowParams() const;
 
     void SetPreRotateMatrix(const glm::matrix& matrix);
     glm::matrix GetPreRotateMatrix() const;
@@ -284,7 +284,6 @@ private:
     };
 
     CameraVars m_cameraVars;
-    ShadowParams m_shadowParams;
 
     class MaterialManager* m_materialManager;
     class TextureManager* m_textureManager;
