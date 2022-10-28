@@ -173,14 +173,17 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
-            Camera lightCamera;
-            g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, 0, lightCamera);
+            for (int cascade = 0; cascade < ShadowParams::CPP::NumCascades; ++cascade)
+            {
+                Camera lightCamera;
+                g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, lightCamera);
 
-            // similar process to CameraVars::Set(), Device::BuildPerObjectData()
-            // potentially we could only do this if some property of the light indicated it was a shadow caster
-            dstLight.m_shadowMatrix = glm::transpose(glm::mul(
-                lightCamera.GetViewMatrix(), 
-                lightCamera.GetProjMatrix()));
+                // similar process to CameraVars::Set(), Device::BuildPerObjectData()
+                // potentially we could only do this if some property of the light indicated it was a shadow caster
+                dstLight.m_shadowMatrix[cascade] = glm::transpose(glm::mul(
+                    lightCamera.GetViewMatrix(),
+                    lightCamera.GetProjMatrix()));
+            }
         }
 
         cb.m_shadowGlobals = g_shadowParams.m_hlsl;

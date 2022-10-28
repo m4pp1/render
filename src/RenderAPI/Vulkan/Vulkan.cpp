@@ -36,7 +36,7 @@
     #define ENABLE_QUERY_POOL // disable for sdk < 1.1.130.0
 #endif
 
-const size_t PerFrameBufferSize = 1 * 1024 * 1024;
+const size_t PerFrameBufferSize = 2 * 1024 * 1024;
 
 Vulkan gVulkan;
 

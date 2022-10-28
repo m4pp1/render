@@ -63,7 +63,7 @@ public:
 
         void* returnBuffer = m_pfbWrite;
 
-        assert(m_pfbWrite + dataSize <= m_pfbEnd);
+        assert(m_pfbWrite + dataSize <= m_pfbEnd); // exhausted buffer, at time of writing there is only one, it's size is defined by PerFrameBufferSize
 
         m_pfbWrite += dataSize;
 

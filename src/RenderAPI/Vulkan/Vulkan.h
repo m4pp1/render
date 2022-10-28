@@ -166,11 +166,12 @@ struct Vulkan
             float fade;
         } m_generic;
 
-        struct SingleLight
-        {
-            glm::matrix         matrix;
-            DeviceLight         light;
-        } m_singleLight;
+        // TODO_SINGLE_LIGHT
+        //struct SingleLight
+        //{
+        //    glm::matrix         matrix;
+        //    DeviceLight         light;
+        //} m_singleLight;
     };
 
     //

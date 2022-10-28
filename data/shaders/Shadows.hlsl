@@ -23,7 +23,7 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 	float4 vPositionView4 = float4(vPositionView, 1.0f);
 	float4 vPositionWorld = mul(vPositionView4, g_mInvView);
-	float4 vPositionLight = mul(vPositionWorld, shadowLight.m_shadowMatrix);
+	float4 vPositionLight = mul(vPositionWorld, shadowLight.m_shadowMatrix[0]); // TODO: hardcoding '0' for now
 	// perspective divide, output in clip space (-1 .. 1)
 	float3 vProj = vPositionLight.xyz / vPositionLight.w;
 	// NDC (0..1)

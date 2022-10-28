@@ -20,31 +20,33 @@ void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& c
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("lights", Vulkan::DescriptorSet_Lighting, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
+// TODO_SINGLE_LIGHT: remove all this
 bool Device::SupportsSingleLightPushConstants()
 {
-    return gVulkan.m_supportsSingleLightPushConstants;
+    return false;
+    //return gVulkan.m_supportsSingleLightPushConstants;
 }
 
 void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matrix& sphereMatrix)
 {
-    Vulkan::PushConstants pushConstants;
-    Vulkan::PushConstants::SingleLight& pc = pushConstants.m_singleLight;
-
-    Camera* camera = GetCamera();
-
-    ScissorRect viewportRect;
-    GetViewportRect(viewportRect);
-
-    ScissorRect scissorRect;
-    pc.light.Init(srcLight, camera, viewportRect, scissorRect);
-    pc.matrix = glm::transpose(glm::mul(sphereMatrix,camera->GetViewMatrix()));
-
-    gVulkan.CMD_SetPushConstants(pushConstants);
-
-    if (srcLight.m_isPoint)
-        SetScissorRect(scissorRect);
-    else
-        SetScissorRect(viewportRect);
+    //Vulkan::PushConstants pushConstants;
+    //Vulkan::PushConstants::SingleLight& pc = pushConstants.m_singleLight;
+    //
+    //Camera* camera = GetCamera();
+    //
+    //ScissorRect viewportRect;
+    //GetViewportRect(viewportRect);
+    //
+    //ScissorRect scissorRect;
+    //pc.light.Init(srcLight, camera, viewportRect, scissorRect);
+    //pc.matrix = glm::transpose(glm::mul(sphereMatrix,camera->GetViewMatrix()));
+    //
+    //gVulkan.CMD_SetPushConstants(pushConstants);
+    //
+    //if (srcLight.m_isPoint)
+    //    SetScissorRect(scissorRect);
+    //else
+    //    SetScissorRect(viewportRect);
 }
 
 // currently these are only used by lighting, so it's clearer if they are here
