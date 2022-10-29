@@ -20,7 +20,7 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     ShadowParams data(*this);
 
 #ifdef CASCADING_SHADOW_MAPS
-    data.m_cpp.orthoZFar = data.m_cpp.cascadeDistances[cascade];
+    data.m_cpp.orthoZFar = data.m_hlsl.cascadeDistances[cascade];
 #endif
 
     Frustum::SetupLightCamera(sceneCamera, light, data, outLightCamera);

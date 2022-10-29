@@ -38,7 +38,11 @@ static float gFarZClamp = 20.0f;
 LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass)
     : SceneObject()
     , m_scale(20.0f)
+#if 0 // band testing
+    , m_heightScale(0.1f)
+#else
     , m_heightScale(1.0f)
+#endif
     , m_skyScale(2.0f)
     , m_sunDistance(50.0f)
     , m_sunHeightBodge(0.7f)
@@ -169,7 +173,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
-    RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.5f, 4.0f);
+    RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.1f, 4.0f);
 
     RegisterRangedFloat("Landscape.Sun.Distance", m_sunDistance, 0, 100.0f);
     RegisterRangedFloat("Landscape.Sun.HeightBodge (if 0, uses actual sun height)", m_sunHeightBodge, 0, 50.0f);

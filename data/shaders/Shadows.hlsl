@@ -2,7 +2,49 @@
 VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture : register(t15);
 VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowSampler : register(s15);
 
-float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV)
+#ifdef CASCADING_SHADOW_MAPS // initial fairly shonky blending; conditionals aren't great
+void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float blends[4])
+{
+	float peak0 = multiLightData.g_shadowGlobals.m_cascadeDistances.x;
+	float peak1 = multiLightData.g_shadowGlobals.m_cascadeDistances.y;
+	float peak2 = multiLightData.g_shadowGlobals.m_cascadeDistances.z;
+	float peak3 = multiLightData.g_shadowGlobals.m_cascadeDistances.w;
+
+	d = max(d, peak0);
+	d = min(d, peak3);
+
+	//
+	if (d < peak1)
+	{
+		float t = (d / peak1);
+
+		blends[0] = 1 - t;
+		blends[1] = t;
+		blends[2] = 0;
+		blends[3] = 0;
+	}
+	else if (d < peak2)
+	{
+		float t = (d - peak1) / (peak2 - peak1);
+
+		blends[0] = 0;
+		blends[1] = 1 - t;
+		blends[2] = t;
+		blends[3] = 0;
+	}
+	else
+	{
+		float t = (d - peak2) / (peak3 - peak2);
+
+		blends[0] = 0;
+		blends[1] = 0;
+		blends[2] = 1 - t;
+		blends[3] = t;
+	}
+}
+#endif
+
+float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV, out float4 shadowBlends)
 {
 	LightData shadowLight = multiLightData.g_lights[0];
 
@@ -18,30 +60,81 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	const float bias = max(scale * (1.0 - dot(normal, shadowLight.m_vLightPosDir)), limit);
 #endif
 
+	//
+#ifdef CASCADING_SHADOW_MAPS
+	#if 0
+	float d = vPositionView.z;
+	#else
+	float d = length(vPositionView.xyz);
+	#endif
+
+	float blends[4];
+	CalculateBlends(multiLightData, d, blends);
+#endif
+
 	// it's technically cheaper to transform the original worldspace vertex into light viewproj space
 	// then pass it accross in v2p, but i'd rather aim for having support for multiple shadows
 
 	float4 vPositionView4 = float4(vPositionView, 1.0f);
 	float4 vPositionWorld = mul(vPositionView4, g_mInvView);
-	float4 vPositionLight = mul(vPositionWorld, shadowLight.m_shadowMatrix[0]); // TODO: hardcoding '0' for now
-	// perspective divide, output in clip space (-1 .. 1)
-	float3 vProj = vPositionLight.xyz / vPositionLight.w;
-	// NDC (0..1)
-	float2 shadowUV = vProj.xy;
-	shadowUV.y *= -1.0f;
-	shadowUV = shadowUV * 0.5f + 0.5f;
-	// sample
-	float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
-	float shadow = ((vProj.z - bias) > shadowDepth) ? 1.0f : 0.0f;
-	// fix for sampling past the depth of the shadow volume (xy are handled by sampler's border clamp)
-	if (vProj.z > 1.0f)
-		shadow = 0.0f;
+	float totalShadow = 0;
 
-	shadow *= multiLightData.g_shadowGlobals.m_shadowStrength;
+#ifdef CASCADING_SHADOW_MAPS
+	for (int i = 0; i < NumCascades; ++i)
+#else
+	int i = 0;
+#endif
+	{
+		matrix shadowMatrix = shadowLight.m_shadowMatrix[i];
+		float4 vPositionLight = mul(vPositionWorld, shadowMatrix);
 
-	// debug
-	outShadowUV = shadowUV;
+		// perspective divide, output in clip space (-1 .. 1)
+		float3 vProj = vPositionLight.xyz / vPositionLight.w;
 
-	return shadow;
+		// NDC (0..1)
+		float2 shadowUV = vProj.xy;
+		shadowUV.y *= -1.0f;
+		shadowUV = shadowUV * 0.5f + 0.5f;
+
+		// sample
+		#ifdef CASCADING_SHADOW_MAPS
+		float fShadowLayer = (float)i / (float)NumCascades;
+		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, float3(shadowUV, fShadowLayer)).r;
+		#else
+		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
+		#endif
+
+		// checks
+		float shadow = ((vProj.z - bias) > shadowDepth) ? 1.0f : 0.0f;
+
+		// fix for sampling past the depth of the shadow volume (xy are handled by sampler's border clamp)
+		if (vProj.z > 1.0f)
+			shadow = 0.0f;
+
+		// debug
+		outShadowUV = shadowUV;
+
+		//
+		#ifdef CASCADING_SHADOW_MAPS
+		float blend = blends[i];
+		#else
+		float blend = 1.0f;
+		#endif
+
+		totalShadow += shadow * blend;
+	}
+
+	totalShadow *= multiLightData.g_shadowGlobals.m_shadowStrength;
+
+#ifdef CASCADING_SHADOW_MAPS
+	shadowBlends.x = blends[0];
+	shadowBlends.y = blends[1];
+	shadowBlends.z = blends[2];
+	shadowBlends.w = blends[3];
+#else
+	shadowBlends = float4(1, 0, 0, 0);
+#endif
+
+	return totalShadow;
 }
 #endif

@@ -7,6 +7,7 @@
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Device.h"
 
 class ForwardSceneRendererRenderPass : public SceneRendererPass
@@ -17,7 +18,12 @@ public:
         , m_shadowName(shadowName)
     {
         if (m_shadowName)
+        {
             m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));
+            #ifdef CASCADING_SHADOW_MAPS
+            m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CASCADING_SHADOW_MAPS", "1"));
+            #endif
+        }
     }
 
     void Render(Device* device, const RenderData& renderData)

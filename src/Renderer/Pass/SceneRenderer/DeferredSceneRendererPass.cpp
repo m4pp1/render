@@ -82,6 +82,11 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
     if (m_velocityFormat == VelocityFormat_U8)
         AddShaderDefineToVector(genericDefines, "VELOCITY_U8", "1");
 
+    #ifdef CASCADING_SHADOW_MAPS
+    if (shadowName)
+        AddShaderDefineToVector(genericDefines, "CASCADING_SHADOW_MAPS", "1");
+    #endif
+
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
 
     // techincally we only need "VELOCITY" in the vert defines

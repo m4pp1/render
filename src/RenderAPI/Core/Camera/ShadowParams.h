@@ -10,6 +10,8 @@ struct ShadowParams
 {
     ShadowParams();
 
+    static const size_t NumCascades = 4;
+
     // CPP variables for building matrix
     struct CPP
     {
@@ -28,10 +30,6 @@ struct ShadowParams
         float               orthoZNear;
         float               orthoZFar;
 
-        //
-        static const size_t NumCascades = 4;
-        float               cascadeDistances[NumCascades];
-
         // when non-zero, this will override orthoZFar (useful if something else is setting orthoZFar dynamically)
         float               distanceOverride;
     } m_cpp;
@@ -41,6 +39,9 @@ struct ShadowParams
     {
         float               m_shadowBias;
         float               m_shadowStrength;
+        float               m_padding1, m_padding2;
+
+        float               cascadeDistances[NumCascades];
     } m_hlsl;
 
     // helper, to handle cascade varying

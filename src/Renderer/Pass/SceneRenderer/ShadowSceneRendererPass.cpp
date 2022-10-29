@@ -18,17 +18,24 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
     RegisterFloat("Shadows.orthoZNear", m_shadowParams.m_cpp.orthoZNear, 0);
     RegisterFloat("Shadows.orthoZFar", m_shadowParams.m_cpp.orthoZFar, 0);
 
-    for (int i = 0; i < ShadowParams::CPP::NumCascades; ++i)
+    for (int i = 0; i < ShadowParams::NumCascades; ++i)
     {
         char buf[256];
         sprintf_s(buf, "Shadows.cascade%d", i);
-        RegisterFloat(buf, m_shadowParams.m_cpp.cascadeDistances[i], 0);
+        RegisterFloat(buf, m_shadowParams.m_hlsl.cascadeDistances[i], 0);
     }
 
-    m_shadowParams.m_cpp.cascadeDistances[0] = 20.0f;
-    m_shadowParams.m_cpp.cascadeDistances[1] = 10.0f;
-    m_shadowParams.m_cpp.cascadeDistances[2] = 5.0f;
-    m_shadowParams.m_cpp.cascadeDistances[3] = 2.0f;
+#if 1
+    m_shadowParams.m_hlsl.cascadeDistances[0] = 2.0f;
+    m_shadowParams.m_hlsl.cascadeDistances[1] = 5.0f;
+    m_shadowParams.m_hlsl.cascadeDistances[2] = 10.0f;
+    m_shadowParams.m_hlsl.cascadeDistances[3] = 20.0f;
+#else
+    m_shadowParams.m_hlsl.cascadeDistances[0] = 9.0f;
+    m_shadowParams.m_hlsl.cascadeDistances[1] = 10.0f;
+    m_shadowParams.m_hlsl.cascadeDistances[2] = 11.0f;
+    m_shadowParams.m_hlsl.cascadeDistances[3] = 12.0f;
+#endif
 
     RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
 
@@ -77,7 +84,7 @@ void ShadowSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& temp
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
 
 #ifdef CASCADING_SHADOW_MAPS
-    const int numShadowPasses = ShadowParams::CPP::NumCascades;
+    const int numShadowPasses = ShadowParams::NumCascades;
 #else
     const int numShadowPasses = 1;
 #endif
@@ -128,7 +135,7 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
     // set some different cbuffer data depending on the layer
     // this should resemble what we do in DemoApplication with "Camera lightCamera"
     ShadowParams shadowParams = Device::Get()->GetShadowParams();
-    assert(layer < ShadowParams::CPP::NumCascades);
+    assert(layer < ShadowParams::NumCascades);
 
     Camera lightCamera;
     shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, lightCamera);

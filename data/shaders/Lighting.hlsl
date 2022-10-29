@@ -156,7 +156,8 @@ float3 ApplyLighting(
 
     #ifdef USE_SHADOWS
     float2 shadowUV;
-    float shadow = CalculateShadow(lightData, vPositionView, shadowUV);
+    float4 blends;
+    float shadow = CalculateShadow(lightData, vPositionView, shadowUV, blends);
     colour *= (1.0f - shadow);
 
     // debugs:
@@ -165,6 +166,13 @@ float3 ApplyLighting(
     #endif
 
     colour += ambient;
+
+#if defined(USE_SHADOWS) && 0 // prefer forward rendering. deferred uses a multiply blend (possibly this should be optional)
+    colour.r = blends.x;
+    colour.g = blends.y;
+    colour.b = blends.z;
+    //colour.a = blends.w;
+#endif
 
     return LinearToGamma(colour);
 }

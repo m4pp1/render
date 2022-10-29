@@ -173,7 +173,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
-            for (int cascade = 0; cascade < ShadowParams::CPP::NumCascades; ++cascade)
+            for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
             {
                 Camera lightCamera;
                 g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, lightCamera);
