@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 
-#define CASCADING_SHADOW_MAPS
+//#define CASCADING_SHADOW_MAPS
 
 class Camera;
 struct Light;

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
+#include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Device.h"
@@ -115,11 +116,27 @@ void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const 
     m_light = light;
 }
 
+void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
+{
+    ShadowParams shadowParams = Device::Get()->GetShadowParams();
+    shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_lightCamera);
+    Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
+
+    if (layer == 0)
+    {
+        m_debugPass->SetShadowCameraMatrix(glm::inverse(m_lightCamera.GetViewMatrix()));
+        m_debugPassCamera = m_lightCamera;
+        m_debugPass->SetLightCamera(&m_debugPassCamera);
+    }
+}
+
 void ShadowSceneRendererRenderPass::Begin(Device* device)
 {
 #ifdef CASCADING_SHADOW_MAPS
     // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag
 #else
+    ReConfigure(0);
+
     SceneRendererPass::Begin(device);
 #endif
 }
@@ -138,9 +155,7 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
     ShadowParams shadowParams = Device::Get()->GetShadowParams();
     assert(layer < ShadowParams::NumCascades);
 
-    Camera lightCamera;
-    shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, lightCamera);
-    Configure(m_view, &lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
+    ReConfigure(layer);
 
     // dupe of SceneRendererPass::Begin(), normally this would only be called by the pass
     // but since i'm doing the shadows in subpasses, we need to do it more frequently

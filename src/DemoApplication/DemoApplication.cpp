@@ -327,6 +327,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_debugPass = new DebugPass;
         m_device->RegisterInitable(m_debugPass);
 
+        #ifdef USE_SHADOWS
+        m_shadowSceneRenderPass->SetDebugPass(m_debugPass);
+        #endif
+
         if (m_options.m_postProc)
         {
             m_passChain->Setup_AddPass(new ToneMapPass);
@@ -737,22 +741,13 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     if (!hitPlane)
         m_debugPass->SetHitPos(false, glm::vec3(0));
 
-    // TODO: some of this is redundant when CASCADING_SHADOW_MAPS is off, since the work is done in ShadowSceneRendererRenderPass anyway 
-    // we still need the DebugPass code though, so it remains here for now
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
     m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight);
-
-    ShadowParams shadowParams = Device::Get()->GetShadowParams();
-    Camera lightCamera;
-    shadowParams.SetupLightCamera(*m_camera, globalLight, 0, lightCamera);
-    m_shadowSceneRenderPass->Configure(m_mainView, &lightCamera, m_scene, viewLighting);
-
-    m_debugPass->SetShadowCameraMatrix(glm::inverse(lightCamera.GetViewMatrix()));
-    m_debugPass->SetLightCamera(&lightCamera);
-    #endif
+    m_shadowSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
+#endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
-#endif
+#endif // USE_STUB_PASS
 
     // we need a Pass, but if we wrap the pass inside the View
     // - you're forced to use Views, which wasn't the design i wanted
