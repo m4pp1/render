@@ -21,6 +21,7 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 #include "Maths/MiscGLM.h"
@@ -210,6 +211,10 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
     const glm::vec3 up(0, 1, 0);
     float maxDist = 0.0f;
 
+#ifdef CASCADING_SHADOW_MAPS
+    // we can't conveniently call this from where we need it anyway
+#else
+
     // all these are intended to improve the 'looking down' case.
     // looking accross is still awful as we don't yaw
 #if 1
@@ -269,7 +274,8 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
     }
 #else
     // make no attempt to restrict the far clip
-    maxDist = 0;
+#endif
+
 #endif
 
     return maxDist;

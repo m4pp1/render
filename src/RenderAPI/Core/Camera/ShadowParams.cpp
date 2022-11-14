@@ -20,7 +20,10 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     ShadowParams data(*this);
 
 #ifdef CASCADING_SHADOW_MAPS
-    data.m_cpp.orthoZFar = data.m_hlsl.cascadeDistances[cascade];
+    //if (data.m_cpp.useFixedOrthoBounds)
+    //    data.m_cpp.orthoXY = data.m_hlsl.cascadeDistances[cascade]; // not really what the values were intended for, but it's something. useFixedOrthoBounds check elsewhere is correct.
+    //else
+        data.m_cpp.orthoZFar = data.m_hlsl.cascadeDistances[cascade];
 #endif
 
     Frustum::SetupLightCamera(sceneCamera, light, data, outLightCamera);

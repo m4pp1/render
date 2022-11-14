@@ -467,14 +467,17 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     else
     {
         float zFar = cppShadowParams.orthoZFar;
-        if (cppShadowParams.distanceOverride)
-            zFar = cppShadowParams.distanceOverride;
-
-        zFar += zFarBoost;
+        //if (cppShadowParams.distanceOverride)
+        //    zFar = cppShadowParams.distanceOverride;
+        //
+        //zFar += zFarBoost;
 
         // ** set orthoZFar = 20.0 for this **
         CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
     }
+
+    if (cppShadowParams.distanceOverride)
+        clipRange.zRange[1] = cppShadowParams.distanceOverride;
 
     #if 1
     outLightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);
