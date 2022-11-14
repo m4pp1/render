@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
+#include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
@@ -145,7 +146,7 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
     // but since i'm doing the shadows in subpasses, we need to do it more frequently
     // TODO: move somewhere common
     bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
-    m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables);
+    m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags | SceneFlags_IsShadowCastPass, runInitables);
 #endif
 
     // main render call

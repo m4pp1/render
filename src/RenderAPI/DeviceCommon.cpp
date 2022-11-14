@@ -146,7 +146,7 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, const LightingConfig* 
 //
 //
 
-void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect)
+void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect, const bool setShadowMatrices)
 {
     const bool useDebugs = 1;
 
@@ -178,16 +178,19 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
-            for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
+            if (setShadowMatrices)
             {
-                Camera lightCamera;
-                g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, lightCamera);
+                for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
+                {
+                    Camera lightCamera;
+                    g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, lightCamera);
 
-                // similar process to CameraVars::Set(), Device::BuildPerObjectData()
-                // potentially we could only do this if some property of the light indicated it was a shadow caster
-                dstLight.m_shadowMatrix[cascade] = glm::transpose(glm::mul(
-                    lightCamera.GetViewMatrix(),
-                    lightCamera.GetProjMatrix()));
+                    // similar process to CameraVars::Set(), Device::BuildPerObjectData()
+                    // potentially we could only do this if some property of the light indicated it was a shadow caster
+                    dstLight.m_shadowMatrix[cascade] = glm::transpose(glm::mul(
+                        lightCamera.GetViewMatrix(),
+                        lightCamera.GetProjMatrix()));
+                }
             }
         }
 
