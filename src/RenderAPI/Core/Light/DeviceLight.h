@@ -26,7 +26,7 @@ static const unsigned int MaxLights = 4;
 struct DeviceMultiLightData
 {
     glm::vec3           m_ambient;
-    float               m_padding1;
+    int                 m_debugInt;
 
     DeviceLight         m_lights[MaxLights];
     ShadowParams::HLSL  m_shadowGlobals;

@@ -26,7 +26,7 @@ struct ShadowGlobals
 struct DeviceMultiLightData
 {
     float3      g_vAmbient;
-    float       g_fPadding1;
+    int         g_debugInt;
 
     LightData   g_lights[4];
 

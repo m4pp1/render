@@ -14,6 +14,7 @@
 #include "RenderAPI/DeviceTimer.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
+#include "System/Input.h" // dubious
 #include "Maths/MiscGLM.h"
 
 #define USE_PIPELINE_CACHE
@@ -163,6 +164,10 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
         Camera* sceneCamera = GetCamera();
 
         cb.m_ambient = /*SRGBiseColour*/(ambient);
+        cb.m_debugInt = 0;
+
+        if (Input::Held('C'))
+            cb.m_debugInt = 1;
 
         for (unsigned int i = 0, mask = 1; i < lightingConfig->m_numLights; ++i, mask <<= 1)
         {
