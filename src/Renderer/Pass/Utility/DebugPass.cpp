@@ -185,7 +185,7 @@ void DebugPass::NextTexture()
 {
 #if 1 // multiple layer support
     ++m_textureLayer;
-    if (m_textureLayer >= m_texture->GetNumLayers())
+    if (m_textureLayer >= (int)m_texture->GetNumLayers())
     {
         m_texture = TextureManager::DEBUG_GetNext(m_texture);
         m_textureLayer = 0;
