@@ -21,6 +21,7 @@
 DebugPass::DebugPass()
     : Pass("debug")
     , m_beginViewCalled(false)
+    , m_lastButtons(0)
     , m_hasShadowCamera(false)
     , m_renderFrustum(true)
     , m_captureFrustum(true)
@@ -110,19 +111,24 @@ void DebugPass::Update(const TemplateData& templateData)
         bool advance = false;
 
         // mouse check
-        static bool lastLButtonState;
         const Input::State& state = Input::GetState();
-        bool currState = state.m_mouseButtons & Input::State::MouseButtonL;
-        if (currState && !lastLButtonState)
+        glm::vec2 mouse(state.m_mouseHomX, state.m_mouseHomY);
+        if (mouse.x >= m_buttonMin.x && mouse.x < m_buttonMax.x &&
+            mouse.y >= m_buttonMin.y && mouse.y < m_buttonMax.y)
         {
-            glm::vec2 mouse(state.m_mouseHomX, state.m_mouseHomY);
-            if (mouse.x >= m_buttonMin.x && mouse.x < m_buttonMax.x &&
-                mouse.y >= m_buttonMin.y && mouse.y < m_buttonMax.y)
+            int currButtons = state.m_mouseButtons;
+            int lastButtons = m_lastButtons;
+
+            if ((currButtons & Input::State::MouseButtonL) && !(lastButtons & Input::State::MouseButtonL))
+                advance = true;
+            if ((currButtons & Input::State::MouseButtonR) && !(lastButtons & Input::State::MouseButtonR))
             {
+                m_texture = TextureManager::DEBUG_GetNext(nullptr);
                 advance = true;
             }
+
+            m_lastButtons = state.m_mouseButtons;
         }
-        lastLButtonState = currState;
 
         // keyboard check
         if (Input::Pressed('X'))
@@ -179,7 +185,7 @@ void DebugPass::NextTexture()
 {
 #if 1 // multiple layer support
     ++m_textureLayer;
-    if (m_textureLayer == m_texture->GetNumLayers())
+    if (m_textureLayer >= m_texture->GetNumLayers())
     {
         m_texture = TextureManager::DEBUG_GetNext(m_texture);
         m_textureLayer = 0;

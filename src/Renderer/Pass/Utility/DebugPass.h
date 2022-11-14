@@ -72,6 +72,7 @@ private:
     Texture* m_texture;
     int m_textureLayer;
     glm::vec2 m_buttonMin, m_buttonMax;
+    int m_lastButtons;
 
     glm::matrix m_shadowCameraMatrix;
     bool m_hasShadowCamera;
