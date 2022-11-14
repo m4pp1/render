@@ -6,9 +6,16 @@
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
+#ifdef CASCADING_SHADOW_MAPS
+constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
+#else
+constexpr int ExtraSceneRendererFlags = 0;
+#endif
+
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
-    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)
+    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
+    , m_debugPass(nullptr)
 {
 #if 1
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
@@ -133,12 +140,11 @@ void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
 void ShadowSceneRendererRenderPass::Begin(Device* device)
 {
 #ifdef CASCADING_SHADOW_MAPS
-    // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag (eg. m_setViewPerSubPass)
 #else
     ReConfigure(0);
+#endif
 
     SceneRendererPass::Begin(device);
-#endif
 }
 
 // TODO: support viewing multi-layer textures
@@ -156,23 +162,13 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
     assert(layer < ShadowParams::NumCascades);
 
     ReConfigure(layer);
-
-    BeginView(device);
 #endif
 
     // main render call
     RenderScene(device, SceneRenderPass_Shadow);
-
-#ifdef CASCADING_SHADOW_MAPS
-    EndView(device);
-#endif
 }
 
 void ShadowSceneRendererRenderPass::End(Device* device)
 {
-#ifdef CASCADING_SHADOW_MAPS
-    // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag
-#else
     SceneRendererPass::End(device);
-#endif
 }

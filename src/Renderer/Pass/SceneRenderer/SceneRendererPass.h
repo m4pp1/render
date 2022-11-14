@@ -11,6 +11,7 @@ class Scene;
 
 constexpr int SceneRendererFlags_HasSkyBox    = 0x0001;
 constexpr int SceneRendererFlags_RunInitables = 0x0002;
+constexpr int SceneRendererFlags_SetViewPerSubPass = 0x0004;
 
 class SceneRendererPass : public Pass
 {
@@ -23,6 +24,7 @@ public:
         , m_sceneRendererFlags(sceneRendererFlags)
         , m_sceneFlags(sceneFlags)
     {
+        m_setViewPerSubPass = ((sceneRendererFlags & SceneRendererFlags_SetViewPerSubPass) != 0);
     }
 
     // there's really no need for all of these to be dynamic, 
@@ -38,32 +40,41 @@ public:
     }
 
     // normally we'll begin a pass, call RenderScene() per sub-pass [all with the same 'view' setup], then end it.
-    // shadow passes work slightly differently as the view is changing per sub-pass
+    // if m_setViewPerSubPass is set, we'll call per sub-pass (eg. shadow passes, where the camera is changing per subpass))
     void Begin(Device* device)
     {
-        BeginView(device);
+        if (!m_setViewPerSubPass)
+            BeginView(device);
     }
 
     void End(Device* device)
     {
-        EndView(device);
+        if (!m_setViewPerSubPass)
+            EndView(device);
     }
 
-protected:
+private:
     void BeginView(Device* device)
     {
         bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
         m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables);
     }
 
-    void RenderScene(Device* device, SceneRenderPass sceneRenderPass)
-    {
-        m_view->RenderPass(device, *m_scene, sceneRenderPass);
-    }
-
     void EndView(Device* device)
     {
         m_view->RenderEnd(device, *m_scene);
+    }
+
+protected:
+    void RenderScene(Device* device, SceneRenderPass sceneRenderPass)
+    {
+        if (m_setViewPerSubPass)
+            BeginView(device);
+
+        m_view->RenderPass(device, *m_scene, sceneRenderPass);
+
+        if (m_setViewPerSubPass)
+            EndView(device);
     }
 
     bool HasSkyBox() const { return (m_sceneRendererFlags & SceneRendererFlags_HasSkyBox) != 0; }
@@ -77,4 +88,5 @@ protected:
     const char* m_depthName;
     int m_sceneRendererFlags;
     int m_sceneFlags;
+    bool m_setViewPerSubPass;
 };
