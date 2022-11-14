@@ -175,6 +175,7 @@ float3 ApplyLighting(
         colour.b = blends.z;
         //colour.a = blends.w;
     }
+    //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
 
     return LinearToGamma(colour);

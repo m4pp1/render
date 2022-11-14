@@ -1,6 +1,12 @@
 #ifdef USE_SHADOWS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D    g_shadowTexture : register(t15);
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState g_shadowSampler : register(s15);
+
+#ifdef CASCADING_SHADOW_MAPS
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2DArray	g_shadowTexture : register(t15);
+#else
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D			g_shadowTexture : register(t15);
+#endif
+
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState		g_shadowSampler : register(s15);
 
 #ifdef CASCADING_SHADOW_MAPS // initial fairly shonky blending; conditionals aren't great
 void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float blends[4])
@@ -80,6 +86,7 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	float totalShadow = 0;
 
 #ifdef CASCADING_SHADOW_MAPS
+	//int i = 3; blends[3] = 1;
 	for (int i = 0; i < NumCascades; ++i)
 #else
 	int i = 0;
@@ -98,8 +105,7 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 		// sample
 		#ifdef CASCADING_SHADOW_MAPS
-		float fShadowLayer = (float)i / (float)NumCascades;
-		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, float3(shadowUV, fShadowLayer)).r;
+		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, float3(shadowUV, (float)i)).r;
 		#else
 		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
 		#endif
@@ -122,6 +128,8 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 		#endif
 
 		totalShadow += shadow * blend;
+
+		//totalShadow = shadowDepth; // #SHOW_SHADOWDEPTH_HACK
 	}
 
 	totalShadow *= multiLightData.g_shadowGlobals.m_shadowStrength;

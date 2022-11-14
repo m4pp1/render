@@ -461,6 +461,8 @@ void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup&
     // VulkanMaterial normally does descriptor writes, rather than VulkanTexture
     std::vector<VkImageView> vkImageViews;
     TextureViewData dummyViewData;
+    dummyViewData.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere
+    dummyViewData.m_layerIndex = TextureViewData::AllLayers;
     size_t numImages = texture->GetNumImages();
     for (int i = 0; i < m_swapChain.GetNum(); ++i)
     {

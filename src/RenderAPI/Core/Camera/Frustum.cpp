@@ -476,6 +476,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
     }
 
+    // #TERRIBLE_FAR_CLIP_HACK
     if (cppShadowParams.distanceOverride)
         clipRange.zRange[1] = cppShadowParams.distanceOverride;
 

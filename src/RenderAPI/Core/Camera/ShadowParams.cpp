@@ -11,6 +11,8 @@ ShadowParams::ShadowParams()
     m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
     m_cpp.distanceOverride = 0;
 
+    m_cpp.distanceOverride = 20.0f; // #TERRIBLE_FAR_CLIP_HACK
+
     m_hlsl.m_shadowBias = 0.005f;
     m_hlsl.m_shadowStrength = 1.0f;
 }
