@@ -133,7 +133,7 @@ void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
 void ShadowSceneRendererRenderPass::Begin(Device* device)
 {
 #ifdef CASCADING_SHADOW_MAPS
-    // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag
+    // empty. crummy way to avoid baseclass stuff being called. TODO: some kind of flag (eg. m_setViewPerSubPass)
 #else
     ReConfigure(0);
 
@@ -157,19 +157,14 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
 
     ReConfigure(layer);
 
-    // dupe of SceneRendererPass::Begin(), normally this would only be called by the pass
-    // but since i'm doing the shadows in subpasses, we need to do it more frequently
-    // TODO: move somewhere common
-    bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
-    m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags | SceneFlags_IsShadowCastPass, runInitables);
+    BeginView(device);
 #endif
 
     // main render call
     RenderScene(device, SceneRenderPass_Shadow);
 
 #ifdef CASCADING_SHADOW_MAPS
-    // dupe of SceneRenderPass::End()
-    m_view->RenderEnd(device, *m_scene);
+    EndView(device);
 #endif
 }
 

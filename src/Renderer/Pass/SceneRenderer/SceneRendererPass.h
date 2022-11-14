@@ -37,21 +37,33 @@ public:
         m_viewLighting = viewLighting;
     }
 
+    // normally we'll begin a pass, call RenderScene() per sub-pass [all with the same 'view' setup], then end it.
+    // shadow passes work slightly differently as the view is changing per sub-pass
     void Begin(Device* device)
+    {
+        BeginView(device);
+    }
+
+    void End(Device* device)
+    {
+        EndView(device);
+    }
+
+protected:
+    void BeginView(Device* device)
     {
         bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
         m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables);
     }
 
-    void End(Device* device)
-    {
-        m_view->RenderEnd(device, *m_scene);
-    }
-
-protected:
     void RenderScene(Device* device, SceneRenderPass sceneRenderPass)
     {
         m_view->RenderPass(device, *m_scene, sceneRenderPass);
+    }
+
+    void EndView(Device* device)
+    {
+        m_view->RenderEnd(device, *m_scene);
     }
 
     bool HasSkyBox() const { return (m_sceneRendererFlags & SceneRendererFlags_HasSkyBox) != 0; }
