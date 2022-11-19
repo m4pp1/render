@@ -40,7 +40,7 @@ public:
     static void CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange);
 
     // static helper for setting up light camera using above methods
-    static void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera);
+    static void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex);
 
 private:
     enum Planes

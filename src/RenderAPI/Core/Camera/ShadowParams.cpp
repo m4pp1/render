@@ -15,6 +15,7 @@ ShadowParams::ShadowParams()
 
     m_hlsl.m_shadowBias = 0.005f;
     m_hlsl.m_shadowStrength = 1.0f;
+    m_hlsl.m_cascadeDepthBias = -2.0f;
 }
 
 void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, Camera& outLightCamera)
@@ -28,5 +29,5 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
         data.m_cpp.orthoZFar = data.m_hlsl.cascadeDistances[cascade];
 #endif
 
-    Frustum::SetupLightCamera(sceneCamera, light, data, outLightCamera);
+    Frustum::SetupLightCamera(sceneCamera, light, data, outLightCamera, cascade);
 }

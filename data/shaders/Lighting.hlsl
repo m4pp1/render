@@ -160,12 +160,20 @@ float3 ApplyLighting(
     float shadow = CalculateShadow(lightData, vPositionView, shadowUV, blends);
     colour *= (1.0f - shadow);
 
+    // worried about this, but doesn't seem to cause problems
+    //if (blends[0] + blends[1] + blends[2] + blends[3] < 1.0f)
+    //    colour.rgb = float3(1, 0, 0);
+    //if (blends[0] + blends[1] + blends[2] + blends[3] > 1.0f)
+    //    colour.rgb = float3(0, 0, 1);
+
+    colour.rgb = shadow;
+
     // debugs:
     //colour.r = shadow;
     //colour.rg = shadowUV; colour.b = shadow;
     #endif
 
-    colour += ambient;
+    ///colour += ambient;
 
 #if defined(USE_SHADOWS) && 1 // prefer forward rendering. deferred uses a multiply blend (possibly this should be optional)
     if (lightData.g_debugInt)
@@ -174,6 +182,8 @@ float3 ApplyLighting(
         colour.g = blends.y;
         colour.b = blends.z;
         //colour.a = blends.w;
+        
+        //colour.rgb = blends.x + blends.y + blends.z + blends.w;
     }
     //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif

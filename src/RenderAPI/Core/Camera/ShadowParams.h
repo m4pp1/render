@@ -39,7 +39,7 @@ struct ShadowParams
     {
         float               m_shadowBias;
         float               m_shadowStrength;
-        float               m_padding1, m_padding2;
+        float               m_cascadeDepthBias, m_padding1;
 
         float               cascadeDistances[NumCascades];
     } m_hlsl;

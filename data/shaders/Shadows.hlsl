@@ -68,11 +68,12 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 	//
 #ifdef CASCADING_SHADOW_MAPS
-	#if 0
+	#if 1
 	float d = vPositionView.z;
 	#else
 	float d = length(vPositionView.xyz);
 	#endif
+	d -= multiLightData.g_shadowGlobals.m_cascadeDepthBias;
 
 	float blends[4];
 	CalculateBlends(multiLightData, d, blends);

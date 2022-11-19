@@ -937,3 +937,20 @@ vulkan has no fps cap
 - i have a define DEBUG_DISABLE_FPS_CAP which dx is using
 - it's debateable which way round the logic should go, capping seems like a debug thing maybe
   possibly this could be an option we can select
+
+debug visualisation which can span views rather than being 'current view' based, eg.
+- shadow pass wants to be able to write to main views geometry
+- we want to be able to queue logging to the main pass when we're not rendering any view.
+  currently i end up jamming in calls to store stuff in DebugPass, so it replaces this
+- but we still need things like skeleton render to be able to render to 'current view'
+ie. we should have per-view queues (that i guess could be noop when debugs are off)
+then the debugpass of a view renders everything queued there
+- beware: this is going to complicate rendering viewspace things
+- idk if the current 'view' abstraction is sufficient for this.
+  - a forward pass is one (strictly, it only registers a single subpass, then calls RenderScene multiple times. this is a bit odd)
+  - as is a deferred pass (as it includes subpasses: skybox, opaque, transparent)
+  - each cascade of a shadow pass is conceptually one, as it has a separate camera. we don't need there here, so whatever works
+  
+debug texture viewer depth texture support (linearised?)
+
+shader edit seems to break the shader

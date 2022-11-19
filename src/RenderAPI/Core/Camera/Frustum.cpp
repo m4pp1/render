@@ -33,6 +33,7 @@
 #include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "Maths/MiscGLM.h"
+#include "System/Log.h"
 
 Frustum::Frustum(const Camera& camera)
 {
@@ -246,7 +247,7 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
     glm::vec3 frustumToLightView[8];
     for (int i = 0; i < 8; i++)
     {
-        // equivalent to: frustumToLightView[i] = glm::transform(frustumPoints[i], lightView);
+        // equivalent to: frustumToLightView[i] = glm::transform(frustumPoints.points[i], lightView);
         frustumToLightView[i] = lightView * glm::vec4(frustumPoints.points[i], 1.0f);
     }
 
@@ -280,7 +281,7 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
 // - we only actually need the 'ShadowParams::CPP', but the nested structs make it fiddly to forward declare
-void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera)
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex)
 {
     const ShadowParams::CPP& cppShadowParams = shadowParams.m_cpp;
 
@@ -473,12 +474,55 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         //zFar += zFarBoost;
 
         // ** set orthoZFar = 20.0 for this **
+        glm::vec3 normalizedLightVector = glm::normalize(light.m_vector);
+#if 0
+        cameraPos = sceneCamera.GetEyePos();
+
+
+
+        float zNear = sceneCamera.GetZNear();
+        zFar  = 10.0f; // use a distance which hasn't been massacred
+        zNear -= cppShadowParams.orthoZFar;
+
+        CalculateClipRect(sceneCamera, outLightCamera, zNear, zFar, clipRange);
+#elif 0
+        cameraPos = sceneCamera.GetEyePos();
+        cameraPos -= normalizedLightVector * cppShadowParams.orthoZFar;
+        outLightCamera.LookAt(cameraPos, /*cameraPos*/sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+
+        Camera dummy;
+        dummy.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + glm::normalize(light.m_vector) * 1.0f, glm::vec3(0,1,0));
+        dummy.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + glm::normalize(light.m_vector) * 2.0f, glm::vec3(0,1,0));
+        dummy.LookAt(cameraPos, /*cameraPos*/sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+
+        zFar = 10.0f + cppShadowParams.orthoZFar;
+        CalculateClipRect(/*sceneCamera*/dummy, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
+#else
         CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
+#endif
     }
+
+#if 0
+    cameraPos = sceneCamera.GetEyePos();
+    glm::vec3 cameraAt = /*cameraPos + light.m_vector*/outLightCamera.GetAtPos();
+
+    Log("cascade=%d cameraPos=%.02f,%.02f,%.02f cameraTarget=%.02f,%.02f,%.02f zFar:%6.02f clipRanges x:%6.2f,%6.2f y:%6.2f,%6.2f z:%6.2f,%6.2f\n",
+        debugCascadeIndex,
+        cameraPos.x, cameraPos.y, cameraPos.z,
+        cameraAt.x, cameraAt.y, cameraAt.z,
+        cppShadowParams.orthoZFar,
+        clipRange.xRange[0], clipRange.xRange[1],
+        clipRange.yRange[0], clipRange.yRange[1],
+        clipRange.zRange[0], clipRange.zRange[1]);
+#endif
 
     // #TERRIBLE_FAR_CLIP_HACK
     if (cppShadowParams.distanceOverride)
-        clipRange.zRange[1] = cppShadowParams.distanceOverride;
+    {
+        clipRange.zRange[0] = -2.0f;//cppShadowParams.distanceOverride; // amount to pull the back by relative to the camera position (probably factor in 'zfar' rly)
+        clipRange.zRange[1] = cppShadowParams.distanceOverride;//20.0f; 
+        //clipRange.zRange[1] = 10.0f + cppShadowParams.orthoZFar;
+    }
 
     #if 1
     outLightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);
