@@ -166,7 +166,7 @@ float3 ApplyLighting(
     //if (blends[0] + blends[1] + blends[2] + blends[3] > 1.0f)
     //    colour.rgb = float3(0, 0, 1);
 
-    colour.rgb = shadow;
+    //colour.rgb = shadow;
 
     // debugs:
     //colour.r = shadow;
