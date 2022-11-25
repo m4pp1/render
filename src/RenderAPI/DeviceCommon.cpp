@@ -35,7 +35,7 @@ const float Device::s_specPowerRangeMax = 1000.0f;
 glm::matrix g_preRotateMatrix;
 #endif
 
-ShadowParams g_shadowParams;
+ShadowData g_shadowData;
 
 //
 //
@@ -146,6 +146,16 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, const LightingConfig* 
 //
 //
 
+void Device::FrameResetShadowData()
+{
+    g_shadowData.m_lightData.m_lightIndex = -1;
+}
+
+void Device::SetShadowData(const ShadowData& shadowData)
+{
+    g_shadowData = shadowData;
+}
+
 void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect, const bool setShadowMatrices)
 {
     const bool useDebugs = 1;
@@ -180,21 +190,23 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             if (setShadowMatrices)
             {
-                for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
+                if (i == g_shadowData.m_lightData.m_lightIndex)
                 {
-                    Camera lightCamera;
-                    g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, nullptr, lightCamera);
+                    for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
+                    {
+                        const ShadowData::CascadeData& cascadeData = g_shadowData.m_lightData.m_cascades[cascade];
 
-                    // similar process to CameraVars::Set(), Device::BuildPerObjectData()
-                    // potentially we could only do this if some property of the light indicated it was a shadow caster
-                    dstLight.m_shadowMatrix[cascade] = glm::transpose(glm::mul(
-                        lightCamera.GetViewMatrix(),
-                        lightCamera.GetProjMatrix()));
+                        // similar process to CameraVars::Set(), Device::BuildPerObjectData()
+                        // potentially we could only do this if some property of the light indicated it was a shadow caster
+                        dstLight.m_shadowMatrix[cascade] = glm::transpose(glm::mul(
+                            cascadeData.m_view,
+                            cascadeData.m_proj));
+                    }
                 }
             }
         }
 
-        cb.m_shadowGlobals = g_shadowParams.m_hlsl;
+        cb.m_shadowGlobals = g_shadowData.m_hlsl;
 
         SetLightingPixelConstantBuffer(cb);
     }
@@ -323,20 +335,6 @@ void Device::DestroyPipelineState(PipelineState* pipelineState)
 #else
     delete pipelineState;
 #endif
-}
-
-//
-//
-//
-
-void Device::SetShadowParams(const ShadowParams& shadowParams)
-{
-    g_shadowParams = shadowParams;
-}
-
-const ShadowParams& Device::GetShadowParams() const
-{
-    return g_shadowParams;
 }
 
 //

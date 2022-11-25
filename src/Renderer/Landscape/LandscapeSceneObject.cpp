@@ -21,7 +21,7 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/Camera/ShadowParams.h" // TODO: remove me, we only needed this for CASCADING_SHADOW_MAPS
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 #include "Maths/MiscGLM.h"

@@ -61,11 +61,11 @@ protected:
 
 private:
     void ReConfigure(const int layer);
-    void UpdateShadowParams();
 
 private:
     PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
+    ShadowData m_shadowData;
 
     Camera* m_sceneCamera;
     Light m_light;

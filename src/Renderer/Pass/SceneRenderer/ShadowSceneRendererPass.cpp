@@ -69,24 +69,15 @@ void ShadowSceneRendererRenderPass::InitShadowParams(const bool forceCameraAt, c
     // these values are more suitable when using the Frustum::CalculateClipRect() path in Frustum::SetupLightCamera()
     m_shadowParams.m_cpp.orthoZFar = forceCameraAt ? 200.0f : 20.0f;
     m_shadowParams.m_hlsl.m_shadowBias = 0.05f;
-
-    UpdateShadowParams();
 }
 
 void ShadowSceneRendererRenderPass::OverrideZFar(const float zFar)
 {
     m_shadowParams.m_cpp.orthoZFar = zFar;
-    UpdateShadowParams();
 }
 
 void ShadowSceneRendererRenderPass::TweakEventRaised(int id)
 {
-    UpdateShadowParams();
-}
-
-void ShadowSceneRendererRenderPass::UpdateShadowParams()
-{
-    Device::Get()->SetShadowParams(m_shadowParams);
 }
 
 void ShadowSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
@@ -127,10 +118,11 @@ void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const 
 
 void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
 {
-    ShadowParams shadowParams = Device::Get()->GetShadowParams();
-    shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_debugQueue, m_lightCamera);
+    m_shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
+    m_shadowData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
+    m_shadowData.m_lightData.m_cascades[layer].m_proj = m_lightCamera.GetProjMatrix();
 #if 0
     if (layer == 0)
     {
@@ -149,9 +141,11 @@ void ShadowSceneRendererRenderPass::Begin(Device* device)
 #endif
 
     SceneRendererPass::Begin(device);
+
+    m_shadowData.m_lightData.m_lightIndex = 0;
+    m_shadowData.m_hlsl = m_shadowParams.m_hlsl;
 }
 
-// TODO: support viewing multi-layer textures
 void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)
 {
     ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)SceneRenderPass_Shadow));
@@ -162,9 +156,7 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
 
     // set some different cbuffer data depending on the layer
     // this should resemble what we do in DemoApplication with "Camera lightCamera"
-    ShadowParams shadowParams = Device::Get()->GetShadowParams();
     assert(layer < ShadowParams::NumCascades);
-
     ReConfigure(layer);
 #endif
 
@@ -175,4 +167,6 @@ void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& ren
 void ShadowSceneRendererRenderPass::End(Device* device)
 {
     SceneRendererPass::End(device);
+
+    Device::Get()->SetShadowData(m_shadowData);
 }

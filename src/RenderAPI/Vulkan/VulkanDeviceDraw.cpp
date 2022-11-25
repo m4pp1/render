@@ -8,6 +8,7 @@
 void Device::BeginFrame()
 {
     gVulkan.BeginFrame();
+    FrameResetShadowData();
 }
 
 void Device::BeginView(const bool runInitables)

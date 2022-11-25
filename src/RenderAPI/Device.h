@@ -40,7 +40,7 @@ class RenderPass;
 enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
-struct ShadowParams;
+struct ShadowData;
 
 struct ObjectRenderData
 {
@@ -170,8 +170,8 @@ public:
     void Shadow_BeginReceive();
     void Shadow_EndReceive();
 
-    void SetShadowParams(const ShadowParams& shadowParams);
-    const ShadowParams& GetShadowParams() const;
+    void FrameResetShadowData();
+    void SetShadowData(const ShadowData& shadowData);
 
     void SetPreRotateMatrix(const glm::matrix& matrix);
     glm::matrix GetPreRotateMatrix() const;
