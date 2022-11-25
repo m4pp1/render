@@ -735,13 +735,18 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
             //Log("hit at dist %.02f\n", maxDist);
             m_debugPass->SetHitPos(true, hitPos);
             m_shadowSceneRenderPass->OverrideZFar(maxDist);
+            m_shadowSceneRenderPass->SetHitPos(hitPos);
             hitPlane = true;
         }
     }
     #endif
 
     if (!hitPlane)
+    {
         m_debugPass->SetHitPos(false, glm::vec3(0));
+        // TODO: set hit pos to be some arbitrary far distance from the camera (eg. far clip) along the camera ray
+        //m_shadowSceneRenderPass->SetHitPos(hitPos);
+    }
 
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
     m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight);

@@ -131,12 +131,14 @@ void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
     shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
+#if 0
     if (layer == 0)
     {
         m_debugPass->SetShadowCameraMatrix(glm::inverse(m_lightCamera.GetViewMatrix()));
         m_debugPassCamera = m_lightCamera;
         m_debugPass->SetLightCamera(&m_debugPassCamera);
     }
+#endif
 }
 
 void ShadowSceneRendererRenderPass::Begin(Device* device)

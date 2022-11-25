@@ -27,6 +27,7 @@ public:
 
     void SetDebugPass(DebugPass* debugPass, DebugQueue* debugQueue) { m_debugPass = debugPass; m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
+    void SetHitPos(const glm::vec3& hitPos) { m_hitPos = hitPos; }
     void OverrideZFar(const float zFar);
 
     void SetupForCascades(Camera* sceneCamera, const Light& light);
@@ -71,4 +72,5 @@ private:
     DebugPass* m_debugPass;
     DebugQueue* m_debugQueue;
     Camera m_lightCamera, m_debugPassCamera; // TODO: we should handle this in DebugPass instead
+    glm::vec3 m_hitPos;
 };
