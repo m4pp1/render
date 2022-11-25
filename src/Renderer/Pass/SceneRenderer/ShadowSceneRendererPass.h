@@ -16,6 +16,7 @@
 #include "RenderAPI/Device.h"
 
 class DebugPass;
+class DebugQueue;
 
 class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
@@ -24,7 +25,7 @@ public:
 
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
-    void SetDebugPass(DebugPass* debugPass) { m_debugPass = debugPass; }
+    void SetDebugPass(DebugPass* debugPass, DebugQueue* debugQueue) { m_debugPass = debugPass; m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
     void OverrideZFar(const float zFar);
 
@@ -68,5 +69,6 @@ private:
     Camera* m_sceneCamera;
     Light m_light;
     DebugPass* m_debugPass;
+    DebugQueue* m_debugQueue;
     Camera m_lightCamera, m_debugPassCamera; // TODO: we should handle this in DebugPass instead
 };

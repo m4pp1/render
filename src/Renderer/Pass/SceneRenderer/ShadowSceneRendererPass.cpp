@@ -16,6 +16,7 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, SceneFlags_IsShadowCastPass)
     , m_sceneCamera(nullptr)
     , m_debugPass(nullptr)
+    , m_debugQueue(nullptr)
 {
 #if 1
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
@@ -127,7 +128,7 @@ void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const 
 void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
 {
     ShadowParams shadowParams = Device::Get()->GetShadowParams();
-    shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_lightCamera);
+    shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     if (layer == 0)

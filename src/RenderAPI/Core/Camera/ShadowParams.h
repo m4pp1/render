@@ -5,6 +5,7 @@
 
 class Camera;
 struct Light;
+class DebugQueue;
 
 struct ShadowParams
 {
@@ -45,5 +46,5 @@ struct ShadowParams
     } m_hlsl;
 
     // helper, to handle cascade varying
-    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, Camera& outLightCamera);
+    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
 };

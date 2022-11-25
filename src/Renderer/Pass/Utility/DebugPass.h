@@ -11,10 +11,13 @@
 #include "RenderAPI/DeviceTimer.h"
 #include "Maths/Smooth.h"
 
+class DebugQueue;
+
 class DebugPass : public Pass, public DeviceInitable
 {
 public:
     DebugPass();
+    ~DebugPass();
 
     // DeviceInitable interface
     void Init(Device* device) override;
@@ -23,6 +26,8 @@ public:
     void SetCamera(Camera* camera) override;
 
     //
+    void FrameReset();
+    DebugQueue* GetDebugQueue() { return m_debugQueue; }
     void SetShadowCameraMatrix(const glm::matrix& shadowCameraMatrix) { m_shadowCameraMatrix = shadowCameraMatrix; m_hasShadowCamera = true; }
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
@@ -51,6 +56,8 @@ protected:
     void TweakEventRaised(int id) override;
 
 private:
+    void FrameEnd();
+
     enum
     {
         ECallback_Capture,
@@ -73,6 +80,9 @@ private:
     int m_textureLayer;
     glm::vec2 m_buttonMin, m_buttonMax;
     int m_lastButtons;
+
+    DebugQueue* m_debugQueue;
+    bool m_captureToQueue;
 
     glm::matrix m_shadowCameraMatrix;
     bool m_hasShadowCamera;

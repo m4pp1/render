@@ -31,6 +31,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "Maths/MiscGLM.h"
 #include "System/Log.h"
@@ -229,7 +230,7 @@ static void CalculateMinMax(glm::vec3* points, const size_t numPoints, glm::vec3
 // - which links to
 //   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
 //   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
-void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange)
+void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange, DebugQueue* debugQueue)
 {
     // get the worldspace scene camera frustum points
     CalculatePointsParams frustumParams;
@@ -239,6 +240,18 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 
     Points frustumPoints;
     CalculatePoints(sceneCamera, frustumParams, frustumPoints);
+
+#if 1 // either this should be off in release, or the functions should be noop
+    if (debugQueue)
+    {
+        //debugQueue->AddSphere(sceneCamera.GetAtPos(), 0.01f);
+
+        debugQueue->AddCube(frustumPoints.points);
+
+        debugQueue->AddSphere(frustumPoints.points[3], 0.005f); // top left near
+        debugQueue->AddSphere(frustumPoints.points[0], 0.010f); // bottom right near
+    }
+#endif
 
     const glm::matrix& sceneCameraMatrix = sceneCamera.GetViewMatrix();
 
@@ -281,7 +294,7 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
 // - we only actually need the 'ShadowParams::CPP', but the nested structs make it fiddly to forward declare
-void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex)
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
 {
     const ShadowParams::CPP& cppShadowParams = shadowParams.m_cpp;
 
@@ -498,11 +511,11 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         zFar = 10.0f + cppShadowParams.orthoZFar;
         CalculateClipRect(/*sceneCamera*/dummy, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
 #else
-        CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
+        CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange, debugQueue);
 #endif
     }
 
-#if 0
+#if 1
     cameraPos = sceneCamera.GetEyePos();
     glm::vec3 cameraAt = /*cameraPos + light.m_vector*/outLightCamera.GetAtPos();
 

@@ -183,7 +183,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
                 for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
                 {
                     Camera lightCamera;
-                    g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, lightCamera);
+                    g_shadowParams.SetupLightCamera(*sceneCamera, srcLight, cascade, nullptr, lightCamera);
 
                     // similar process to CameraVars::Set(), Device::BuildPerObjectData()
                     // potentially we could only do this if some property of the light indicated it was a shadow caster

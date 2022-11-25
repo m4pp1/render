@@ -328,7 +328,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterInitable(m_debugPass);
 
         #ifdef USE_SHADOWS
-        m_shadowSceneRenderPass->SetDebugPass(m_debugPass);
+        m_shadowSceneRenderPass->SetDebugPass(m_debugPass, m_debugPass->GetDebugQueue());
         #endif
 
         if (m_options.m_postProc)
@@ -663,6 +663,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_device->BeginView();
 #else
     Input::Update(dt);
+
+    m_debugPass->FrameReset();
 
     CameraInput::Update(m_device, m_camera, dt);
 
