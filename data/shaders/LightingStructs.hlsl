@@ -21,6 +21,7 @@ struct ShadowGlobals
     float       m_cascadeDepthBias, m_padding1;
 
     float4      m_cascadeDistances; // avoid array use to workaround hlsl packing array elements to 16 bytes
+    float4      m_fixedCascadeDistances;
 };
 
 struct DeviceMultiLightData

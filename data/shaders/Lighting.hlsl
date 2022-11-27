@@ -188,5 +188,7 @@ float3 ApplyLighting(
     //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
 
+    //colour.rgb = vPositionView.z;
+
     return LinearToGamma(colour);
 }

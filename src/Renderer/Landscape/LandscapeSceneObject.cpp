@@ -21,7 +21,6 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h" // TODO: remove me, we only needed this for CASCADING_SHADOW_MAPS
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
 #include "Maths/MiscGLM.h"
@@ -211,13 +210,9 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
     const glm::vec3 up(0, 1, 0);
     float maxDist = 0.0f;
 
-#ifdef CASCADING_SHADOW_MAPS
-    // we can't conveniently call this from where we need it anyway
-#else
-
     // all these are intended to improve the 'looking down' case.
     // looking accross is still awful as we don't yaw
-#if 1
+#if 0
     // best so far: cast a ray along the centre of top face of the frustum and see if that hits 
     glm::matrix viewProj = glm::mul(sceneCamera.GetViewMatrix(), sceneCamera.GetProjMatrix());
     glm::matrix inverseViewProj = glm::inverse(viewProj);
@@ -261,8 +256,8 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
         }
     }
     maxDist = std::min(maxDist, gFarZClamp);
-#elif 0
-    // worst (simplest)
+#elif 1
+    // worst (simplest) << best for CSM i suspect
     // use a hit point from a ray along the camera look vector
     const float lookScale = 20.0f;
     glm::vec3 lookDir = glm::normalize(sceneCamera.GetAtPos() - sceneCamera.GetEyePos());
@@ -274,8 +269,6 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
     }
 #else
     // make no attempt to restrict the far clip
-#endif
-
 #endif
 
     return maxDist;

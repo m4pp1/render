@@ -10,6 +10,7 @@ ShadowParams::ShadowParams()
     m_cpp.orthoZNear = 0.01f;
     m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
     m_cpp.distanceOverride = 0;
+    m_cpp.debugCascade = -1;
 
     m_cpp.distanceOverride = 20.0f; // #TERRIBLE_FAR_CLIP_HACK
 
@@ -18,8 +19,9 @@ ShadowParams::ShadowParams()
     m_hlsl.m_cascadeDepthBias = -2.0f;
 }
 
-void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
+void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
 {
+#if 1
     ShadowParams data(*this);
 
 #ifdef CASCADING_SHADOW_MAPS
@@ -29,5 +31,24 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
         data.m_cpp.orthoZFar = data.m_hlsl.cascadeDistances[cascade];
 #endif
 
-    Frustum::SetupLightCamera(sceneCamera, light, data, outLightCamera, cascade, debugQueue);
+#if 0 // for a worldspace light, the position and vector aren't used anyway
+    // scene camera will be a camera at the hit position
+    // then back up by per-cascade distance
+    ShadowParams dummyParams(*this);
+    dummyParams.m_cpp.forceCameraAt = true;
+    dummyParams.m_cpp.cameraAt = hitPos;
+
+    Camera dummyCamera;
+    dummyCamera.LookAt(sceneCamera.GetAtPos(), hitPos, glm::vec3(0,1,0));
+    
+    /*data*/dummyParams.m_cpp.cameraLookScale = data.m_hlsl.cascadeDistances[cascade];
+    
+    Frustum::SetupLightCamera(dummyCamera, light, hitPos, dummyParams, outLightCamera, cascade, debugQueue);
+#else
+    Frustum::SetupLightCamera(sceneCamera, light, hitPos, data, outLightCamera, cascade, debugQueue);
+#endif
+
+#else // pass 'this' directly. we don't need to adjust orthoZFar any more, plus we can then write distances
+    Frustum::SetupLightCamera(sceneCamera, light, hitPos, *this, outLightCamera, cascade, debugQueue);
+#endif
 }

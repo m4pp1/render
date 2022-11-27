@@ -244,7 +244,7 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 #if 1 // either this should be off in release, or the functions should be noop
     if (debugQueue)
     {
-        //debugQueue->AddSphere(sceneCamera.GetAtPos(), 0.01f);
+        debugQueue->AddSphere(sceneCamera.GetAtPos(), 0.01f);
 
         debugQueue->AddCube(frustumPoints.points);
 
@@ -294,7 +294,7 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
 // - we only actually need the 'ShadowParams::CPP', but the nested structs make it fiddly to forward declare
-void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
 {
     const ShadowParams::CPP& cppShadowParams = shadowParams.m_cpp;
 
@@ -302,7 +302,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     assert(!m_isPoint); // TODO: handle point light camera setup
 #endif
 
-    glm::vec3 cameraPos;
+    glm::vec3 cameraPos; // unclear, this should be called lightCameraPos
     glm::vec3 dodgyUpVector(0, 1, 0); // TODO:
     if (light.m_isPoint)
     {
@@ -320,7 +320,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         if (light.m_worldSpaceDirectional)
         {
             // use the vector directly
-            worldSpaceLightVector = light.m_vector;
+            worldSpaceLightVector = glm::normalize(light.m_vector); // TODO: all of these should be normalized >_<
         }
         else
         {
@@ -510,6 +510,54 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 
         zFar = 10.0f + cppShadowParams.orthoZFar;
         CalculateClipRect(/*sceneCamera*/dummy, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
+#elif 0 // adjust the scene camera position for each cascade based on the hit position
+        zFar = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex]; // previously i'd done this in ShadowParams::SetupLightCamera(), but i'm trying to get rid of that hack
+
+        glm::vec3 sceneCameraPos;
+        sceneCameraPos = hitPos - (normalizedLightVector * cppShadowParams.orthoZFar);
+
+        Camera dummySceneCamera;
+        dummySceneCamera.LookAt(sceneCameraPos, hitPos, dodgyUpVector);
+        // eek - i haven't set the projection matrix, this will just use the default for now
+
+        // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
+        if (cppShadowParams.debugCascade != -1 && cppShadowParams.debugCascade != debugCascadeIndex)
+            debugQueue = nullptr;
+
+        CalculateClipRect(dummySceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange, debugQueue);
+
+        ShadowParams& nonConstShadowParams = const_cast<ShadowParams&>(shadowParams);
+        glm::vec3 p = sceneCameraPos;
+        p = glm::transform(p, outLightCamera.GetViewMatrix());
+        //p = glm::transform(p, sceneCamera.GetProjMatrix());
+        nonConstShadowParams.m_hlsl.fixedCascadeDistances[debugCascadeIndex] = p.z;
+#elif 0 // subdivide scene camera's frustum along z
+        float totalZNear = cppShadowParams.orthoZNear;
+        float totalZFar = glm::length(hitPos - sceneCamera.GetAtPos());
+
+        float fStart = (float)(debugCascadeIndex + 0) / (float)ShadowParams::NumCascades;
+        float fEnd   = (float)(debugCascadeIndex + 1) / (float)ShadowParams::NumCascades;
+
+        float totalZRange = totalZFar - totalZNear;
+        float customZNear = (fStart * totalZRange) + totalZNear;
+        float customZFar  = (fEnd * totalZRange) + totalZNear;
+
+        //ShadowParams& nonConstShadowParams = const_cast<ShadowParams&>(shadowParams);
+        //nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = 
+
+        //float customZNear = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex];
+        //float customZFar = (debugCascadeIndex < 3) ? shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex + 1] : 100.0f;
+
+        // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
+        if (cppShadowParams.debugCascade != -1 && cppShadowParams.debugCascade != debugCascadeIndex)
+            debugQueue = nullptr;
+
+        CalculateClipRect(sceneCamera, outLightCamera, customZNear, customZFar, clipRange, debugQueue);
+
+        ShadowParams& nonConstShadowParams = const_cast<ShadowParams&>(shadowParams);
+        glm::vec3 v(0, 0, customZFar);
+        //v = glm::transform(v, sceneCamera.GetViewMatrix());
+        nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = v.z;
 #else
         CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange, debugQueue);
 #endif

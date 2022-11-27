@@ -34,6 +34,8 @@ struct ShadowParams
 
         // when non-zero, this will override orthoZFar (useful if something else is setting orthoZFar dynamically)
         float               distanceOverride;
+
+        int                 debugCascade;
     } m_cpp;
 
     // ShadowGlobals
@@ -44,10 +46,11 @@ struct ShadowParams
         float               m_cascadeDepthBias, m_padding1;
 
         float               cascadeDistances[NumCascades];
+        float               fixedCascadeDistances[NumCascades]; // TODO: this is terrible. the originals should be in CPP and we should just have these in HLSL
     } m_hlsl;
 
     // helper, to handle cascade varying
-    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
+    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
 };
 
 // more per-framey data which needs to persist from the shadow generation to the main pass which uses it

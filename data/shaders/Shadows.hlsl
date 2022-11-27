@@ -1,3 +1,6 @@
+//#define BLEND
+//#define USE_FIXED_CASCADE_DISTANCES
+
 #ifdef USE_SHADOWS
 
 #ifdef CASCADING_SHADOW_MAPS
@@ -11,15 +14,23 @@ VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting
 #ifdef CASCADING_SHADOW_MAPS // initial fairly shonky blending; conditionals aren't great
 void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float blends[4])
 {
+#ifdef USE_FIXED_CASCADE_DISTANCES
+	float peak0 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.x;
+	float peak1 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.y;
+	float peak2 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.z;
+	float peak3 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.w;
+#else
 	float peak0 = multiLightData.g_shadowGlobals.m_cascadeDistances.x;
 	float peak1 = multiLightData.g_shadowGlobals.m_cascadeDistances.y;
 	float peak2 = multiLightData.g_shadowGlobals.m_cascadeDistances.z;
 	float peak3 = multiLightData.g_shadowGlobals.m_cascadeDistances.w;
+#endif
 
 	d = max(d, peak0);
 	d = min(d, peak3);
 
 	//
+#ifdef BLEND
 	if (d < peak1)
 	{
 		float t = (d / peak1);
@@ -47,6 +58,18 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 		blends[2] = 1 - t;
 		blends[3] = t;
 	}
+#else
+	blends[0] = blends[1] = blends[2] = blends[3] = 0;
+	if (d < peak0)
+		blends[0] = 1;
+	else if (d < peak1)
+		blends[1] = 1;
+	else if (d < peak2)
+		blends[2] = 1;
+	else
+		blends[3] = 1;
+#endif
+
 }
 #endif
 
@@ -67,13 +90,17 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 #endif
 
 	//
-#ifdef CASCADING_SHADOW_MAPS
-	#if 1
+#ifdef CASCADING_SHADOW_MAPS // try using scene depth
+	#if 0
 	float d = vPositionView.z;
 	#else
 	float d = length(vPositionView.xyz);
 	#endif
+
+	#ifdef USE_FIXED_CASCADE_DISTANCES
+	#else
 	d -= multiLightData.g_shadowGlobals.m_cascadeDepthBias;
+	#endif
 
 	float blends[4];
 	CalculateBlends(multiLightData, d, blends);
@@ -85,6 +112,21 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	float4 vPositionView4 = float4(vPositionView, 1.0f);
 	float4 vPositionWorld = mul(vPositionView4, g_mInvView);
 	float totalShadow = 0;
+
+#if defined(CASCADING_SHADOW_MAPS) && 0
+	// stomp on previous calculations
+	// - use depth from first cascade
+	// - then subtract the depth we rendered that cascade at
+	// - this should produce our total distance
+	{
+		matrix shadowMatrix = shadowLight.m_shadowMatrix[0];
+		float4 vPositionLight = mul(vPositionWorld, shadowMatrix);
+		d = vPositionLight.z;
+		d -= multiLightData.g_shadowGlobals.m_cascadeDistances.x;
+	}
+
+	CalculateBlends(multiLightData, d, blends);
+#endif
 
 #ifdef CASCADING_SHADOW_MAPS
 	//int i = 3; blends[3] = 1;

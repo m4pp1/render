@@ -3,6 +3,7 @@
 #include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
+#include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
 
@@ -57,6 +58,8 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
 #else
     RegisterFloat("Shadows.distanceOverride", m_shadowParams.m_cpp.distanceOverride);
 #endif
+
+    RegisterInt("Shadows.debugCascade", m_shadowParams.m_cpp.debugCascade);
 }
 
 void ShadowSceneRendererRenderPass::InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum)
@@ -118,7 +121,10 @@ void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const 
 
 void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
 {
-    m_shadowParams.SetupLightCamera(*m_sceneCamera, m_light, layer, m_debugQueue, m_lightCamera);
+    if (!layer)
+        m_debugQueue->AddSphere(m_hitPos, 1.0f);
+
+    m_shadowParams.SetupLightCamera(*m_sceneCamera, m_light, m_hitPos, layer, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     m_shadowData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
