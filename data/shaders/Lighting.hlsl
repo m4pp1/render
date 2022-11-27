@@ -178,17 +178,31 @@ float3 ApplyLighting(
 #if defined(USE_SHADOWS) && 1 // prefer forward rendering. deferred uses a multiply blend (possibly this should be optional)
     if (lightData.g_debugInt)
     {
+        #if 1 // colourise shadows
+        if (shadow != 0.0f)
+        {
+            if (blends.x != 0)
+                colour.r = 1.0f;
+            else if (blends.y)
+                colour.g = 1.0f;
+            else if (blends.z)
+                colour.b = 1.0f;
+        }
+        #else // just show bands
         colour.r = blends.x;
         colour.g = blends.y;
         colour.b = blends.z;
         //colour.a = blends.w;
         
         //colour.rgb = blends.x + blends.y + blends.z + blends.w;
+        #endif
+
+        //colour.rgb = vPositionView.z;
+        //if (vPositionView.z < lightData.g_shadowGlobals.m_cascadeDistances.x)
+        //    colour.r = 1.0f;
     }
     //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
-
-    //colour.rgb = vPositionView.z;
 
     return LinearToGamma(colour);
 }

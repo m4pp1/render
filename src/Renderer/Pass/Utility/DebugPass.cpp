@@ -66,22 +66,22 @@ void DebugPass::Done(Device* device)
 
 void DebugPass::FrameReset()
 {
-    if (Input::Pressed('1'))
-    {
-        m_captureToQueue = true;
-        m_debugQueue->SetCapturing(true);
-    }
+    //if (Input::Pressed('1'))
+    //{
+    //    m_captureToQueue = true;
+    //    m_debugQueue->SetCapturing(true);
+    //}
 
     m_debugQueue->Reset();
 }
 
 void DebugPass::FrameEnd()
 {
-    if (m_captureToQueue)
-    {
-        m_debugQueue->SetCapturing(false);
-        m_captureToQueue = false;
-    }
+    //if (m_captureToQueue)
+    //{
+    //    m_debugQueue->SetCapturing(false);
+    //    m_captureToQueue = false;
+    //}
 }
 
 void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)

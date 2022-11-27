@@ -6,6 +6,7 @@
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Device.h"
 #include "System/Log.h"
+#include "System/Input.h"
 
 #ifdef CASCADING_SHADOW_MAPS
 constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
@@ -116,6 +117,14 @@ void ShadowSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& temp
 void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const Light& light)
 {
     m_sceneCamera = sceneCamera;
+
+    static bool capture = true;
+    if (Input::Pressed('2'))
+        capture = true;
+    if (capture)
+        m_shadowCamera = *sceneCamera;
+    capture = false;
+
     m_light = light;
 }
 
@@ -124,7 +133,7 @@ void ShadowSceneRendererRenderPass::ReConfigure(const int layer)
     if (!layer)
         m_debugQueue->AddSphere(m_hitPos, 1.0f);
 
-    m_shadowParams.SetupLightCamera(*m_sceneCamera, m_light, m_hitPos, layer, m_debugQueue, m_lightCamera);
+    m_shadowParams.SetupLightCamera(m_shadowCamera, m_light, m_hitPos, layer, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     m_shadowData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();

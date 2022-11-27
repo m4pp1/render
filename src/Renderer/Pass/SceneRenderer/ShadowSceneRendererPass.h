@@ -39,7 +39,7 @@ public:
 
         TextureSamplerSetup sampler;
         sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
-        sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+        //sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
 
         Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
         device->ShadowMap_Attach(depthTexture, sampler);
@@ -68,6 +68,7 @@ private:
     ShadowData m_shadowData;
 
     Camera* m_sceneCamera;
+    Camera m_shadowCamera;
     Light m_light;
     DebugPass* m_debugPass;
     DebugQueue* m_debugQueue;

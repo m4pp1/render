@@ -464,6 +464,10 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 #endif
     }
 
+    // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
+    if (cppShadowParams.debugCascade != -1 && cppShadowParams.debugCascade != debugCascadeIndex)
+        debugQueue = nullptr;
+
     // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
     ClipRange clipRange;
     if (cppShadowParams.useFixedOrthoBounds)
@@ -541,10 +545,6 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 
         //float customZNear = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex];
         //float customZFar = (debugCascadeIndex < 3) ? shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex + 1] : 100.0f;
-
-        // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
-        if (cppShadowParams.debugCascade != -1 && cppShadowParams.debugCascade != debugCascadeIndex)
-            debugQueue = nullptr;
 
         CalculateClipRect(sceneCamera, outLightCamera, customZNear, customZFar, clipRange, debugQueue);
 
