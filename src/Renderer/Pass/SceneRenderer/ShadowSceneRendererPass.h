@@ -27,10 +27,10 @@ public:
 
     void SetDebugPass(DebugPass* debugPass, DebugQueue* debugQueue) { m_debugPass = debugPass; m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
-    void SetHitPos(const glm::vec3& hitPos) { m_hitPos = hitPos; }
+    //void SetHitPos(const glm::vec3& hitPos) { m_hitPos = hitPos; }
     void OverrideZFar(const float zFar);
 
-    void SetupForCascades(Camera* sceneCamera, const Light& light);
+    void SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos);
     
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
     void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
@@ -69,6 +69,7 @@ private:
 
     Camera* m_sceneCamera;
     Camera m_shadowCamera;
+    bool m_capureCamera;
     Light m_light;
     DebugPass* m_debugPass;
     DebugQueue* m_debugQueue;

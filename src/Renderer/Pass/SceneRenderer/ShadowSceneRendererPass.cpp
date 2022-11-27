@@ -17,6 +17,7 @@ constexpr int ExtraSceneRendererFlags = 0;
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, SceneFlags_IsShadowCastPass)
     , m_sceneCamera(nullptr)
+    , m_capureCamera(true)
     , m_debugPass(nullptr)
     , m_debugQueue(nullptr)
 {
@@ -114,16 +115,20 @@ void ShadowSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& temp
 }
 
 // retain some data we'll need during the Render() passes
-void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const Light& light)
+void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos)
 {
     m_sceneCamera = sceneCamera;
 
-    static bool capture = true;
     if (Input::Pressed('2'))
-        capture = true;
-    if (capture)
+        m_capureCamera = true;
+    if (m_capureCamera)
+    {
         m_shadowCamera = *sceneCamera;
-    capture = false;
+        
+        if (hitPos)
+            m_hitPos = *hitPos;
+    }
+    m_capureCamera = false;
 
     m_light = light;
 }

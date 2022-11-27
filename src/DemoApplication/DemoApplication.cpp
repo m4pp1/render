@@ -724,10 +724,10 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
 #ifdef USE_SHADOWS
     bool hitPlane = false;
+    glm::vec3 hitPos;
 
     #ifdef TERRAIN_TEST
     {
-        glm::vec3 hitPos;
         float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
 
         if (maxDist)
@@ -735,7 +735,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
             //Log("hit at dist %.02f\n", maxDist);
             //m_debugPass->SetHitPos(true, hitPos);
             m_shadowSceneRenderPass->OverrideZFar(maxDist);
-            m_shadowSceneRenderPass->SetHitPos(hitPos);
+            //m_shadowSceneRenderPass->SetHitPos(hitPos);
             hitPlane = true;
         }
     }
@@ -750,7 +750,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     }
 
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
-    m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight);
+    m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
     m_shadowSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
 #endif
 
