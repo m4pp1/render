@@ -302,14 +302,14 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     assert(!m_isPoint); // TODO: handle point light camera setup
 #endif
 
-    glm::vec3 cameraPos; // unclear, this should be called lightCameraPos
-    glm::vec3 dodgyUpVector(0, 1, 0); // TODO:
+    glm::vec3 lightCameraPos;
+    glm::vec3 upVector(0, 1, 0); // TODO:
     if (light.m_isPoint)
     {
         #if 0 // tie to the scene camera for sanity checking
-        cameraPos = sceneCamera->GetEyePos();
+        lightCameraPos = sceneCamera->GetEyePos();
         #else // take from light position
-        cameraPos = -light.m_vector * cppShadowParams.cameraLookScale;
+        lightCameraPos = -light.m_vector * cppShadowParams.cameraLookScale;
         #endif
     }
     else
@@ -336,14 +336,8 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         // - doesn't currently handle position lights
         // - look scale is negative, so we don't need an additional negate
         // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
-        cameraPos = worldSpaceLightVector * cppShadowParams.cameraLookScale;
+        lightCameraPos = worldSpaceLightVector * cppShadowParams.cameraLookScale;
     }
-
-    #if 0 // seemed smart, but appears to be unncessary
-    glm::vec3 forward = glm::normalize(shadowParams.cameraAt - cameraPos);
-    glm::vec3 right = -glm::cross(forward, dodgyUpVector);
-    dodgyUpVector = glm::cross(forward, right);
-    #endif
 
     assert(cppShadowParams.inited);
 
@@ -396,7 +390,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     // This is the temporary working position for the light
 
     #if 1 // generic approach
-    glm::vec3 wsLook(glm::normalize(-cameraPos));
+    glm::vec3 wsLook(glm::normalize(-lightCameraPos));
     #else // simpler case for testing
     assert(light.m_isPoint == false);
     assert(light.m_worldSpaceDirectional == true);
@@ -452,20 +446,20 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
     float zFarBoost = 0;
     if (cppShadowParams.forceCameraAt)
-        outLightCamera.LookAt(cameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, dodgyUpVector);
+        outLightCamera.LookAt(lightCameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, upVector);
     else
     {
 #if 1
         // quirk: this doesn't use cameraLookScale
         // bad: light.m_vector is assumed to be worldspace
-        outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+        outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, upVector);
 #else
         glm::vec3 wsLightVector(light.m_vector); // wrong, but at least documented :P
         glm::vec3 wsAt = sceneCamera.GetEyePos();
         glm::vec3 wsEye = wsAt + (wsLightVector * cppShadowParams.cameraLookScale);
 
         // this works fine until we want a positive cppShadowParams.cameraLookScale, when the look vector flips
-        outLightCamera.LookAt(wsEye, wsAt, dodgyUpVector);
+        outLightCamera.LookAt(wsEye, wsAt, upVector);
         zFarBoost = -cppShadowParams.cameraLookScale; // if we push the camera back, we need to increase far clip the same amount or we'll see less
 #endif
     }
@@ -489,7 +483,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         // ** set orthoZFar = 20.0 for this **
         glm::vec3 normalizedLightVector = glm::normalize(light.m_vector);
 #if 0
-        cameraPos = sceneCamera.GetEyePos();
+        lightCameraPos = sceneCamera.GetEyePos();
 
 
 
@@ -499,14 +493,14 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 
         CalculateClipRect(sceneCamera, outLightCamera, zNear, zFar, clipRange);
 #elif 0
-        cameraPos = sceneCamera.GetEyePos();
-        cameraPos -= normalizedLightVector * cppShadowParams.orthoZFar;
-        outLightCamera.LookAt(cameraPos, /*cameraPos*/sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+        lightCameraPos = sceneCamera.GetEyePos();
+        lightCameraPos -= normalizedLightVector * cppShadowParams.orthoZFar;
+        outLightCamera.LookAt(lightCameraPos, /*lightCameraPos*/sceneCamera.GetEyePos() + light.m_vector, upVector);
 
         Camera dummy;
         dummy.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + glm::normalize(light.m_vector) * 1.0f, glm::vec3(0,1,0));
         dummy.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + glm::normalize(light.m_vector) * 2.0f, glm::vec3(0,1,0));
-        dummy.LookAt(cameraPos, /*cameraPos*/sceneCamera.GetEyePos() + light.m_vector, dodgyUpVector);
+        dummy.LookAt(lightCameraPos, /*lightCameraPos*/sceneCamera.GetEyePos() + light.m_vector, upVector);
 
         zFar = 10.0f + cppShadowParams.orthoZFar;
         CalculateClipRect(/*sceneCamera*/dummy, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
@@ -517,7 +511,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         sceneCameraPos = hitPos - (normalizedLightVector * cppShadowParams.orthoZFar);
 
         Camera dummySceneCamera;
-        dummySceneCamera.LookAt(sceneCameraPos, hitPos, dodgyUpVector);
+        dummySceneCamera.LookAt(sceneCameraPos, hitPos, upVector);
         // eek - i haven't set the projection matrix, this will just use the default for now
 
         // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
@@ -564,12 +558,12 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
     }
 
 #if 1
-    cameraPos = sceneCamera.GetEyePos();
-    glm::vec3 cameraAt = /*cameraPos + light.m_vector*/outLightCamera.GetAtPos();
+    lightCameraPos = sceneCamera.GetEyePos();
+    glm::vec3 cameraAt = /*lightCameraPos + light.m_vector*/outLightCamera.GetAtPos();
 
     Log("cascade=%d cameraPos=%.02f,%.02f,%.02f cameraTarget=%.02f,%.02f,%.02f zFar:%6.02f clipRanges x:%6.2f,%6.2f y:%6.2f,%6.2f z:%6.2f,%6.2f\n",
         debugCascadeIndex,
-        cameraPos.x, cameraPos.y, cameraPos.z,
+        lightCameraPos.x, lightCameraPos.y, lightCameraPos.z,
         cameraAt.x, cameraAt.y, cameraAt.z,
         cppShadowParams.orthoZFar,
         clipRange.xRange[0], clipRange.xRange[1],
