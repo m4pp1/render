@@ -51,4 +51,8 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
 #else // pass 'this' directly. we don't need to adjust orthoZFar any more, plus we can then write distances
     Frustum::SetupLightCamera(sceneCamera, light, hitPos, *this, outLightCamera, cascade, debugQueue);
 #endif
+
+    // nasty shim because we didn't pass ourselves into above func
+    for (int i = 0; i < 4; ++i)
+        m_hlsl.fixedCascadeDistances[i] = data.m_hlsl.fixedCascadeDistances[i];
 }

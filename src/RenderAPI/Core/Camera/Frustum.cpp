@@ -33,8 +33,11 @@
 #include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Core/Light/Light.h"
+#include "RenderAPI/Device.h" // TEMP
 #include "Maths/MiscGLM.h"
 #include "System/Log.h"
+
+//#define TUTORIAL49
 
 Frustum::Frustum(const Camera& camera)
 {
@@ -449,7 +452,9 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         outLightCamera.LookAt(lightCameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, upVector);
     else
     {
-#if 1
+#ifdef TUTORIAL49
+        outLightCamera.LookAt(glm::vec3(0,0,0), light.m_vector, upVector);
+#elif 1
         // quirk: this doesn't use cameraLookScale
         // bad: light.m_vector is assumed to be worldspace
         outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, upVector);
@@ -495,7 +500,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         zFar  = 10.0f; // use a distance which hasn't been massacred
         zNear -= cppShadowParams.orthoZFar;
 
-        CalculateClipRect(sceneCamera, outLightCamera, zNear, zFar, clipRange);
+        CalculateClipRect(sceneCamera, outLightCamera, zNear, zFar, clipRange, debugQueue);
 #elif 0
         lightCameraPos = sceneCamera.GetEyePos();
         lightCameraPos -= normalizedLightVector * cppShadowParams.orthoZFar;
@@ -552,8 +557,98 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         glm::vec3 v(0, 0, customZFar);
         //v = glm::transform(v, sceneCamera.GetViewMatrix());
         nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = v.z;
-#else
+#elif !defined(TUTORIAL49)
         CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange, debugQueue);
+#else
+        int indexReorder[8] = 
+        {
+            0, // bottom right near
+            2, // bottom left  near
+            1, // top    right near
+            3, // top    left  near
+
+            4, // bottom right far
+            6, // bottom left  far
+            5, // top    right far
+            7, // top    left  far
+        };
+        glm::vec3 ws[8];
+        glm::matrix sceneCam = sceneCamera.GetViewMatrix();
+        glm::matrix invSceneCam = glm::inverse(sceneCam);
+
+        float ar = 1.0f / sceneCamera.GetAspect(); // his ar is height/width, my Device::GetAspect() is width/height
+        //ar = (float)Device::Get()->GetHeight() / (float)Device::Get()->GetWidth();
+        float fov = sceneCamera.GetFOV() * 2.0f; // i think my fov is half what it's expecting
+
+        float tanHalfHFOV = tanf(fov / 2.0f);
+        float tanHalfVFOV = tanf((fov * ar) / 2.0f);
+
+        const ShadowParams::HLSL& hlsl = shadowParams.m_hlsl;
+        float cascadeZN = debugCascadeIndex ? hlsl.cascadeDistances[debugCascadeIndex - 1] : 0;
+        float cascadeZF = hlsl.cascadeDistances[debugCascadeIndex];
+
+        float xn = cascadeZN * tanHalfHFOV;
+        float xf = cascadeZF * tanHalfHFOV;
+        float yn = cascadeZN * tanHalfVFOV;
+        float yf = cascadeZF * tanHalfVFOV;
+
+        glm::vec4 frustumCorners[8] =
+        {
+            // near face
+            glm::vec4( xn,  yn, cascadeZN, 1.0),
+            glm::vec4(-xn,  yn, cascadeZN, 1.0),
+            glm::vec4( xn, -yn, cascadeZN, 1.0),
+            glm::vec4(-xn, -yn, cascadeZN, 1.0),
+
+            // far face
+            glm::vec4( xf,  yf, cascadeZF, 1.0),
+            glm::vec4(-xf,  yf, cascadeZF, 1.0),
+            glm::vec4( xf, -yf, cascadeZF, 1.0),
+            glm::vec4(-xf, -yf, cascadeZF, 1.0)
+        };
+
+        glm::vec4 frustumCornersL[8];
+
+        float minX = std::numeric_limits<float>::max();
+        float maxX = std::numeric_limits<float>::min();
+        float minY = std::numeric_limits<float>::max();
+        float maxY = std::numeric_limits<float>::min();
+        float minZ = std::numeric_limits<float>::max();
+        float maxZ = std::numeric_limits<float>::min();
+
+        for (int j = 0; j < 8; j++)
+        {
+            glm::vec4 vW = invSceneCam * frustumCorners[j]; // inverse view matrix, ie. move from view space to world space
+
+            ws[indexReorder[j]] = glm::vec3(vW);
+
+            frustumCornersL[j] = outLightCamera.GetViewMatrix() * vW;
+
+            minX = std::min(minX, frustumCornersL[j].x);
+            maxX = std::max(maxX, frustumCornersL[j].x);
+            minY = std::min(minY, frustumCornersL[j].y);
+            maxY = std::max(maxY, frustumCornersL[j].y);
+            minZ = std::min(minZ, frustumCornersL[j].z);
+            maxZ = std::max(maxZ, frustumCornersL[j].z);
+        }
+
+        clipRange.xRange[0] = minX;
+        clipRange.xRange[1] = maxX;
+
+        clipRange.yRange[0] = minY;
+        clipRange.yRange[1] = maxY;
+
+        clipRange.zRange[0] = minZ;
+        clipRange.zRange[1] = maxZ;
+
+        if (debugQueue)
+            debugQueue->AddCube(ws);
+
+        glm::vec4 vView(0, 0, hlsl.cascadeDistances[debugCascadeIndex], 1.0f);
+        glm::vec4 vClip = sceneCamera.GetProjMatrix() * vView;
+
+        ShadowParams::HLSL& nonConstHlsl = const_cast<ShadowParams::HLSL&>(shadowParams.m_hlsl);
+        nonConstHlsl.fixedCascadeDistances[debugCascadeIndex] = vClip.z;
 #endif
     }
 

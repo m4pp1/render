@@ -128,7 +128,9 @@ void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const 
         if (hitPos)
             m_hitPos = *hitPos;
     }
+#if 0 // enable to only capture on startup, or when you press key
     m_capureCamera = false;
+#endif
 
     m_light = light;
 }

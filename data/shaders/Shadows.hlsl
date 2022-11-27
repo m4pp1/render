@@ -58,7 +58,17 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 		blends[2] = 1 - t;
 		blends[3] = t;
 	}
-#else
+#elif 0 // messed up values from this morning, d can never be <peak0
+	blends[0] = blends[1] = blends[2] = blends[3] = 0;
+	if (d < peak0)
+		blends[0] = 1;
+	else if (d < peak1)
+		blends[1] = 1;
+	else if (d < peak2)
+		blends[2] = 1;
+	else
+		blends[3] = 1;
+#else // fixed
 	blends[0] = blends[1] = blends[2] = blends[3] = 0;
 	if (d < peak1)
 		blends[0] = 1;

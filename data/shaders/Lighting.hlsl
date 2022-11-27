@@ -179,7 +179,7 @@ float3 ApplyLighting(
 #if defined(USE_SHADOWS) && 1 // prefer forward rendering. deferred uses a multiply blend (possibly this should be optional)
     if (lightData.g_debugInt)
     {
-        #if 1 // colourise shadows
+        #if 0 // colourise shadows
         if (shadow != 0.0f)
         {
             if (blends.x != 0)
@@ -204,7 +204,7 @@ float3 ApplyLighting(
         //if (vPositionView.z < lightData.g_shadowGlobals.m_cascadeDistances.x)
         //    colour.r = 1.0f;
 
-        colour.rgb = positionLight.z;
+        //colour.rgb = positionLight.z;
     }
     //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
