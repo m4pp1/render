@@ -41,6 +41,8 @@ struct ShadowParams
     // ShadowGlobals
     struct HLSL
     {
+        glm::matrix         m_lightMatrix;
+
         float               m_shadowBias;
         float               m_shadowStrength;
         float               m_cascadeDepthBias, m_padding1;

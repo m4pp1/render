@@ -73,7 +73,7 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 }
 #endif
 
-float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV, out float4 shadowBlends)
+float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView, out float2 outShadowUV, out float4 shadowBlends, out float4 vPositionLight)
 {
 	LightData shadowLight = multiLightData.g_lights[0];
 
@@ -91,19 +91,29 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 	//
 #ifdef CASCADING_SHADOW_MAPS // try using scene depth
-	#if 1
-	float d = vPositionView.z;
-	#else
-	float d = length(vPositionView.xyz);
-	#endif
-
-	#ifdef USE_FIXED_CASCADE_DISTANCES
-	#else
-	d -= multiLightData.g_shadowGlobals.m_cascadeDepthBias;
-	#endif
-
 	float blends[4];
-	CalculateBlends(multiLightData, d, blends);
+	{
+		#if 0
+		float4 vPositionView4 = float4(vPositionView, 1.0f);
+		float4 vPositionWorld = mul(vPositionView4, g_mInvView);
+		vPositionLight = mul(vPositionWorld, multiLightData.g_shadowGlobals.m_lightMatrix);
+		#else
+		vPositionLight.xyz = vPositionView;
+		#endif
+
+		#if 1
+		float d = vPositionLight.z;
+		#else
+		float d = length(vPositionLight.xyz);
+		#endif
+
+		#ifdef USE_FIXED_CASCADE_DISTANCES
+		#else
+		d -= multiLightData.g_shadowGlobals.m_cascadeDepthBias;
+		#endif
+
+		CalculateBlends(multiLightData, d, blends);
+	}
 #endif
 
 	// it's technically cheaper to transform the original worldspace vertex into light viewproj space

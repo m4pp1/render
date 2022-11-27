@@ -156,8 +156,9 @@ float3 ApplyLighting(
 
     #ifdef USE_SHADOWS
     float2 shadowUV;
+    float4 positionLight;
     float4 blends;
-    float shadow = CalculateShadow(lightData, vPositionView, shadowUV, blends);
+    float shadow = CalculateShadow(lightData, vPositionView, shadowUV, blends, positionLight);
     colour *= (1.0f - shadow);
 
     // worried about this, but doesn't seem to cause problems
@@ -197,9 +198,13 @@ float3 ApplyLighting(
         //colour.rgb = blends.x + blends.y + blends.z + blends.w;
         #endif
 
+        //vPositionView = mul(vPositionView, lightData.g_shadowGlobals.m_lightMatrix);
         //colour.rgb = vPositionView.z;
+
         //if (vPositionView.z < lightData.g_shadowGlobals.m_cascadeDistances.x)
         //    colour.r = 1.0f;
+
+        colour.rgb = positionLight.z;
     }
     //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
