@@ -60,13 +60,13 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 	}
 #else
 	blends[0] = blends[1] = blends[2] = blends[3] = 0;
-	if (d < peak0)
+	if (d < peak1)
 		blends[0] = 1;
-	else if (d < peak1)
-		blends[1] = 1;
 	else if (d < peak2)
+		blends[1] = 1;
+	else if (d < peak3)
 		blends[2] = 1;
-	else
+	else // clearly this can't happen
 		blends[3] = 1;
 #endif
 
@@ -91,7 +91,7 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 	//
 #ifdef CASCADING_SHADOW_MAPS // try using scene depth
-	#if 0
+	#if 1
 	float d = vPositionView.z;
 	#else
 	float d = length(vPositionView.xyz);

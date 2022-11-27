@@ -16,7 +16,7 @@ ShadowParams::ShadowParams()
 
     m_hlsl.m_shadowBias = 0.005f;
     m_hlsl.m_shadowStrength = 1.0f;
-    m_hlsl.m_cascadeDepthBias = -2.0f;
+    m_hlsl.m_cascadeDepthBias = 0;// -2.0f;
 }
 
 void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
