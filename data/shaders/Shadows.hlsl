@@ -75,7 +75,6 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 	else
 		blends[3] = 1;
 #endif
-
 }
 #endif
 
@@ -95,13 +94,14 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	const float bias = max(scale * (1.0 - dot(normal, shadowLight.m_vLightPosDir)), limit);
 #endif
 
+	float4 vPositionView4 = float4(vPositionView, 1.0f);
+	float4 vPositionWorld = mul(vPositionView4, g_mInvView); // transform from camera view space back to world space
+
 	//
 #ifdef CASCADING_SHADOW_MAPS // try using scene depth
 	float blends[4];
 	{
 		#if 1 // TODO: should only use this when we're freezing the view matrix (some kind of ifdef)
-		float4 vPositionView4 = float4(vPositionView, 1.0f);
-		float4 vPositionWorld = mul(vPositionView4, g_mInvView); // transform from camera view space back to world space
 		vPositionLight = mul(vPositionWorld, multiLightData.g_shadowGlobals.m_frozenViewMatrix); // transform from world space to frozen viewspace
 		#elif 0 // use m_viewSpaceHitPos
 		vPositionLight.xyz = vPositionView - multiLightData.g_shadowGlobals.m_viewSpaceHitPos;
@@ -125,27 +125,13 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	}
 #endif
 
-	// it's technically cheaper to transform the original worldspace vertex into light viewproj space
-	// then pass it accross in v2p, but i'd rather aim for having support for multiple shadows
-
-	float4 vPositionView4 = float4(vPositionView, 1.0f);
-	float4 vPositionWorld = mul(vPositionView4, g_mInvView);
+	// notes: 
+	// - we could generate the shadowmap UVs in the vertex shader instead of calculating it per-pixel here.
+	//   that would be cheaper, but it's a faff passing them all over if you have to assign them all semantics in the v2p (which seems to be the case for vulkan).
+	// - nvidia's cascaded_shadow_maps sample code uses shadow2DArray(), 
+	//   you pass the depth you are comparing against in the uv's .w and it does the compare for you
+	// - i'm assuming pcf filtering can go here
 	float totalShadow = 0;
-
-#if defined(CASCADING_SHADOW_MAPS) && 0
-	// stomp on previous calculations
-	// - use depth from first cascade
-	// - then subtract the depth we rendered that cascade at
-	// - this should produce our total distance
-	{
-		matrix shadowMatrix = shadowLight.m_shadowMatrix[0];
-		float4 vPositionLight = mul(vPositionWorld, shadowMatrix);
-		d = vPositionLight.z;
-		d -= multiLightData.g_shadowGlobals.m_cascadeDistances.x;
-	}
-
-	CalculateBlends(multiLightData, d, blends);
-#endif
 
 #ifdef CASCADING_SHADOW_MAPS
 	//int i = 3; blends[3] = 1;
@@ -154,35 +140,34 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	int i = 0;
 #endif
 	{
+		// calculate light-space position of current pixel
 		matrix shadowMatrix = shadowLight.m_shadowMatrix[i];
 		float4 vPositionLight = mul(vPositionWorld, shadowMatrix);
 
 		// perspective divide, output in clip space (-1 .. 1)
 		float3 vProj = vPositionLight.xyz / vPositionLight.w;
 
-		// NDC (0..1)
+		// convert to NDC space (0..1)
+		// note: it's possible to put this into the shadow matrix and remove this logic
 		float2 shadowUV = vProj.xy;
 		shadowUV.y *= -1.0f;
 		shadowUV = shadowUV * 0.5f + 0.5f;
 
-		// sample
+		// sample shadowmap
 		#ifdef CASCADING_SHADOW_MAPS
 		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, float3(shadowUV, (float)i)).r;
 		#else
 		float shadowDepth = g_shadowTexture.Sample(g_shadowSampler, shadowUV).r;
 		#endif
 
-		// checks
+		// compare our lightspace projected value, with the value in the shadowmap
 		float shadow = ((vProj.z - bias) > shadowDepth) ? 1.0f : 0.0f;
 
 		// fix for sampling past the depth of the shadow volume (xy are handled by sampler's border clamp)
 		if (vProj.z > 1.0f)
 			shadow = 0.0f;
 
-		// debug
-		outShadowUV = shadowUV;
-
-		//
+		// accumulate/set (binary) shadow value
 		#ifdef CASCADING_SHADOW_MAPS
 		float blend = blends[i];
 		#else
@@ -191,7 +176,8 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 
 		totalShadow += shadow * blend;
 
-		//totalShadow = shadowDepth; // #SHOW_SHADOWDEPTH_HACK
+		// debug output (obviously makes less sense for csm if we're generating all cascades)
+		outShadowUV = shadowUV;
 	}
 
 	totalShadow *= multiLightData.g_shadowGlobals.m_shadowStrength;

@@ -209,7 +209,6 @@ float3 ApplyLighting(
 
         //colour.rgb = length(positionLight);
     }
-    //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
 
     return LinearToGamma(colour);
