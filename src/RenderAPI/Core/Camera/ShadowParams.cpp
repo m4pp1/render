@@ -57,4 +57,5 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
         m_hlsl.fixedCascadeDistances[i] = data.m_hlsl.fixedCascadeDistances[i];
 
     m_hlsl.m_viewSpaceHitPos = glm::transform(hitPos, sceneCamera.GetViewMatrix());
+    m_hlsl.m_frozenViewMatrix = sceneCamera.GetViewMatrix();
 }

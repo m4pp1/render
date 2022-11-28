@@ -206,9 +206,9 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
             }
         }
 
-        g_shadowData.m_hlsl.m_lightMatrix = glm::transpose(g_shadowData.m_lightData.m_cascades[0].m_view);
 
         cb.m_shadowGlobals = g_shadowData.m_hlsl;
+        cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(g_shadowData.m_hlsl.m_frozenViewMatrix);
 
         SetLightingPixelConstantBuffer(cb);
     }

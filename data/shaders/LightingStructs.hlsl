@@ -16,7 +16,7 @@ struct LightData
 
 struct ShadowGlobals
 {
-    matrix      m_lightMatrix;
+    matrix      m_frozenViewMatrix;
 
     float       m_shadowBias;
     float       m_shadowStrength;
