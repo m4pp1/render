@@ -11,25 +11,25 @@ VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting
 VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState		g_shadowSampler : register(s15);
 
 #ifdef CASCADING_SHADOW_MAPS // initial fairly shonky blending; conditionals aren't great
+
+// the clip ranges we use when generating the cascades are key here
+// - we should only attempt to use a cascade which fits the z range, any attempt to sample outside that range will fail
+//   ie. if m_cascadeDistances[0] is 2, and our distance is 3 we must not use cascade 0 at all (even in a blend).
+// - granted the transition regions should probably not be the entire span of the cascade (which reduces shadow quality), 
+//   but at least this shouldn't produce errors
+// note that this blending maths is quite elegantly avoided by 
+// - https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps ->
+//   https://github.com/walbourn/directx-sdk-samples/blob/main/CascadedShadowMaps11/RenderCascadeScene.hlsl
+//   see "float4 fComparison = ( vCurrentPixelDepth > m_fCascadeFrustumsEyeSpaceDepthsFloat[0]);"
+//   which does it in a single 'float4' blend, ie. running a parallel compare, followed by a dot()
 void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float blends[4])
 {
-	float origD = d;
-
 	float peak0 = multiLightData.g_shadowGlobals.m_cascadeDistances.x;
 	float peak1 = multiLightData.g_shadowGlobals.m_cascadeDistances.y;
 	float peak2 = multiLightData.g_shadowGlobals.m_cascadeDistances.z;
 	float peak3 = multiLightData.g_shadowGlobals.m_cascadeDistances.w;
 
-	//d = max(d, peak0);
-	d = min(d, peak3);
-
-	//
-#ifdef BLEND
-	// the clip ranges we use when generating the cascades are key here
-	// - we should only attempt to use a cascade which fits the z range, any attempt to sample outside that range will fail
-	//   ie. if m_cascadeDistances[0] is 2, and our distance is 3 we must not use cascade 0 at all (even in a blend).
-	// - granted the transition regions should probably not be the entire span of the cascade (which reduces shadow quality), 
-	//   but at least this shouldn't produce errors
+#ifdef BLEND // blend between samples, this helps smooth the transition between cascade boundaries
 	if (d < peak0)
 	{
 		float t = (d / peak0);
@@ -64,26 +64,15 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 		blends[2] = 0;
 		blends[3] = 1;
 	}
-
-#elif 1 // messed up values from this morning, d can never be <peak0 due to max(). edit: now it can
+#else // this uses absolute banding. tbh this can look better than the above, because more pixels use the highest quality cascade
 	blends[0] = blends[1] = blends[2] = blends[3] = 0;
-	if (origD < peak0)
+	if (d < peak0)
 		blends[0] = 1;
 	else if (d < peak1)
 		blends[1] = 1;
 	else if (d < peak2)
 		blends[2] = 1;
 	else
-		blends[3] = 1;
-#else // fixed
-	blends[0] = blends[1] = blends[2] = blends[3] = 0;
-	if (d < peak1)
-		blends[0] = 1;
-	else if (d < peak2)
-		blends[1] = 1;
-	else if (d < peak3)
-		blends[2] = 1;
-	else // clearly this can't happen
 		blends[3] = 1;
 #endif
 
@@ -121,9 +110,9 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 		vPositionLight.xyz = vPositionView;
 		#endif
 
-		#if 1
+		#if 1 // use viewspace depth value directly
 		float d = vPositionLight.z;
-		#else
+		#else // use viewspace distance from pixel we're rendering
 		float d = length(vPositionLight.xyz);
 		#endif
 
