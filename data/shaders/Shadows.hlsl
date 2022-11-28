@@ -1,4 +1,4 @@
-//#define BLEND
+#define BLEND
 //#define USE_FIXED_CASCADE_DISTANCES
 
 #ifdef USE_SHADOWS
@@ -28,18 +28,32 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 	float peak3 = multiLightData.g_shadowGlobals.m_cascadeDistances.w;
 #endif
 
-	d = max(d, peak0);
+	//d = max(d, peak0);
 	d = min(d, peak3);
 
 	//
 #ifdef BLEND
-	if (d < peak1)
+	// the clip ranges we use when generating the cascades are key here
+	// - we should only attempt to use a cascade which fits the z range, any attempt to sample outside that range will fail
+	//   ie. if m_cascadeDistances[0] is 2, and our distance is 3 we must not use cascade 0 at all (even in a blend).
+	// - granted the transition regions should probably not be the entire span of the cascade (which reduces shadow quality), 
+	//   but at least this shouldn't produce errors
+	if (d < peak0)
 	{
-		float t = (d / peak1);
+		float t = (d / peak0);
 
 		blends[0] = 1 - t;
 		blends[1] = t;
 		blends[2] = 0;
+		blends[3] = 0;
+	}
+	else if (d < peak1)
+	{
+		float t = (d - peak0) / (peak1 - peak0);
+
+		blends[0] = 0;
+		blends[1] = 1 - t;
+		blends[2] = t;
 		blends[3] = 0;
 	}
 	else if (d < peak2)
@@ -47,19 +61,18 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 		float t = (d - peak1) / (peak2 - peak1);
 
 		blends[0] = 0;
-		blends[1] = 1 - t;
-		blends[2] = t;
-		blends[3] = 0;
-	}
-	else
-	{
-		float t = (d - peak2) / (peak3 - peak2);
-
-		blends[0] = 0;
 		blends[1] = 0;
 		blends[2] = 1 - t;
 		blends[3] = t;
 	}
+	else
+	{
+		blends[0] = 0;
+		blends[1] = 0;
+		blends[2] = 0;
+		blends[3] = 1;
+	}
+
 #elif 1 // messed up values from this morning, d can never be <peak0 due to max(). edit: now it can
 	blends[0] = blends[1] = blends[2] = blends[3] = 0;
 	if (origD < peak0)
