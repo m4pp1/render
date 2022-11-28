@@ -158,7 +158,6 @@ void ShadowSceneRendererRenderPass::Begin(Device* device)
     SceneRendererPass::Begin(device);
 
     m_shadowData.m_lightData.m_lightIndex = 0;
-    m_shadowData.m_hlsl = m_shadowParams.m_hlsl; // TODO: possibly this should be in End() after we've modified everything
 }
 
 void ShadowSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)
@@ -183,5 +182,6 @@ void ShadowSceneRendererRenderPass::End(Device* device)
 {
     SceneRendererPass::End(device);
 
+    m_shadowData.m_hlsl = m_shadowParams.m_hlsl;
     Device::Get()->SetShadowData(m_shadowData);
 }
