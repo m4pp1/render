@@ -33,7 +33,7 @@
 #define SKY_SHADER
 //#define DEBUG_SKY
 
-static float gFarZClamp = 20.0f;
+static float gFarZClamp = 15.0f;
 
 LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass)
     : SceneObject()
@@ -212,7 +212,7 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
 
     // all these are intended to improve the 'looking down' case.
     // looking accross is still awful as we don't yaw
-#if 0
+#if 1
     // best so far: cast a ray along the centre of top face of the frustum and see if that hits 
     glm::matrix viewProj = glm::mul(sceneCamera.GetViewMatrix(), sceneCamera.GetProjMatrix());
     glm::matrix inverseViewProj = glm::inverse(viewProj);
@@ -256,7 +256,7 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
         }
     }
     maxDist = std::min(maxDist, gFarZClamp);
-#elif 1
+#elif 0
     // worst (simplest) << best for CSM i suspect
     // use a hit point from a ray along the camera look vector
     const float lookScale = 20.0f;
