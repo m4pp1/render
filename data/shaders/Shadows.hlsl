@@ -98,13 +98,13 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	float4 vPositionWorld = mul(vPositionView4, g_mInvView); // transform from camera view space back to world space
 
 	//
+	vPositionLight.xyz = vPositionView;
+	vPositionLight.w = 1;
 #ifdef CASCADING_SHADOW_MAPS // try using scene depth
 	float blends[4];
 	{
 		#if 1 // TODO: should only use this when we're freezing the view matrix (some kind of ifdef)
 		vPositionLight = mul(vPositionWorld, multiLightData.g_shadowGlobals.m_frozenViewMatrix); // transform from world space to frozen viewspace
-		#else
-		vPositionLight.xyz = vPositionView;
 		#endif
 
 		#if 1 // use viewspace depth value directly
