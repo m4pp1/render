@@ -14,6 +14,8 @@ VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting
 #ifdef CASCADING_SHADOW_MAPS // initial fairly shonky blending; conditionals aren't great
 void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float blends[4])
 {
+	float origD = d;
+
 #ifdef USE_FIXED_CASCADE_DISTANCES
 	float peak0 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.x;
 	float peak1 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.y;
@@ -58,9 +60,9 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 		blends[2] = 1 - t;
 		blends[3] = t;
 	}
-#elif 0 // messed up values from this morning, d can never be <peak0
+#elif 1 // messed up values from this morning, d can never be <peak0 due to max(). edit: now it can
 	blends[0] = blends[1] = blends[2] = blends[3] = 0;
-	if (d < peak0)
+	if (origD < peak0)
 		blends[0] = 1;
 	else if (d < peak1)
 		blends[1] = 1;
