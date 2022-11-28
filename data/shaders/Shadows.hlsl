@@ -106,7 +106,10 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 		#if 0
 		float4 vPositionView4 = float4(vPositionView, 1.0f);
 		float4 vPositionWorld = mul(vPositionView4, g_mInvView);
-		vPositionLight = mul(vPositionWorld, multiLightData.g_shadowGlobals.m_lightMatrix);
+		vPositionLight = vPositionWorld;//mul(vPositionWorld, multiLightData.g_shadowGlobals.m_lightMatrix);
+		#elif 0 // use m_viewSpaceHitPos
+		vPositionLight.xyz = vPositionView - multiLightData.g_shadowGlobals.m_viewSpaceHitPos;
+		vPositionLight.w = 1.0f;
 		#else
 		vPositionLight.xyz = vPositionView;
 		#endif

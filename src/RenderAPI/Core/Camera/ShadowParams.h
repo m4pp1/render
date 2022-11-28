@@ -49,6 +49,9 @@ struct ShadowParams
 
         float               cascadeDistances[NumCascades];
         float               fixedCascadeDistances[NumCascades]; // TODO: this is terrible. the originals should be in CPP and we should just have these in HLSL
+
+        glm::vec3           m_viewSpaceHitPos;
+        float               m_padding2;
     } m_hlsl;
 
     // helper, to handle cascade varying

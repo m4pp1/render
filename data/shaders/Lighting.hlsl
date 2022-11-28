@@ -204,7 +204,7 @@ float3 ApplyLighting(
         //if (vPositionView.z < lightData.g_shadowGlobals.m_cascadeDistances.x)
         //    colour.r = 1.0f;
 
-        //colour.rgb = positionLight.z;
+        colour.rgb = length(positionLight);
     }
     //colour.rgb = shadow; // #SHOW_SHADOWDEPTH_HACK
 #endif
