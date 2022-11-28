@@ -297,7 +297,7 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
 // - we only actually need the 'ShadowParams::CPP', but the nested structs make it fiddly to forward declare
-void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
 {
     const ShadowParams::CPP& cppShadowParams = shadowParams.m_cpp;
 

@@ -51,13 +51,10 @@ struct ShadowParams
         float               m_cascadeDepthBias, m_padding1;
 
         float               m_cascadeDistances[NumCascades]; // implemented as a float4 in hlsl, so don't change NumCascades :P
-
-        glm::vec3           m_viewSpaceHitPos;
-        float               m_padding2;
     } m_hlsl;
 
     // helper, to handle cascade varying
-    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
+    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
 };
 
 // more per-framey data which needs to persist from the shadow generation to the main pass which uses it

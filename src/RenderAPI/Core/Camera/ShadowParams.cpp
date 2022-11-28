@@ -19,7 +19,7 @@ ShadowParams::ShadowParams()
     m_hlsl.m_cascadeDepthBias = 0;// -2.0f;
 }
 
-void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const glm::vec3& hitPos, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
+void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
 {
 #if 1
     ShadowParams data(*this);
@@ -45,7 +45,7 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     
     Frustum::SetupLightCamera(dummyCamera, light, hitPos, dummyParams, outLightCamera, cascade, debugQueue);
 #else
-    Frustum::SetupLightCamera(sceneCamera, light, hitPos, data, outLightCamera, cascade, debugQueue);
+    Frustum::SetupLightCamera(sceneCamera, light, data, outLightCamera, cascade, debugQueue);
 #endif
 
 #else // pass 'this' directly. we don't need to adjust orthoZFar any more, plus we can then write distances
@@ -59,6 +59,5 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     for (int i = 0; i < NumCascades; ++i)
         m_hlsl.m_cascadeDistances[i] = data.m_cpp.cascadeDistances[i];
 
-    m_hlsl.m_viewSpaceHitPos = glm::transform(hitPos, sceneCamera.GetViewMatrix());
     m_hlsl.m_frozenViewMatrix = sceneCamera.GetViewMatrix();
 }

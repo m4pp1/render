@@ -103,9 +103,6 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 	{
 		#if 1 // TODO: should only use this when we're freezing the view matrix (some kind of ifdef)
 		vPositionLight = mul(vPositionWorld, multiLightData.g_shadowGlobals.m_frozenViewMatrix); // transform from world space to frozen viewspace
-		#elif 0 // use m_viewSpaceHitPos
-		vPositionLight.xyz = vPositionView - multiLightData.g_shadowGlobals.m_viewSpaceHitPos;
-		vPositionLight.w = 1.0f;
 		#else
 		vPositionLight.xyz = vPositionView;
 		#endif
