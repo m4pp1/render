@@ -35,20 +35,13 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
     {
         char buf[256];
         sprintf_s(buf, "Shadows.cascade%d", i);
-        RegisterFloat(buf, m_shadowParams.m_hlsl.cascadeDistances[i], 0);
+        RegisterFloat(buf, m_shadowParams.m_cpp.cascadeDistances[i], 0);
     }
 
-#if 1
-    m_shadowParams.m_hlsl.cascadeDistances[0] = 2.0f;
-    m_shadowParams.m_hlsl.cascadeDistances[1] = 5.0f;
-    m_shadowParams.m_hlsl.cascadeDistances[2] = 10.0f;
-    m_shadowParams.m_hlsl.cascadeDistances[3] = 20.0f;
-#else
-    m_shadowParams.m_hlsl.cascadeDistances[0] = 9.0f;
-    m_shadowParams.m_hlsl.cascadeDistances[1] = 10.0f;
-    m_shadowParams.m_hlsl.cascadeDistances[2] = 11.0f;
-    m_shadowParams.m_hlsl.cascadeDistances[3] = 12.0f;
-#endif
+    m_shadowParams.m_cpp.cascadeDistances[0] = 2.0f;
+    m_shadowParams.m_cpp.cascadeDistances[1] = 5.0f;
+    m_shadowParams.m_cpp.cascadeDistances[2] = 10.0f;
+    m_shadowParams.m_cpp.cascadeDistances[3] = 20.0f;
 
     RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
 

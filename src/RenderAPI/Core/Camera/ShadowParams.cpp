@@ -28,7 +28,7 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     //if (data.m_cpp.useFixedOrthoBounds)
     //    data.m_cpp.orthoXY = data.m_hlsl.cascadeDistances[cascade]; // not really what the values were intended for, but it's something. useFixedOrthoBounds check elsewhere is correct.
     //else
-        data.m_cpp.orthoZFar = data.m_hlsl.cascadeDistances[cascade];
+        data.m_cpp.orthoZFar = data.m_cpp.cascadeDistances[cascade];
 #endif
 
 #if 0 // for a worldspace light, the position and vector aren't used anyway
@@ -52,11 +52,12 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     Frustum::SetupLightCamera(sceneCamera, light, hitPos, *this, outLightCamera, cascade, debugQueue);
 #endif
 
-#if 0 // TODO: cpp -> hlsl copy maybe goes near here
-    // nasty shim because we didn't pass ourselves into above func
-    for (int i = 0; i < 4; ++i)
-        m_hlsl.fixedCascadeDistances[i] = data.m_hlsl.fixedCascadeDistances[i];
-#endif
+    // copy cascade distances from cpp to hlsl
+    // several implementations transform these to values to 'eye space' versions, which just seems to reduce them slightly.
+    // likely i'm missing something here
+    // for now, just copy them so if we need to do something to them later, we can
+    for (int i = 0; i < NumCascades; ++i)
+        m_hlsl.m_cascadeDistances[i] = data.m_cpp.cascadeDistances[i];
 
     m_hlsl.m_viewSpaceHitPos = glm::transform(hitPos, sceneCamera.GetViewMatrix());
     m_hlsl.m_frozenViewMatrix = sceneCamera.GetViewMatrix();

@@ -35,6 +35,9 @@ struct ShadowParams
         // when non-zero, this will override orthoZFar (useful if something else is setting orthoZFar dynamically)
         float               distanceOverride;
 
+        //
+        float               cascadeDistances[NumCascades];
+
         int                 debugCascade;
     } m_cpp;
 
@@ -47,7 +50,7 @@ struct ShadowParams
         float               m_shadowStrength;
         float               m_cascadeDepthBias, m_padding1;
 
-        float               cascadeDistances[NumCascades];
+        float               m_cascadeDistances[NumCascades]; // implemented as a float4 in hlsl, so don't change NumCascades :P
 
         glm::vec3           m_viewSpaceHitPos;
         float               m_padding2;
