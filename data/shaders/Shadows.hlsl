@@ -1,5 +1,4 @@
 #define BLEND
-//#define USE_FIXED_CASCADE_DISTANCES
 
 #ifdef USE_SHADOWS
 
@@ -16,17 +15,10 @@ void CalculateBlends(DeviceMultiLightData multiLightData, float d, out float ble
 {
 	float origD = d;
 
-#ifdef USE_FIXED_CASCADE_DISTANCES
-	float peak0 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.x;
-	float peak1 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.y;
-	float peak2 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.z;
-	float peak3 = multiLightData.g_shadowGlobals.m_fixedCascadeDistances.w;
-#else
 	float peak0 = multiLightData.g_shadowGlobals.m_cascadeDistances.x;
 	float peak1 = multiLightData.g_shadowGlobals.m_cascadeDistances.y;
 	float peak2 = multiLightData.g_shadowGlobals.m_cascadeDistances.z;
 	float peak3 = multiLightData.g_shadowGlobals.m_cascadeDistances.w;
-#endif
 
 	//d = max(d, peak0);
 	d = min(d, peak3);

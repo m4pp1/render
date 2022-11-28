@@ -23,7 +23,6 @@ struct ShadowGlobals
     float       m_cascadeDepthBias, m_padding1;
 
     float4      m_cascadeDistances; // avoid array use to workaround hlsl packing array elements to 16 bytes
-    float4      m_fixedCascadeDistances;
 
     float3      m_viewSpaceHitPos;
     float       m_padding2;

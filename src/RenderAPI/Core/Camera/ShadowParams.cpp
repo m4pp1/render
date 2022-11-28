@@ -52,9 +52,11 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
     Frustum::SetupLightCamera(sceneCamera, light, hitPos, *this, outLightCamera, cascade, debugQueue);
 #endif
 
+#if 0 // TODO: cpp -> hlsl copy maybe goes near here
     // nasty shim because we didn't pass ourselves into above func
     for (int i = 0; i < 4; ++i)
         m_hlsl.fixedCascadeDistances[i] = data.m_hlsl.fixedCascadeDistances[i];
+#endif
 
     m_hlsl.m_viewSpaceHitPos = glm::transform(hitPos, sceneCamera.GetViewMatrix());
     m_hlsl.m_frozenViewMatrix = sceneCamera.GetViewMatrix();
