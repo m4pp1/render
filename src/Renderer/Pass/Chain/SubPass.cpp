@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Chain/SubPass.h"
+#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h" // TODO: not great
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
@@ -36,6 +37,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     , m_numAttachmentRefs(0)
     , m_flags(0)
     , m_stencilTest(passSetup.m_stencilTest)
+    , m_shadowPassConfig(passSetup.m_shadowPassConfig)
     , m_constVertexData(passSetup.m_constVertexData)
     , m_dynamicVertexData(passSetup.m_dynamicVertexData)
     , m_ownerPass(nullptr)
@@ -448,8 +450,8 @@ void SubPass::Begin(Device* device)
     if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
         m_name = m_name;
 
-    if (m_flags & Flag_ShadowReceiverPass)
-        device->Shadow_BeginReceive();
+    if (m_shadowPassConfig)
+        m_shadowPassConfig->BeginMainPass(device);
 
 #ifdef USE_FAKE_RENDER_PASSES
 #else
@@ -550,6 +552,6 @@ void SubPass::End(Device* device)
 
     //TODO:m_currDynamicData = nullptr;
 
-    if (m_flags & Flag_ShadowReceiverPass)
-        device->Shadow_EndReceive();
+    if (m_shadowPassConfig)
+        m_shadowPassConfig->EndMainPass(device);
 }

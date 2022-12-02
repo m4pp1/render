@@ -431,31 +431,16 @@ void Vulkan::DoneDescriptorSets()
 }
 
 // this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
-void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup)
+void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
 {
-#if 1
-    // hack so i can have multiple shadow subpasses (one per cascade)
-    // - we're reliant on them all using the same texture
-    // - note: the resources we create below are for the read, a default TextureViewData is referencing all mips and layers
-    if (m_shadowSampler)
-        return;
-#else
-    // assert quirk
-    // - as this is global, we can only have one shadow pass per frame. 
-    // - when that becomes a problem we can key shadow passes by output name, and have a descriptor set per entry
-    // - so we're at least only setting a descriptor set per-view, rather than trying to create/update one 
-    //   (which isn't allowed during command buffer building)
-    // - each descriptor set would need to have the current frames constant buffer updated
-    assert(!m_shadowSampler);
-    // <<
-#endif
-
     VkDevice vkLogicalDevice = GetVkDevice();
 
-    // this is weird, we'd want to switch to a more attach/detach model so we can deallocate this
-    // also, conceivably, we could avoid using Device and create the sampler ourselves, but surely dx will have the same problem
-    m_shadowSampler = (VulkanTextureSampler*)g_device->CreateTextureSampler(samplerSetup);
+    // we could avoid using Device and create the sampler ourselves, but surely dx will have the same problem
+    VulkanTextureSampler* textureSampler = (VulkanTextureSampler*)g_device->CreateTextureSampler(samplerSetup);
+    shadowAttachData.m_textureSampler = textureSampler;
 
+    // the following is technically incorrect; m_lightingDescriptorSetChain is global state (not shadow caster state).
+    // to fix it we'd need seperate data (descriptor set chain?), possibly per-view
     DescriptorSetChain::ChainWrites chainWrites(m_lightingDescriptorSetChain);
 
     // VulkanMaterial normally does descriptor writes, rather than VulkanTexture
@@ -471,15 +456,15 @@ void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup&
         vkImageViews.push_back(vkImageView);
     }
     chainWrites.SetSampledImage(LightingDescriptorSetBinding_ShadowMapTexture, vkImageViews, /*VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL*/VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    chainWrites.SetSampler(LightingDescriptorSetBinding_ShadowMapSampler, m_shadowSampler->m_imageSampler.m_vkSampler);
+    chainWrites.SetSampler(LightingDescriptorSetBinding_ShadowMapSampler, textureSampler->m_imageSampler.m_vkSampler);
 
     chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[DescriptorSet_Lighting]);
 }
 
-void Vulkan::ShadowMap_Detach()
+void Vulkan::ShadowMap_Detach(ShadowAttachData& shadowAttachData)
 {
-    delete m_shadowSampler;
-    m_shadowSampler = nullptr;
+    delete shadowAttachData.m_textureSampler;
+    shadowAttachData.m_textureSampler = nullptr;
 }
 
 //

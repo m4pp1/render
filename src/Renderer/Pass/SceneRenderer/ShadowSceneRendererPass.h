@@ -22,9 +22,18 @@ class DebugQueue;
 // possibly this could even mostly just be a backpointer to ShadowSceneRendererRenderPass
 struct ShadowPassConfig
 {
+    // persistant data
     const char* m_shadowMapName;
+    
+    // attach data (strictly: this is platform specific)
+    ShadowAttachData m_attachData;
 
+    // TODO: rename ApplyToSubPassSetup()
     void Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+
+    //
+    void BeginMainPass(Device* device);
+    void EndMainPass(Device* device);
 };
 
 class ShadowSceneRendererRenderPass : public SceneRendererPass
@@ -43,24 +52,8 @@ public:
     
     ShadowPassConfig& GetShadowPassConfig() { return m_shadowPassConfig; }
 
-    // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
-    void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
-    {
-        SceneRendererPass::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
-
-        TextureSamplerSetup sampler;
-        sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
-        //sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
-
-        Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
-        device->ShadowMap_Attach(depthTexture, sampler);
-    }
-
-    void Detach(Device* device) override
-    {
-        device->ShadowMap_Detach();
-    }
-    // <<
+    void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups);
+    void Detach(Device* device) override;
 
     void Begin(Device* device) override;
     void Render(Device* device, const RenderData& renderData) override;

@@ -41,8 +41,6 @@
 
 #pragma comment(lib, "D3D11.lib")
 
-DX11TextureSampler* g_shadowSampler;
-
 extern PipelineStateVariantStack g_globalPipelineVariantStack;
 
 bool IsCompressedFormat(DXGI_FORMAT format)
@@ -891,43 +889,36 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
     assert(false);
 }
 
-void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup)
+void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
 {
-#if 1 // same hack as Vulkan::ShadowMap_Attach()
-    if (g_shadowSampler)
-        return;
-#else
-    assert(!g_shadowSampler);
-#endif
-
     // create sampler
-    g_shadowSampler = (DX11TextureSampler*)CreateTextureSampler(samplerSetup);
+    shadowAttachData.m_textureSampler = CreateTextureSampler(samplerSetup);
 
     // get srv
     TextureViewData all;
     all.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere
     all.m_layerIndex = TextureViewData::AllLayers;
-    ID3D11ShaderResourceView* srv = ((DX11Texture*)shadowTexture)->GetSRV(all);
-
-    // write into global shader resources, so DX11Material::Set() will write them
-    gDX11.SetShadowData(srv, g_shadowSampler->m_samplerState);
+    shadowAttachData.m_SRV = ((DX11Texture*)shadowTexture)->GetSRV(all);
 }
 
-void Device::ShadowMap_Detach()
+void Device::ShadowMap_Detach(ShadowAttachData& shadowAttachData)
 {
-    assert(g_shadowSampler);
-    delete g_shadowSampler;
-    g_shadowSampler = nullptr;
+    assert(shadowAttachData.m_textureSampler && shadowAttachData.m_SRV);
+
+    delete shadowAttachData.m_textureSampler;
+    shadowAttachData.m_textureSampler = nullptr;
+
+    shadowAttachData.m_SRV = nullptr; // this /could/ be considered leaked
 }
 
-void Device::Shadow_BeginReceive()
+void Device::Shadow_BeginReceive(const ShadowAttachData& shadowAttachData)
 {
-    gDX11.Shadow_BeginReceive();
+    gDX11.Shadow_BeginReceive(shadowAttachData);
 }
 
-void Device::Shadow_EndReceive()
+void Device::Shadow_EndReceive(const ShadowAttachData& shadowAttachData)
 {
-    gDX11.Shadow_EndReceive();
+    gDX11.Shadow_EndReceive(shadowAttachData);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

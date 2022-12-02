@@ -112,6 +112,29 @@ void ShadowSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& temp
     }
 }
 
+void ShadowSceneRendererRenderPass::Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
+{
+    SceneRendererPass::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
+
+    if (m_shadowPassConfig.m_attachData.m_textureSampler != nullptr)
+        return; // shim since we are called per subpass
+
+    TextureSamplerSetup sampler;
+    sampler.m_uAddressing = sampler.m_vAddressing = TextureSamplerSetup::Addressing_Border;
+    //sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
+
+    Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
+    device->ShadowMap_Attach(depthTexture, sampler, m_shadowPassConfig.m_attachData);
+}
+
+void ShadowSceneRendererRenderPass::Detach(Device* device)
+{
+    if (m_shadowPassConfig.m_attachData.m_textureSampler == nullptr)
+        return; // shim since we are called per subpass
+
+    device->ShadowMap_Detach(m_shadowPassConfig.m_attachData);
+}
+
 // retain some data we'll need during the Render() passes
 void ShadowSceneRendererRenderPass::SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos)
 {
@@ -202,10 +225,20 @@ void ShadowPassConfig::Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, Pip
     shadowReceiverSubPassSetup.AddFragDepthPassInput("g_shadowTexture", m_shadowMapName, true);
 
     // i'd like to get rid of this, but we'll keep it for now, at least it's in common code
-    shadowReceiverSubPassSetup.SetShadowReceivePass();
+    shadowReceiverSubPassSetup.SetShadowPassConfig(this);
 
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));
     #ifdef CASCADING_SHADOW_MAPS
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CASCADING_SHADOW_MAPS", "1"));
     #endif
+}
+
+void ShadowPassConfig::BeginMainPass(Device* device)
+{
+    device->Shadow_BeginReceive(m_attachData);
+}
+
+void ShadowPassConfig::EndMainPass(Device* device)
+{
+    device->Shadow_EndReceive(m_attachData);
 }

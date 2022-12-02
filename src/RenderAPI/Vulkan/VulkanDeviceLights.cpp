@@ -69,21 +69,21 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
         scissorRect.GetHeight());
 }
 
-void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup)
+void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
 {
     VulkanTexture* vulkanTexture = (VulkanTexture*)shadowTexture;
-    gVulkan.ShadowMap_Attach(vulkanTexture, samplerSetup);
+    gVulkan.ShadowMap_Attach(vulkanTexture, samplerSetup, shadowAttachData);
 }
 
-void Device::ShadowMap_Detach()
+void Device::ShadowMap_Detach(ShadowAttachData& shadowAttachData)
 {
-    gVulkan.ShadowMap_Detach();
+    gVulkan.ShadowMap_Detach(shadowAttachData);
 }
 
-void Device::Shadow_BeginReceive()
+void Device::Shadow_BeginReceive(const ShadowAttachData& shadowAttachData)
 {
 }
 
-void Device::Shadow_EndReceive()
+void Device::Shadow_EndReceive(const ShadowAttachData& shadowAttachData)
 {
 }

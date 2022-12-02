@@ -41,6 +41,8 @@ enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
 struct ShadowData;
+struct ShadowPassConfig;
+struct ShadowAttachData;
 
 struct ObjectRenderData
 {
@@ -165,10 +167,10 @@ public:
     void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0), const bool runInitables = false);
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
-    void ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup);
-    void ShadowMap_Detach();
-    void Shadow_BeginReceive();
-    void Shadow_EndReceive();
+    void ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData);
+    void ShadowMap_Detach(ShadowAttachData& shadowAttachData);
+    void Shadow_BeginReceive(const ShadowAttachData& shadowAttachData);
+    void Shadow_EndReceive(const ShadowAttachData& shadowAttachData);
 
     void FrameResetShadowData();
     void SetShadowData(const ShadowData& shadowData);

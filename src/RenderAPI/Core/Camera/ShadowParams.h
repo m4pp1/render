@@ -6,6 +6,7 @@
 class Camera;
 struct Light;
 class DebugQueue;
+class TextureSampler;
 
 // largely constant (but tweakable) shadow data
 struct ShadowParams
@@ -55,6 +56,19 @@ struct ShadowParams
 
     // helper, to handle cascade varying
     void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
+};
+
+// data which needs to persist from the shadow casting pass to the shadow receiver pass
+struct ShadowAttachData
+{
+    ShadowAttachData()
+        : m_textureSampler(nullptr)
+        , m_SRV(nullptr)
+    {
+    }
+
+    TextureSampler*         m_textureSampler;
+    void*                   m_SRV;
 };
 
 // more per-framey data which needs to persist from the shadow generation to the main pass which uses it

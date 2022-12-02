@@ -68,9 +68,6 @@ void DX11Globals::Init(HWND hWnd, const unsigned int width, const unsigned int h
     m_height = height;
     g_device = device;
 
-    m_shadowSRV = nullptr;
-    m_shadowSampler = nullptr;
-
     m_currentRenderTargets.m_numTargets = 0;
 
     CreateDevice();
@@ -448,13 +445,14 @@ void DX11Globals::ClearShaderResources()
     m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Frag]);
 }
 
-void DX11Globals::Shadow_BeginReceive()
+void DX11Globals::Shadow_BeginReceive(const ShadowAttachData& shadowAttachData)
 {
-    m_globalSRV    [ShaderType_Frag][ShadowSlot] = m_shadowSRV;
-    m_globalSampler[ShaderType_Frag][ShadowSlot] = m_shadowSampler;
+    // DX11Material::Set() won't set these slots
+    m_globalSRV    [ShaderType_Frag][ShadowSlot] = (ID3D11ShaderResourceView*)shadowAttachData.m_SRV;
+    m_globalSampler[ShaderType_Frag][ShadowSlot] = ((DX11TextureSampler*)shadowAttachData.m_textureSampler)->m_samplerState;
 }
 
-void DX11Globals::Shadow_EndReceive()
+void DX11Globals::Shadow_EndReceive(const ShadowAttachData& shadowAttachData)
 {
     m_globalSRV    [ShaderType_Frag][ShadowSlot] = nullptr;
     m_globalSampler[ShaderType_Frag][ShadowSlot] = nullptr;
@@ -465,12 +463,6 @@ void DX11Globals::GetGlobalShaderResources(ShaderType shaderType, ID3D11ShaderRe
     assert(shaderType < num_ShaderType);
     memcpy(srv, &m_globalSRV[shaderType][0], maxSlots * sizeof(ID3D11ShaderResourceView*));
     memcpy(sampler, &m_globalSampler[shaderType][0], maxSlots * sizeof(ID3D11SamplerState*));
-}
-
-void DX11Globals::SetShadowData(ID3D11ShaderResourceView* srv, ID3D11SamplerState* sampler)
-{
-    m_shadowSRV = srv;
-    m_shadowSampler = sampler;
 }
 
 void DX11Globals::SetShaderResources(ShaderType shaderType, ID3D11ShaderResourceView* const* srvs, ID3D11SamplerState* const* samplers, const UINT num)

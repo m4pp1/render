@@ -105,9 +105,6 @@ SubPass* PassChain::Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetu
         subPass->m_callbackID = subPassSetup.m_renderCallbackID;
     }
 
-    if (subPassSetup.m_shadowReceivePass)
-        subPass->m_flags |= SubPass::Flag_ShadowReceiverPass;
-
     subPass->m_externalEnabledFlagPtr = subPassSetup.m_enabledFlagPtr;
 
     const glm::vec4 defaultClearColour(Device::s_clearColour);

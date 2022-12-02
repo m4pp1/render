@@ -28,6 +28,7 @@ class RenderPass;
 class Material;
 class Texture;
 struct PipelineStateVariant;
+struct ShadowPassConfig;
 
 class Pass : public TweakClass
 {
@@ -177,7 +178,7 @@ public:
             , m_dynamicVertexData(nullptr)
             , m_isResult(false)
             , m_oneShot(false)
-            , m_shadowReceivePass(false)
+            , m_shadowPassConfig(nullptr)
             , m_width(templateData.m_width)
             , m_height(templateData.m_height)
             , m_depth(1)
@@ -224,7 +225,7 @@ public:
         void ReduceSize(int scale)                                              { m_width /= scale; m_height /= scale; }
         void SetDepth(unsigned int depth)                                       { m_depth = depth; } // intended for CPUOutput, everything else is consistently 2D
         void SetOneShot()                                                       { m_oneShot = true; }
-        void SetShadowReceivePass()                                             { m_shadowReceivePass = true; }
+        void SetShadowPassConfig(ShadowPassConfig* shadowPassConfig)            { m_shadowPassConfig = shadowPassConfig;} // possibly this could be something broader, ie. data i need from another pass
         void SetPipelineStateVariant(const PipelineStateVariant& variant)       { m_pipelineStateVariant = &variant; }
         void SetDepthTest(bool depthTest)                                       { m_depthTest = depthTest; }
         void SetDepthWrite(bool depthWrite)                                     { m_depthWrite = depthWrite; }
@@ -366,7 +367,7 @@ public:
         ShaderData                  m_shaderData[num_ShaderType];
         bool                        m_isResult;
         bool                        m_oneShot;
-        bool                        m_shadowReceivePass;
+        ShadowPassConfig*           m_shadowPassConfig;
         // all outputs share the same dimensions (Vulkan FrameBuffer rules)
         unsigned int                m_width;
         unsigned int                m_height;

@@ -33,8 +33,8 @@ struct DX11Globals
     void ClearCurrentDepthStencil();
 
     void ClearShaderResources();
-    void Shadow_BeginReceive();
-    void Shadow_EndReceive();
+    void Shadow_BeginReceive(const ShadowAttachData& shadowAttachData);
+    void Shadow_EndReceive(const ShadowAttachData& shadowAttachData);
     static const size_t MaxShaderSlots = 16;
     static const size_t ShadowSlot = 15;
     void GetGlobalShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView** srv, struct ID3D11SamplerState** sampler, const size_t maxSlots);
@@ -108,9 +108,6 @@ private:
     class DX11DepthStencilTexture* m_mainDepthStencilTexture;
     ID3D11ShaderResourceView*   m_globalSRV[num_ShaderType][MaxShaderSlots];
     ID3D11SamplerState*         m_globalSampler[num_ShaderType][MaxShaderSlots];
-
-    ID3D11ShaderResourceView*   m_shadowSRV;
-    ID3D11SamplerState*         m_shadowSampler;
 
     // retained for Clear(), though likely can expand use for debugging
     struct CurrentRenderTargets
