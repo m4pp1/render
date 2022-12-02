@@ -18,6 +18,15 @@
 class DebugPass;
 class DebugQueue;
 
+// ideally this wouldn't be defined in this header, but this is some way of getting a block of data to the main pass and probably have some callbacks
+// possibly this could even mostly just be a backpointer to ShadowSceneRendererRenderPass
+struct ShadowPassConfig
+{
+    const char* m_shadowMapName;
+
+    void Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+};
+
 class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
 public:
@@ -32,6 +41,8 @@ public:
 
     void SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos);
     
+    ShadowPassConfig& GetShadowPassConfig() { return m_shadowPassConfig; }
+
     // >> we only actually *need* this for forward rendering, though it might be nice to move the shadowmap texture into the lighting descriptor set
     void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
     {
@@ -63,6 +74,8 @@ private:
     void ReConfigure(const int layer);
 
 private:
+    ShadowPassConfig m_shadowPassConfig;
+
     PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
     ShadowData m_shadowData;

@@ -31,12 +31,12 @@ const bool DebugWritePosBuffer = false;
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
 DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
-    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const char* shadowName,
+    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig,
     const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, SceneFlags_IsDeferredPass)
-    , m_shadowName(shadowName)
+    , m_shadowPassConfig(shadowPassConfig)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
     , m_deferredLightingType(deferredLightingType)
@@ -81,11 +81,6 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
         AddShaderDefineToVector(genericDefines, "VELOCITY", "1");
     if (m_velocityFormat == VelocityFormat_U8)
         AddShaderDefineToVector(genericDefines, "VELOCITY_U8", "1");
-
-    #ifdef CASCADING_SHADOW_MAPS
-    if (shadowName)
-        AddShaderDefineToVector(genericDefines, "CASCADING_SHADOW_MAPS", "1");
-    #endif
 
     m_stencilWritePipelineStateVariant.m_setStencilWrite = true;
 
@@ -147,7 +142,7 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     data.m_specularName = m_specularName.c_str();
     data.m_normalName = m_normalName.c_str();
     data.m_depthName = m_depthName;
-    data.m_shadowName = m_shadowName;
+    data.m_shadowPassConfig = m_shadowPassConfig;
     data.m_outputName = m_outputName.c_str();
     data.m_debugWritePosBuffer = DebugWritePosBuffer;
 

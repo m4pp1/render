@@ -72,8 +72,9 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
         passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str());
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-        if (data.m_shadowName)
-            passSetup.AddFragDepthPassInput("g_shadowTexture", data.m_shadowName, true); // no custom sampler, the one from ShadowSceneRendererPass is used
+
+        if (data.m_shadowPassConfig)
+            data.m_shadowPassConfig->Apply(passSetup, const_cast<PipelineStateVariant&>(data.m_applyPassPipelineStateVariant)); // TODO: kill nasty const_cast
 
         passSetup.AddColourOutput(data.m_outputName, BlendMode_None, Pass::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);
@@ -90,8 +91,6 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";
-        if (data.m_shadowName)
-            defines += ",USE_SHADOWS";
         Pass::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
         shaderData.m_storageData.push_back(&m_lightIndexSB);
         shaderData.m_storageData.push_back(&m_lightSB);
