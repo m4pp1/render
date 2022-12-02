@@ -80,7 +80,6 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(Pass::StencilTest_IfSet);
-        passSetup.SetShadowReceivePass();
 
         if (data.m_debugWritePosBuffer)
         {
