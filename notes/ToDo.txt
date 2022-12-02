@@ -954,3 +954,5 @@ then the debugpass of a view renders everything queued there
 debug texture viewer depth texture support (linearised?)
 
 shader edit seems to break the shader
+
+    all.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere

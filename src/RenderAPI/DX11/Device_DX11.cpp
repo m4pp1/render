@@ -905,6 +905,8 @@ void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup&
 
     // get srv
     TextureViewData all;
+    all.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere
+    all.m_layerIndex = TextureViewData::AllLayers;
     ID3D11ShaderResourceView* srv = ((DX11Texture*)shadowTexture)->GetSRV(all);
 
     // write into global shader resources, so DX11Material::Set() will write them
