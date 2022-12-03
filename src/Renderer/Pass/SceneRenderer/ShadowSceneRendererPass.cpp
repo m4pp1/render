@@ -125,7 +125,7 @@ void ShadowSceneRendererRenderPass::Attach_SetOutputTextures(Device* device, con
     //sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
 
     Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
-    device->ShadowMap_Attach(depthTexture, sampler, m_shadowPassConfig.m_attachData);
+    device->Shadow_Attach(depthTexture, sampler, m_shadowPassConfig.m_attachData);
 }
 
 void ShadowSceneRendererRenderPass::Detach(Device* device)
@@ -133,7 +133,7 @@ void ShadowSceneRendererRenderPass::Detach(Device* device)
     if (m_shadowPassConfig.m_attachData.m_textureSampler == nullptr)
         return; // shim since we are called per subpass
 
-    device->ShadowMap_Detach(m_shadowPassConfig.m_attachData);
+    device->Shadow_Detach(m_shadowPassConfig.m_attachData);
 }
 
 // retain some data we'll need during the Render() passes
@@ -252,7 +252,7 @@ void ShadowPassConfig::BeginMainPass(Device* device)
 {
     // TODO: something with the lights
     // similar to what we do with SetShadowData() above
-    device->SetShadowCallback(this);
+    device->Shadow_SetCallback(this);
 }
 
 void ShadowPassConfig::BeginSubPass(Device* device)
@@ -269,5 +269,5 @@ void ShadowPassConfig::EndSubPass(Device* device)
 
 void ShadowPassConfig::EndMainPass(Device* device)
 {
-    device->SetShadowCallback(nullptr);
+    device->Shadow_SetCallback(nullptr);
 }

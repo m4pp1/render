@@ -431,7 +431,7 @@ void Vulkan::DoneDescriptorSets()
 }
 
 // this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
-void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
+void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
 {
     VkDevice vkLogicalDevice = GetVkDevice();
 
@@ -461,7 +461,7 @@ void Vulkan::ShadowMap_Attach(VulkanTexture* texture, const TextureSamplerSetup&
     chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[DescriptorSet_Lighting]);
 }
 
-void Vulkan::ShadowMap_Detach(ShadowAttachData& shadowAttachData)
+void Vulkan::Shadow_Detach(ShadowAttachData& shadowAttachData)
 {
     delete shadowAttachData.m_textureSampler;
     shadowAttachData.m_textureSampler = nullptr;

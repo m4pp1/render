@@ -17,7 +17,7 @@ struct TextureViewData
     {
         // tbh this is a fairly weird default, you'd expect all mips and layers, per MaterialTextureSetup ctor 
         // and Pass::AdditionalTransition::InitViewData()
-        // and Vulkan::ShadowMap_Attach()
+        // and Vulkan::Shadow_Attach()
         m_key = 0;
     }
 

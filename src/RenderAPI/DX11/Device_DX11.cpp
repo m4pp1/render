@@ -888,7 +888,7 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
     assert(false);
 }
 
-void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
+void Device::Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
 {
     // create sampler
     shadowAttachData.m_textureSampler = CreateTextureSampler(samplerSetup);
@@ -900,7 +900,7 @@ void Device::ShadowMap_Attach(Texture* shadowTexture, const TextureSamplerSetup&
     shadowAttachData.m_SRV = ((DX11Texture*)shadowTexture)->GetSRV(all);
 }
 
-void Device::ShadowMap_Detach(ShadowAttachData& shadowAttachData)
+void Device::Shadow_Detach(ShadowAttachData& shadowAttachData)
 {
     assert(shadowAttachData.m_textureSampler && shadowAttachData.m_SRV);
 
