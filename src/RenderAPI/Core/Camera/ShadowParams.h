@@ -93,6 +93,7 @@ struct ShadowData
 // used during a lighting apply pass (again, likely we can roll these in with something else - untangling things first)
 struct ShadowCallback
 {
+    virtual const ShadowAttachData* GetAttachData() = 0; // potentially we could store the data here instead (the derived class does that anyway)
     virtual const ShadowData::CascadeData* GetCascadeData(int lightIndex) = 0;
     virtual const ShadowParams::HLSL* GetGlobals() = 0;
 };

@@ -79,11 +79,3 @@ void Device::Shadow_Detach(ShadowAttachData& shadowAttachData)
 {
     gVulkan.Shadow_Detach(shadowAttachData);
 }
-
-void Device::Shadow_BeginReceive(const ShadowAttachData& shadowAttachData)
-{
-}
-
-void Device::Shadow_EndReceive(const ShadowAttachData& shadowAttachData)
-{
-}

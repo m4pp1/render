@@ -429,6 +429,15 @@ void DX11Globals::BeginView()
 {
     memset(m_globalSRV, 0, sizeof(m_globalSRV));
     memset(m_globalSampler, 0, sizeof(m_globalSampler));
+
+    ShadowCallback* shadowCallback = g_device->m_shadowCallback;
+    if (shadowCallback)
+    {
+        const ShadowAttachData* shadowAttachData = shadowCallback->GetAttachData();
+
+        m_globalSRV    [ShaderType_Frag][ShadowSlot] = (ID3D11ShaderResourceView*)shadowAttachData->m_SRV;
+        m_globalSampler[ShaderType_Frag][ShadowSlot] = ((DX11TextureSampler*)shadowAttachData->m_textureSampler)->m_samplerState;
+    }
 }
 
 void DX11Globals::ClearCurrentDepthStencil()
@@ -443,19 +452,6 @@ void DX11Globals::ClearShaderResources()
 
     m_immediateContext->VSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Vert]);
     m_immediateContext->PSSetShaderResources(0, MaxRenderTargets, m_globalSRV[ShaderType_Frag]);
-}
-
-void DX11Globals::Shadow_BeginReceive(const ShadowAttachData& shadowAttachData)
-{
-    // DX11Material::Set() won't set these slots
-    m_globalSRV    [ShaderType_Frag][ShadowSlot] = (ID3D11ShaderResourceView*)shadowAttachData.m_SRV;
-    m_globalSampler[ShaderType_Frag][ShadowSlot] = ((DX11TextureSampler*)shadowAttachData.m_textureSampler)->m_samplerState;
-}
-
-void DX11Globals::Shadow_EndReceive(const ShadowAttachData& shadowAttachData)
-{
-    m_globalSRV    [ShaderType_Frag][ShadowSlot] = nullptr;
-    m_globalSampler[ShaderType_Frag][ShadowSlot] = nullptr;
 }
 
 void DX11Globals::GetGlobalShaderResources(ShaderType shaderType, ID3D11ShaderResourceView** srv, ID3D11SamplerState** sampler, const size_t maxSlots)

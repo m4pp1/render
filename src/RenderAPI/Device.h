@@ -170,8 +170,6 @@ public:
 
     void Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData);
     void Shadow_Detach(ShadowAttachData& shadowAttachData);
-    void Shadow_BeginReceive(const ShadowAttachData& shadowAttachData);
-    void Shadow_EndReceive(const ShadowAttachData& shadowAttachData);
     void Shadow_SetCallback(ShadowCallback* shadowCallback) { m_shadowCallback = shadowCallback; } // TODO: fix naming here too?
 
     void SetPreRotateMatrix(const glm::matrix& matrix);

@@ -257,14 +257,10 @@ void ShadowPassConfig::BeginMainPass(Device* device)
 
 void ShadowPassConfig::BeginSubPass(Device* device)
 {
-    // primarily exists due to current sequencing; 
-    // the SubPass calls Device::BeginPass() which calls DX11Globals::ClearShaderResources()
-    device->Shadow_BeginReceive(m_attachData);
 }
 
 void ShadowPassConfig::EndSubPass(Device* device)
 {
-    device->Shadow_EndReceive(m_attachData);
 }
 
 void ShadowPassConfig::EndMainPass(Device* device)

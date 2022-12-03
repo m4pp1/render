@@ -33,8 +33,6 @@ struct DX11Globals
     void ClearCurrentDepthStencil();
 
     void ClearShaderResources();
-    void Shadow_BeginReceive(const ShadowAttachData& shadowAttachData);
-    void Shadow_EndReceive(const ShadowAttachData& shadowAttachData);
     static const size_t MaxShaderSlots = 16;
     static const size_t ShadowSlot = 15;
     void GetGlobalShaderResources(ShaderType shaderType, struct ID3D11ShaderResourceView** srv, struct ID3D11SamplerState** sampler, const size_t maxSlots);

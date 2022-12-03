@@ -910,16 +910,6 @@ void Device::Shadow_Detach(ShadowAttachData& shadowAttachData)
     shadowAttachData.m_SRV = nullptr; // this /could/ be considered leaked
 }
 
-void Device::Shadow_BeginReceive(const ShadowAttachData& shadowAttachData)
-{
-    gDX11.Shadow_BeginReceive(shadowAttachData);
-}
-
-void Device::Shadow_EndReceive(const ShadowAttachData& shadowAttachData)
-{
-    gDX11.Shadow_EndReceive(shadowAttachData);
-}
-
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
 {
     // shared code

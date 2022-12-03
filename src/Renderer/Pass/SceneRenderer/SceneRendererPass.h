@@ -30,6 +30,7 @@ struct ShadowPassConfig : ShadowCallback
     void Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
 
     //
+    const ShadowAttachData* GetAttachData() { return &m_attachData; }
     const ShadowData::CascadeData* GetCascadeData(int lightIndex) override;
     const ShadowParams::HLSL* GetGlobals() override;
 
