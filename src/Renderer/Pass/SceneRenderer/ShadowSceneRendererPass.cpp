@@ -18,7 +18,7 @@ constexpr int ExtraSceneRendererFlags = 0;
 #endif
 
 ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
-    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, SceneFlags_IsShadowCastPass)
+    : SceneRendererPass(sceneName, format, downscale, depthName, nullptr, sceneRendererFlags | ExtraSceneRendererFlags, SceneFlags_IsShadowCastPass)
     , m_sceneCamera(nullptr)
     , m_capureCamera(true)
     , m_debugPass(nullptr)
@@ -235,10 +235,22 @@ void ShadowPassConfig::Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, Pip
 
 void ShadowPassConfig::BeginMainPass(Device* device)
 {
+    // TODO: something with the lights
+    // similar to what we do with SetShadowData() above
+}
+
+void ShadowPassConfig::BeginSubPass(Device* device)
+{
+    // primarily exists due to current sequencing; 
+    // the SubPass calls Device::BeginPass() which calls DX11Globals::ClearShaderResources()
     device->Shadow_BeginReceive(m_attachData);
+}
+
+void ShadowPassConfig::EndSubPass(Device* device)
+{
+    device->Shadow_EndReceive(m_attachData);
 }
 
 void ShadowPassConfig::EndMainPass(Device* device)
 {
-    device->Shadow_EndReceive(m_attachData);
 }

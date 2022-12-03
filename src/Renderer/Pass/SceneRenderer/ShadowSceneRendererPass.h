@@ -18,24 +18,6 @@
 class DebugPass;
 class DebugQueue;
 
-// ideally this wouldn't be defined in this header, but this is some way of getting a block of data to the main pass and probably have some callbacks
-// possibly this could even mostly just be a backpointer to ShadowSceneRendererRenderPass
-struct ShadowPassConfig
-{
-    // persistant data
-    const char* m_shadowMapName;
-    
-    // attach data (strictly: this is platform specific)
-    ShadowAttachData m_attachData;
-
-    // TODO: rename ApplyToSubPassSetup()
-    void Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
-
-    //
-    void BeginMainPass(Device* device);
-    void EndMainPass(Device* device);
-};
-
 class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
 public:

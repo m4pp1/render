@@ -5,8 +5,6 @@
 #include "Renderer/Pass/SceneRenderer/DeferredLighting/TiledLighting.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 
-struct ShadowPassConfig;
-
 // TODO: we need to support this in ForwardSceneRenderer too
 enum VelocityFormat : int
 {

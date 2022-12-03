@@ -5,17 +5,15 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
-#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h" // TODO: this should be in cpp, so should move of the file
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h"
 #include "RenderAPI/Device.h"
 
 class ForwardSceneRendererRenderPass : public SceneRendererPass
 {
 public:
     ForwardSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig, const int sceneRendererFlags)
-        : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags, 0)
+        : SceneRendererPass(sceneName, format, downscale, depthName, shadowPassConfig, sceneRendererFlags, 0)
         , m_shadowPassConfig(shadowPassConfig)
     {
     }

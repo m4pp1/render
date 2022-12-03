@@ -451,7 +451,7 @@ void SubPass::Begin(Device* device)
         m_name = m_name;
 
     if (m_shadowPassConfig)
-        m_shadowPassConfig->BeginMainPass(device);
+        m_shadowPassConfig->BeginSubPass(device);
 
 #ifdef USE_FAKE_RENDER_PASSES
 #else
@@ -553,5 +553,5 @@ void SubPass::End(Device* device)
     //TODO:m_currDynamicData = nullptr;
 
     if (m_shadowPassConfig)
-        m_shadowPassConfig->EndMainPass(device);
+        m_shadowPassConfig->EndSubPass(device);
 }
