@@ -35,8 +35,6 @@ const float Device::s_specPowerRangeMax = 1000.0f;
 glm::matrix g_preRotateMatrix;
 #endif
 
-ShadowData g_shadowData;
-
 //
 //
 //
@@ -56,6 +54,7 @@ void Device::InitCommon()
 {
     m_debugMarkers.reserve(4096);
 
+    m_shadowCallback = nullptr;
     m_materialManager = new MaterialManager(this);
     m_textureManager = new TextureManager;
     m_currentPassWireframe = false;
@@ -146,16 +145,6 @@ ShaderCode* Device::Compile(const ShaderCodeSetup& setup, const LightingConfig* 
 //
 //
 
-void Device::FrameResetShadowData()
-{
-    g_shadowData.m_lightData.m_lightIndex = -1;
-}
-
-void Device::SetShadowData(const ShadowData& shadowData)
-{
-    g_shadowData = shadowData;
-}
-
 void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, const size_t numLights, const LightingConfig* lightingConfig, const bool setScissorRect, const bool setShadowMatrices)
 {
     const bool useDebugs = 1;
@@ -188,27 +177,31 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
-            if (setShadowMatrices)
+            if (setShadowMatrices && m_shadowCallback) // possibly we can get rid of 'setShadowMatrices' param as second check makes it redundant
             {
-                if (i == g_shadowData.m_lightData.m_lightIndex)
+                const ShadowData::CascadeData* cascadeData = m_shadowCallback->GetCascadeData(i);
+
+                if (cascadeData)
                 {
                     for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
                     {
-                        const ShadowData::CascadeData& cascadeData = g_shadowData.m_lightData.m_cascades[cascade];
-
                         // similar process to CameraVars::Set(), Device::BuildPerObjectData()
                         // potentially we could only do this if some property of the light indicated it was a shadow caster
                         dstLight.m_shadowMatrix[cascade] = glm::transpose(glm::mul(
-                            cascadeData.m_view,
-                            cascadeData.m_proj));
+                            cascadeData[cascade].m_view,
+                            cascadeData[cascade].m_proj));
                     }
                 }
             }
         }
 
+        if (m_shadowCallback)
+        {
+            const ShadowParams::HLSL* globals = m_shadowCallback->GetGlobals();
 
-        cb.m_shadowGlobals = g_shadowData.m_hlsl;
-        cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(g_shadowData.m_hlsl.m_frozenViewMatrix);
+            cb.m_shadowGlobals = *globals;
+            cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(globals->m_frozenViewMatrix);
+        }
 
         SetLightingPixelConstantBuffer(cb);
     }

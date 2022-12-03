@@ -9,6 +9,7 @@
 class ViewLighting;
 class Camera;
 class Scene;
+class SceneRendererPass;
 
 constexpr int SceneRendererFlags_HasSkyBox    = 0x0001;
 constexpr int SceneRendererFlags_RunInitables = 0x0002;
@@ -16,16 +17,21 @@ constexpr int SceneRendererFlags_SetViewPerSubPass = 0x0004;
 
 // ideally this wouldn't be defined in this header, but this is some way of getting a block of data to the main pass and probably have some callbacks
 // possibly this could even mostly just be a backpointer to ShadowSceneRendererRenderPass
-struct ShadowPassConfig
+struct ShadowPassConfig : ShadowCallback
 {
     // persistant data
     const char* m_shadowMapName;
+    class ShadowSceneRendererRenderPass* m_pass;
 
     // attach data (strictly: this is platform specific)
     ShadowAttachData m_attachData;
 
     // TODO: rename ApplyToSubPassSetup()
     void Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+
+    //
+    const ShadowData::CascadeData* GetCascadeData(int lightIndex) override;
+    const ShadowParams::HLSL* GetGlobals() override;
 
     //
     void BeginMainPass(Device* device);

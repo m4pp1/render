@@ -24,7 +24,8 @@ ShadowSceneRendererRenderPass::ShadowSceneRendererRenderPass(const char* sceneNa
     , m_debugPass(nullptr)
     , m_debugQueue(nullptr)
 {
-    m_shadowPassConfig.m_shadowMapName = m_depthName;
+    m_shadowPassConfig.m_shadowMapName = m_depthName; // TODO: this could probably be read via a callback
+    m_shadowPassConfig.m_pass = this;
 
 #if 1
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
@@ -211,7 +212,6 @@ void ShadowSceneRendererRenderPass::End(Device* device)
     SceneRendererPass::End(device);
 
     m_shadowData.m_hlsl = m_shadowParams.m_hlsl;
-    Device::Get()->SetShadowData(m_shadowData);
 }
 
 //
@@ -233,10 +233,26 @@ void ShadowPassConfig::Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, Pip
     #endif
 }
 
+const ShadowData::CascadeData* ShadowPassConfig::GetCascadeData(int lightIndex)
+{
+    const ShadowData* shadowData = &m_pass->m_shadowData;
+
+    if (shadowData->m_lightData.m_lightIndex == lightIndex)
+        return shadowData->m_lightData.m_cascades;
+
+    return nullptr;
+}
+
+const ShadowParams::HLSL* ShadowPassConfig::GetGlobals()
+{
+    return &m_pass->m_shadowParams.m_hlsl;
+}
+
 void ShadowPassConfig::BeginMainPass(Device* device)
 {
     // TODO: something with the lights
     // similar to what we do with SetShadowData() above
+    device->SetShadowCallback(this);
 }
 
 void ShadowPassConfig::BeginSubPass(Device* device)
@@ -253,4 +269,5 @@ void ShadowPassConfig::EndSubPass(Device* device)
 
 void ShadowPassConfig::EndMainPass(Device* device)
 {
+    device->SetShadowCallback(nullptr);
 }

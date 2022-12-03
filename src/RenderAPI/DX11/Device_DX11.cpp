@@ -746,7 +746,6 @@ void Device::BeginFrame()
     }
 
     gDX11.BeginFrame();
-    FrameResetShadowData();
 }
 
 void Device::BeginView(const bool runInitables)

@@ -21,6 +21,8 @@ class DebugQueue;
 class ShadowSceneRendererRenderPass : public SceneRendererPass
 {
 public:
+    friend struct ShadowPassConfig;
+
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
     ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);

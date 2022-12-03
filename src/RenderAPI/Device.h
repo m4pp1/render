@@ -43,6 +43,7 @@ class ResourcesWrapper;
 struct ShadowData;
 struct ShadowPassConfig;
 struct ShadowAttachData;
+struct ShadowCallback;
 
 struct ObjectRenderData
 {
@@ -171,9 +172,7 @@ public:
     void ShadowMap_Detach(ShadowAttachData& shadowAttachData);
     void Shadow_BeginReceive(const ShadowAttachData& shadowAttachData);
     void Shadow_EndReceive(const ShadowAttachData& shadowAttachData);
-
-    void FrameResetShadowData();
-    void SetShadowData(const ShadowData& shadowData);
+    void SetShadowCallback(ShadowCallback* shadowCallback) { m_shadowCallback = shadowCallback; } // TODO: fix naming here too?
 
     void SetPreRotateMatrix(const glm::matrix& matrix);
     glm::matrix GetPreRotateMatrix() const;
@@ -273,6 +272,7 @@ private:
     unsigned int m_width;
     unsigned int m_height;
     LightingConfig m_lightingConfig;
+    ShadowCallback* m_shadowCallback;
 
     std::vector<DebugMarker> m_debugMarkers;
 
