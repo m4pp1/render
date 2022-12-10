@@ -37,7 +37,6 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     , m_numAttachmentRefs(0)
     , m_flags(0)
     , m_stencilTest(passSetup.m_stencilTest)
-    , m_shadowPassConfig(passSetup.m_shadowPassConfig)
     , m_constVertexData(passSetup.m_constVertexData)
     , m_dynamicVertexData(passSetup.m_dynamicVertexData)
     , m_ownerPass(nullptr)
@@ -450,9 +449,6 @@ void SubPass::Begin(Device* device)
     if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
         m_name = m_name;
 
-    if (m_shadowPassConfig)
-        m_shadowPassConfig->BeginSubPass(device);
-
 #ifdef USE_FAKE_RENDER_PASSES
 #else
     if (m_flags & Flag_UseRenderPass)
@@ -551,7 +547,4 @@ void SubPass::End(Device* device)
         device->EndPass(m_currDynamicData->m_renderPass);
 
     //TODO:m_currDynamicData = nullptr;
-
-    if (m_shadowPassConfig)
-        m_shadowPassConfig->EndSubPass(device);
 }

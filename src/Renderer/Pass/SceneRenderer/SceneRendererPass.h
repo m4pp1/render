@@ -36,8 +36,6 @@ struct ShadowPassConfig : ShadowCallback
 
     //
     void BeginMainPass(Device* device);
-    void BeginSubPass(Device* device);
-    void EndSubPass(Device* device);
     void EndMainPass(Device* device);
 };
 

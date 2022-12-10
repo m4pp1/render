@@ -121,7 +121,6 @@ struct SubPass
     std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
     int                         m_flags;
     Pass::StencilTest           m_stencilTest;
-    ShadowPassConfig*           m_shadowPassConfig;
 
     Pass::Vertex*               m_constVertexData;
     Pass::VertexData*           m_dynamicVertexData;

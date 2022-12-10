@@ -224,9 +224,6 @@ void ShadowPassConfig::Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, Pip
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
     shadowReceiverSubPassSetup.AddFragDepthPassInput("g_shadowTexture", m_shadowMapName, true);
 
-    // i'd like to get rid of this, but we'll keep it for now, at least it's in common code
-    shadowReceiverSubPassSetup.SetShadowPassConfig(this);
-
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));
     #ifdef CASCADING_SHADOW_MAPS
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CASCADING_SHADOW_MAPS", "1"));
@@ -253,14 +250,6 @@ void ShadowPassConfig::BeginMainPass(Device* device)
     // TODO: something with the lights
     // similar to what we do with SetShadowData() above
     device->Shadow_SetCallback(this);
-}
-
-void ShadowPassConfig::BeginSubPass(Device* device)
-{
-}
-
-void ShadowPassConfig::EndSubPass(Device* device)
-{
 }
 
 void ShadowPassConfig::EndMainPass(Device* device)
