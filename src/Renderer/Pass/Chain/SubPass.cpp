@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Chain/SubPass.h"
-#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h" // TODO: not great
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"

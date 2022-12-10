@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
-#include "Renderer/Pass/SceneRenderer/DeferredLighting/StencilLighting.h"
-#include "Renderer/Pass/SceneRenderer/DeferredLighting/TiledLighting.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/StencilLighting.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/TiledLighting.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 
 // TODO: we need to support this in ForwardSceneRenderer too

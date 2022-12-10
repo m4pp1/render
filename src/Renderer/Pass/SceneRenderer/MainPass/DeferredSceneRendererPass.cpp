@@ -5,8 +5,8 @@
 // note: transparency must be handled separately and uses classic forward rendering.
 
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/DeferredSceneRendererPass.h"
-#include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/CommonLighting.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"

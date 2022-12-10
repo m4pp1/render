@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/DeferredLighting/CommonLighting.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/CommonLighting.h"
 #include "Renderer/Pass/Pass.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"

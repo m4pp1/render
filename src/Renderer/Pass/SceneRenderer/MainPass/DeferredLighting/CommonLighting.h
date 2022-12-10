@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "RenderAPI/Base/State/PipelineState.h"
-#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h" // for ShadowPassConfig (ideally it wouldn't be defined there)
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h" // for ShadowPassConfig (ideally it wouldn't be defined there)
 
 struct ShadowPassConfig;
 

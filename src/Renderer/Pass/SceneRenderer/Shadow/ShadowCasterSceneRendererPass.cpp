@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/ShadowSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
 #include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
