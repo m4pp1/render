@@ -30,7 +30,7 @@ const bool DebugWritePosBuffer = false;
 // TODO: default clear colour is silly :P
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
-DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
+DeferredSceneRendererPass::DeferredSceneRendererPass(
     const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig,
     const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
@@ -101,11 +101,11 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
     m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = skyboxDefines;
 }
 
-DeferredSceneRendererRenderPass::~DeferredSceneRendererRenderPass()
+DeferredSceneRendererPass::~DeferredSceneRendererPass()
 {
 }
 
-void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp) const
+void DeferredSceneRendererPass::SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp) const
 {
     DeviceRenderTargetFormat normalsFormat;
     if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
@@ -133,7 +133,7 @@ void DeferredSceneRendererRenderPass::SetupGenericOutputPass(SubPassSetup& passS
     passSetup.ReduceSize(m_downscale);
 }
 
-void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void DeferredSceneRendererPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     char passName[256];
 
@@ -195,19 +195,19 @@ void DeferredSceneRendererRenderPass::GatherSubPassSetups(const TemplateData& te
     }
 }
 
-void DeferredSceneRendererRenderPass::Attach(Device* device)
+void DeferredSceneRendererPass::Attach(Device* device)
 {
     if (m_deferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Attach(device);
 }
 
-void DeferredSceneRendererRenderPass::Detach(Device* device)
+void DeferredSceneRendererPass::Detach(Device* device)
 {
     if (m_deferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Detach(device);
 }
 
-void DeferredSceneRendererRenderPass::Render(Device* device, const RenderData& renderData)
+void DeferredSceneRendererPass::Render(Device* device, const RenderData& renderData)
 {
     size_t numLights;
     const Light* lights = m_viewLighting.GetDeferredLights(numLights);

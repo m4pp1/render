@@ -271,7 +271,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
     #ifdef USE_SHADOWS
         const char* shadowDepthName = "mainShadowDepth";
-        m_shadowSceneRenderPass = new ShadowCasterSceneRendererRenderPass(
+        m_shadowSceneRenderPass = new ShadowCasterSceneRendererPass(
             "mainShadow",
             DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
             1,                                      // TODO: no downscale support?
@@ -298,7 +298,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         allPassSceneRendererFlags |= SceneRendererFlags_HasSkyBox;
 
         const int reflectionDownsample = 1;//2;
-        m_reflectionSceneRenderPass = new ForwardSceneRendererRenderPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowPassConfig, allPassSceneRendererFlags);
+        m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowPassConfig, allPassSceneRendererFlags);
         m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
     #endif
 
@@ -314,11 +314,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneRenderPass = new DeferredSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, Pass::SubPassSetup::AttachmentNameDepth, shadowPassConfig, mainPassSceneRendererFlags, lightingType, velocityFormat);
+            m_mainSceneRenderPass = new DeferredSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, Pass::SubPassSetup::AttachmentNameDepth, shadowPassConfig, mainPassSceneRendererFlags, lightingType, velocityFormat);
         }
         else
         {
-            m_mainSceneRenderPass = new ForwardSceneRendererRenderPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, shadowPassConfig, mainPassSceneRendererFlags);
+            m_mainSceneRenderPass = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, shadowPassConfig, mainPassSceneRendererFlags);
         }
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 

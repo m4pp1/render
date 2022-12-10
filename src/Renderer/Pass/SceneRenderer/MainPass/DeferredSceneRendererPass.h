@@ -19,15 +19,15 @@ enum DeferredLightingType
     DeferredLightingType_Stencil    // legacy stencil
 };
 
-class DeferredSceneRendererRenderPass : public ShadowReceiverSceneRendererPass
+class DeferredSceneRendererPass : public ShadowReceiverSceneRendererPass
 {
 public:
-    DeferredSceneRendererRenderPass(
+    DeferredSceneRendererPass(
         const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig,
         const int sceneRendererFlags,
         const DeferredLightingType deferredLightingType,
         const VelocityFormat velocityFormat);
-    ~DeferredSceneRendererRenderPass();
+    ~DeferredSceneRendererPass();
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;

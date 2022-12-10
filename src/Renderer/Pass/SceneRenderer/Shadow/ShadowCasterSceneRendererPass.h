@@ -19,14 +19,14 @@
 class DebugPass;
 class DebugQueue;
 
-class ShadowCasterSceneRendererRenderPass : public SceneRendererPass
+class ShadowCasterSceneRendererPass : public SceneRendererPass
 {
 public:
     friend struct ShadowPassConfig;
 
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
-    ShadowCasterSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
+    ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
     void SetDebugPass(DebugPass* debugPass, DebugQueue* debugQueue) { m_debugPass = debugPass; m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);

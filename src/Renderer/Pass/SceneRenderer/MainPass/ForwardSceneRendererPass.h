@@ -9,10 +9,10 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
-class ForwardSceneRendererRenderPass : public ShadowReceiverSceneRendererPass
+class ForwardSceneRendererPass : public ShadowReceiverSceneRendererPass
 {
 public:
-    ForwardSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig, const int sceneRendererFlags)
+    ForwardSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig, const int sceneRendererFlags)
         : ShadowReceiverSceneRendererPass(sceneName, format, downscale, depthName, shadowPassConfig, sceneRendererFlags, 0)
         , m_shadowPassConfig(shadowPassConfig)
     {

@@ -6,7 +6,7 @@ struct ShadowPassConfig : ShadowCallback
 {
     // persistant data
     const char* m_shadowMapName; // TODO: we could just get this from m_pass
-    class ShadowCasterSceneRendererRenderPass* m_pass;
+    class ShadowCasterSceneRendererPass* m_pass;
 
     // attach data (strictly: this is platform specific)
     ShadowAttachData m_attachData;
