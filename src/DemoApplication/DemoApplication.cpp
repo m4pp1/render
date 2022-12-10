@@ -271,7 +271,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
     #ifdef USE_SHADOWS
         const char* shadowDepthName = "mainShadowDepth";
-        m_shadowSceneRenderPass = new ShadowSceneRendererRenderPass(
+        m_shadowSceneRenderPass = new ShadowCasterSceneRendererRenderPass(
             "mainShadow",
             DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
             1,                                      // TODO: no downscale support?

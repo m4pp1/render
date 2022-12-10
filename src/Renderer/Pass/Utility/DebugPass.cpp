@@ -353,7 +353,7 @@ void DebugPass::SetCamera(Camera* camera)
 #else // legacy doesn't make much sense, because we're using the light camera, which is ortho, so doesn't even have a fov
             frustumParams.useLegacy = true;
             frustumParams.legacyNearClip = shadowParams.m_cpp.orthoZNear;
-            frustumParams.legacyFarClip = shadowParams.m_hlsl.cascadeDistances[0]; // i've kludged [0] into ShadowSceneRendererRenderPass::ReConfigure(), so replicate here
+            frustumParams.legacyFarClip = shadowParams.m_hlsl.cascadeDistances[0]; // i've kludged [0] into ShadowCasterSceneRendererRenderPass::ReConfigure(), so replicate here
 #endif
 
             Frustum::CalculatePoints(*camera, frustumParams, frustumPoints);

@@ -35,7 +35,7 @@ DeferredSceneRendererRenderPass::DeferredSceneRendererRenderPass(
     const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
-    : SceneRendererPass(sceneName, format, downscale, depthName, shadowPassConfig, sceneRendererFlags, SceneFlags_IsDeferredPass)
+    : ShadowReceiverSceneRendererPass(sceneName, format, downscale, depthName, shadowPassConfig, sceneRendererFlags, SceneFlags_IsDeferredPass)
     , m_shadowPassConfig(shadowPassConfig)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()

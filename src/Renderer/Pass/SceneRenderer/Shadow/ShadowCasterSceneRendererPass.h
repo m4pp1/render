@@ -8,6 +8,7 @@
 
 #pragma once
 #include "stdafx.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowPassConfig.h"
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -18,14 +19,14 @@
 class DebugPass;
 class DebugQueue;
 
-class ShadowSceneRendererRenderPass : public SceneRendererPass
+class ShadowCasterSceneRendererRenderPass : public SceneRendererPass
 {
 public:
     friend struct ShadowPassConfig;
 
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
-    ShadowSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
+    ShadowCasterSceneRendererRenderPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
     void SetDebugPass(DebugPass* debugPass, DebugQueue* debugQueue) { m_debugPass = debugPass; m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);

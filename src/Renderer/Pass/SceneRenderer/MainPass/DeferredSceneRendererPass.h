@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/StencilLighting.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/TiledLighting.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -19,7 +19,7 @@ enum DeferredLightingType
     DeferredLightingType_Stencil    // legacy stencil
 };
 
-class DeferredSceneRendererRenderPass : public SceneRendererPass
+class DeferredSceneRendererRenderPass : public ShadowReceiverSceneRendererPass
 {
 public:
     DeferredSceneRendererRenderPass(
