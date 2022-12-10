@@ -5,14 +5,13 @@
 struct ShadowPassConfig : ShadowCallback
 {
     // persistant data
-    const char* m_shadowMapName; // TODO: we could just get this from m_pass
     class ShadowCasterSceneRendererPass* m_pass;
 
     // attach data (strictly: this is platform specific)
     ShadowAttachData m_attachData;
 
     // TODO: rename ApplyToSubPassSetup()
-    void Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+    void ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
 
     //
     const ShadowAttachData* GetAttachData() { return &m_attachData; }

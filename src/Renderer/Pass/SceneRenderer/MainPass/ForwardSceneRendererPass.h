@@ -34,7 +34,7 @@ protected:
         SubPassSetup setup(templateData, GetName());
 
         if (m_shadowPassConfig)
-            m_shadowPassConfig->Apply(setup, m_pipelineStateVariant);
+            m_shadowPassConfig->ApplyToSubPassSetup(setup, m_pipelineStateVariant);
 
         setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);

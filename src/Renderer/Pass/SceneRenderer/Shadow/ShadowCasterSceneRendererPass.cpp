@@ -24,7 +24,6 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     , m_debugPass(nullptr)
     , m_debugQueue(nullptr)
 {
-    m_shadowPassConfig.m_shadowMapName = m_depthName; // TODO: this could probably be read via a callback
     m_shadowPassConfig.m_pass = this;
 
 #if 1

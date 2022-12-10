@@ -2,11 +2,12 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowPassConfig.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
 
-void ShadowPassConfig::Apply(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
+void ShadowPassConfig::ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by PassChain
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
-    shadowReceiverSubPassSetup.AddFragDepthPassInput("g_shadowTexture", m_shadowMapName, true);
+    const char* shadowMapName = m_pass->m_depthName;
+    shadowReceiverSubPassSetup.AddFragDepthPassInput("g_shadowTexture", shadowMapName, true);
 
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));
 #ifdef CASCADING_SHADOW_MAPS
