@@ -9,9 +9,9 @@ class DebugQueue;
 class TextureSampler;
 
 // largely constant (but tweakable) shadow data
-struct ShadowParams
+struct ShadowConstants
 {
-    ShadowParams();
+    ShadowConstants();
 
     static const size_t NumCascades = 4;
 
@@ -83,11 +83,11 @@ struct ShadowFameData
     struct LightData
     {
         int                 m_lightIndex;
-        CascadeData         m_cascades[ShadowParams::NumCascades];
+        CascadeData         m_cascades[ShadowConstants::NumCascades];
     };
 
     LightData               m_lightData; // ultimately may become an array, if we have more than one shadow casting light
-    ShadowParams::HLSL      m_hlsl;
+    ShadowConstants::HLSL      m_hlsl;
 
     const CascadeData*      GetCascadeData(int lightIndex) const;
 };

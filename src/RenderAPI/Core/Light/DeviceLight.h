@@ -19,7 +19,7 @@ struct DeviceLight
     float               m_padding;
 
     // not all lights will need this, but it's simpler to store it here
-    glm::mat4x4         m_shadowMatrix[ShadowParams::NumCascades];
+    glm::mat4x4         m_shadowMatrix[ShadowConstants::NumCascades];
 };
 
 static const unsigned int MaxLights = 4;
@@ -29,5 +29,5 @@ struct DeviceMultiLightData
     int                 m_debugInt;
 
     DeviceLight         m_lights[MaxLights];
-    ShadowParams::HLSL  m_shadowGlobals;
+    ShadowConstants::HLSL  m_shadowGlobals;
 };

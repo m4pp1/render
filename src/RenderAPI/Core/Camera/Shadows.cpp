@@ -2,7 +2,7 @@
 #include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
-ShadowParams::ShadowParams()
+ShadowConstants::ShadowConstants()
 {
     m_cpp.cameraLookScale = -100.0f;
     m_cpp.cameraAt = glm::vec3(0, 0, 0);
@@ -19,10 +19,10 @@ ShadowParams::ShadowParams()
     m_hlsl.m_cascadeDepthBias = 0;// -2.0f;
 }
 
-void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
+void ShadowConstants::SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera)
 {
 #if 1
-    ShadowParams data(*this);
+    ShadowConstants data(*this);
 
 #ifdef CASCADING_SHADOW_MAPS
     //if (data.m_cpp.useFixedOrthoBounds)
@@ -34,7 +34,7 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
 #if 0 // for a worldspace light, the position and vector aren't used anyway
     // scene camera will be a camera at the hit position
     // then back up by per-cascade distance
-    ShadowParams dummyParams(*this);
+    ShadowConstants dummyParams(*this);
     dummyParams.m_cpp.forceCameraAt = true;
     dummyParams.m_cpp.cameraAt = hitPos;
 

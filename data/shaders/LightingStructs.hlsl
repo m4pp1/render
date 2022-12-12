@@ -11,7 +11,7 @@ struct LightData
     float3      m_vLightColour;
     float       m_fPadding2;
 
-    matrix      m_shadowMatrix[NumCascades]; // array size must match ShadowParams::CPP::NumCascades
+    matrix      m_shadowMatrix[NumCascades]; // array size must match ShadowConstants::CPP::NumCascades
 };
 
 struct ShadowGlobals

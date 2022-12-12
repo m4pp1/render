@@ -55,7 +55,7 @@ private:
     ShadowPassConfig m_shadowPassConfig;
 
     PipelineStateVariant m_pipelineStateVariant;
-    ShadowParams m_shadowParams;
+    ShadowConstants m_shadowParams;
     ShadowFameData m_shadowFrameData;
 
     Camera* m_sceneCamera;

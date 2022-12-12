@@ -346,7 +346,7 @@ void DebugPass::SetCamera(Camera* camera)
         if (m_captureFrustum)
         {
             // this only uses the view matrix, so misses the clipping in the projection
-            ShadowParams shadowParams = Device::Get()->GetShadowParams();
+            ShadowConstants shadowParams = Device::Get()->GetShadowParams();
             Frustum::CalculatePointsParams frustumParams;
 #if 0
             frustumParams.useLegacy = false;

@@ -296,10 +296,10 @@ void Frustum::CalculateClipRect(const Camera& sceneCamera, const Camera& lightCa
 
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
-// - we only actually need the 'ShadowParams::CPP', but the nested structs make it fiddly to forward declare
-void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowParams& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
+// - we only actually need the 'ShadowConstants::CPP', but the nested structs make it fiddly to forward declare
+void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowConstants& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
 {
-    const ShadowParams::CPP& cppShadowParams = shadowParams.m_cpp;
+    const ShadowConstants::CPP& cppShadowParams = shadowParams.m_cpp;
 
 #if 0 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
     assert(!m_isPoint); // TODO: handle point light camera setup
@@ -514,7 +514,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         zFar = 10.0f + cppShadowParams.orthoZFar;
         CalculateClipRect(/*sceneCamera*/dummy, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange);
 #elif 0 // adjust the scene camera position for each cascade based on the hit position
-        zFar = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex]; // previously i'd done this in ShadowParams::SetupLightCamera(), but i'm trying to get rid of that hack
+        zFar = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex]; // previously i'd done this in ShadowConstants::SetupLightCamera(), but i'm trying to get rid of that hack
 
         glm::vec3 sceneCameraPos;
         sceneCameraPos = hitPos - (normalizedLightVector * cppShadowParams.orthoZFar);
@@ -529,7 +529,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 
         CalculateClipRect(dummySceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, clipRange, debugQueue);
 
-        ShadowParams& nonConstShadowParams = const_cast<ShadowParams&>(shadowParams);
+        ShadowConstants& nonConstShadowParams = const_cast<ShadowConstants&>(shadowParams);
         glm::vec3 p = sceneCameraPos;
         p = glm::transform(p, outLightCamera.GetViewMatrix());
         //p = glm::transform(p, sceneCamera.GetProjMatrix());
@@ -538,14 +538,14 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         float totalZNear = cppShadowParams.orthoZNear;
         float totalZFar = glm::length(hitPos - sceneCamera.GetAtPos());
 
-        float fStart = (float)(debugCascadeIndex + 0) / (float)ShadowParams::NumCascades;
-        float fEnd   = (float)(debugCascadeIndex + 1) / (float)ShadowParams::NumCascades;
+        float fStart = (float)(debugCascadeIndex + 0) / (float)ShadowConstants::NumCascades;
+        float fEnd   = (float)(debugCascadeIndex + 1) / (float)ShadowConstants::NumCascades;
 
         float totalZRange = totalZFar - totalZNear;
         float customZNear = (fStart * totalZRange) + totalZNear;
         float customZFar  = (fEnd * totalZRange) + totalZNear;
 
-        //ShadowParams& nonConstShadowParams = const_cast<ShadowParams&>(shadowParams);
+        //ShadowConstants& nonConstShadowParams = const_cast<ShadowConstants&>(shadowParams);
         //nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = 
 
         //float customZNear = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex];
@@ -553,7 +553,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
 
         CalculateClipRect(sceneCamera, outLightCamera, customZNear, customZFar, clipRange, debugQueue);
 
-        ShadowParams& nonConstShadowParams = const_cast<ShadowParams&>(shadowParams);
+        ShadowConstants& nonConstShadowParams = const_cast<ShadowConstants&>(shadowParams);
         glm::vec3 v(0, 0, customZFar);
         //v = glm::transform(v, sceneCamera.GetViewMatrix());
         nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = v.z;
@@ -583,7 +583,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         float tanHalfHFOV = tanf(fov / 2.0f);
         float tanHalfVFOV = tanf((fov * ar) / 2.0f);
 
-        const ShadowParams::HLSL& hlsl = shadowParams.m_hlsl;
+        const ShadowConstants::HLSL& hlsl = shadowParams.m_hlsl;
         float cascadeZN = debugCascadeIndex ? hlsl.cascadeDistances[debugCascadeIndex - 1] : 0;
         float cascadeZF = hlsl.cascadeDistances[debugCascadeIndex];
 
@@ -647,7 +647,7 @@ void Frustum::SetupLightCamera(const Camera& sceneCamera, const Light& light, co
         glm::vec4 vView(0, 0, hlsl.cascadeDistances[debugCascadeIndex], 1.0f);
         glm::vec4 vClip = sceneCamera.GetProjMatrix() * vView;
 
-        ShadowParams::HLSL& nonConstHlsl = const_cast<ShadowParams::HLSL&>(shadowParams.m_hlsl);
+        ShadowConstants::HLSL& nonConstHlsl = const_cast<ShadowConstants::HLSL&>(shadowParams.m_hlsl);
         nonConstHlsl.fixedCascadeDistances[debugCascadeIndex] = vClip.z;
 #endif
     }

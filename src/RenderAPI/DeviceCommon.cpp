@@ -184,7 +184,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
                 if (cascadeData)
                 {
-                    for (int cascade = 0; cascade < ShadowParams::NumCascades; ++cascade)
+                    for (int cascade = 0; cascade < ShadowConstants::NumCascades; ++cascade)
                     {
                         // similar process to CameraVars::Set(), Device::BuildPerObjectData()
                         // potentially we could only do this if some property of the light indicated it was a shadow caster
@@ -198,7 +198,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
         if (shadowFrameData)
         {
-            const ShadowParams::HLSL& globals = shadowFrameData->m_hlsl;
+            const ShadowConstants::HLSL& globals = shadowFrameData->m_hlsl;
 
             cb.m_shadowGlobals = globals;
             cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(globals.m_frozenViewMatrix);

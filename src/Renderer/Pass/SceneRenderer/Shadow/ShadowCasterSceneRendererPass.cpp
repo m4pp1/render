@@ -36,7 +36,7 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     RegisterFloat("Shadows.orthoZNear", m_shadowParams.m_cpp.orthoZNear, 0);
     RegisterFloat("Shadows.orthoZFar", m_shadowParams.m_cpp.orthoZFar, 0);
 
-    for (int i = 0; i < ShadowParams::NumCascades; ++i)
+    for (int i = 0; i < ShadowConstants::NumCascades; ++i)
     {
         char buf[256];
         sprintf_s(buf, "Shadows.cascade%d", i);
@@ -89,7 +89,7 @@ void ShadowCasterSceneRendererPass::GatherSubPassSetups(const TemplateData& temp
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
 
 #ifdef CASCADING_SHADOW_MAPS
-    const int numShadowPasses = ShadowParams::NumCascades;
+    const int numShadowPasses = ShadowConstants::NumCascades;
 #else
     const int numShadowPasses = 1;
 #endif
@@ -198,7 +198,7 @@ void ShadowCasterSceneRendererPass::Render(Device* device, const RenderData& ren
 
     // set some different cbuffer data depending on the layer
     // this should resemble what we do in DemoApplication with "Camera lightCamera"
-    assert(layer < ShadowParams::NumCascades);
+    assert(layer < ShadowConstants::NumCascades);
     ReConfigure(layer);
 #endif
 
