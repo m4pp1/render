@@ -9,7 +9,7 @@
 #include "System/Input.h"
 
 // enable to only capture on startup, or when you press key
-#define DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
+//#define DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
 
 #ifdef CASCADING_SHADOW_MAPS
 constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
