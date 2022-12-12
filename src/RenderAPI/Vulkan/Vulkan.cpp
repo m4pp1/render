@@ -441,7 +441,7 @@ void Vulkan::DoneDescriptorSets()
 }
 
 // this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
-void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData) // rename to outShadowAttachData
+void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData)
 {
     VkDevice vkLogicalDevice = GetVkDevice();
 
@@ -454,11 +454,13 @@ void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& sa
             break;
         }
     assert(shadowConfigID != -1);
-    shadowAttachData.m_shadowConfigID = shadowConfigID;
+    outShadowAttachData.m_shadowConfigID = shadowConfigID;
 
     // we could avoid using Device and create the sampler ourselves, but surely dx will have the same problem
     VulkanTextureSampler* textureSampler = (VulkanTextureSampler*)g_device->CreateTextureSampler(samplerSetup);
-    shadowAttachData.m_textureSampler = textureSampler;
+    outShadowAttachData.m_textureSampler = textureSampler;
+
+    // note: no need to set ShadowAttachData::m_SRV (for later) on vulkan, we'll just write the descriptor once here
 
     // the following is technically incorrect; m_lightingDescriptorSetChain is global state (not shadow caster state).
     // to fix it we'd need seperate data (descriptor set chain?), possibly per-view

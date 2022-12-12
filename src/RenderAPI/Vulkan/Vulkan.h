@@ -87,7 +87,7 @@ struct Vulkan
     void EndCopyCommandBuffer();
     void EndMainCommandBuffer();
 
-    void Shadow_Attach(VulkanTexture* texture, const class TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData);
+    void Shadow_Attach(VulkanTexture* texture, const class TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData);
     void Shadow_Detach(ShadowAttachData& shadowAttachData);
 
     void MatrixBeginFrame(CommandBuffer* commandBuffer);

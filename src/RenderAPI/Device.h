@@ -168,7 +168,7 @@ public:
     void SetCamera(Camera* camera, glm::vec3 cameraOffset = glm::vec3(0), const bool runInitables = false);
     Camera* GetCamera() { return m_cameraVars.m_activeCamera; } // tbh exposing CameraVars might be preferable. the Camera's ProjMatrix won't have jitter applied
 
-    void Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData);
+    void Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData);
     void Shadow_Detach(ShadowAttachData& shadowAttachData);
     void Shadow_SetCallback(ShadowCallback* shadowCallback) { m_shadowCallback = shadowCallback; } // TODO: fix naming here too?
 

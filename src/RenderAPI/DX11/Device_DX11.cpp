@@ -888,16 +888,16 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
     assert(false);
 }
 
-void Device::Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
+void Device::Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData)
 {
     // create sampler
-    shadowAttachData.m_textureSampler = CreateTextureSampler(samplerSetup);
+    outShadowAttachData.m_textureSampler = CreateTextureSampler(samplerSetup);
 
     // get srv
     TextureViewData all;
     all.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere
     all.m_layerIndex = TextureViewData::AllLayers;
-    shadowAttachData.m_SRV = ((DX11Texture*)shadowTexture)->GetSRV(all);
+    outShadowAttachData.m_SRV = ((DX11Texture*)shadowTexture)->GetSRV(all);
 }
 
 void Device::Shadow_Detach(ShadowAttachData& shadowAttachData)
