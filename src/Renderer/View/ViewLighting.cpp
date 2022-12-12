@@ -17,10 +17,10 @@ ViewLighting::ViewLighting()
     // TODO: really we should have a default ambient light
 }
 
-void ViewLighting::SetGlobalLightsOnDevice(Device* device, const bool setShadowMatrices) const
+void ViewLighting::SetGlobalLightsOnDevice(Device* device) const
 {
     const bool setScissorRect = false;
-    device->SetGlobalLights(m_ambientLight, &m_globalLights[0], m_numGlobalLights, nullptr, setScissorRect, setShadowMatrices);
+    device->SetGlobalLights(m_ambientLight, &m_globalLights[0], m_numGlobalLights, nullptr, setScissorRect);
 }
 
 // light rendering was previously in Device::SetGlobalLights(), which made it reliant on (non-core) debug rendering

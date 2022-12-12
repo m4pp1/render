@@ -240,7 +240,7 @@ void DeferredSceneRendererPass::Render(Device* device, const RenderData& renderD
     case Callback_StencilResolve:
         assertm(m_deferredLightingType == DeferredLightingType_Stencil, "PreOpaque pass only applicable to tiled lighting");
         m_stencilLighting.Render(device, renderData, lights, numLights);
-        m_viewLighting.SetGlobalLightsOnDevice(device, true); // restore the lights corrupted during Callback_Lighting
+        m_viewLighting.SetGlobalLightsOnDevice(device); // restore the lights corrupted during Callback_Lighting
         break;
 
     case Callback_Transparent:

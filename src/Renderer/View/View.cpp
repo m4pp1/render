@@ -8,13 +8,12 @@
 void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags, const bool runInitables)
 {
     const int sceneFlags = m_sceneFlags | extraSceneFlags;
-    bool setShadowMatrices = ((sceneFlags & SceneFlags_IsShadowCastPass) == 0);
 
     camera = OverrideCamera(camera);
 
     device->BeginView(runInitables);
     device->SetCamera(camera, m_cameraOffset, runInitables);
-    viewLighting->SetGlobalLightsOnDevice(device, setShadowMatrices);
+    viewLighting->SetGlobalLightsOnDevice(device);
     viewLighting->DebugRender(camera, (sceneFlags & SceneFlags_IsDeferredPass) != 0);
 
     scene.RenderBegin(device, sceneFlags);

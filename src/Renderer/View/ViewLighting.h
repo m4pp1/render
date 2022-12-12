@@ -25,7 +25,7 @@ public:
     }
 
     // device functions
-    void SetGlobalLightsOnDevice(Device* device, const bool setShadowMatrices) const;
+    void SetGlobalLightsOnDevice(Device* device) const;
     const Light* GetDeferredLights(size_t& numLights) { numLights = m_numDeferredLights; return m_deferredLights; }
 
     void DebugRender(Camera* camera, const bool isDeferredView) const;

@@ -18,7 +18,7 @@ constexpr int ExtraSceneRendererFlags = 0;
 #endif
 
 ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
-    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, SceneFlags_IsShadowCastPass)
+    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
     , m_capureCamera(true)
     , m_debugPass(nullptr)
