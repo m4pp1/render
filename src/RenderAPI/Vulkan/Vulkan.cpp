@@ -36,7 +36,7 @@
     #define ENABLE_QUERY_POOL // disable for sdk < 1.1.130.0
 #endif
 
-const size_t PerFrameBufferSize = 2 * 1024 * 1024;
+const size_t PerFrameBufferSize = 4 * 1024 * 1024;
 
 Vulkan gVulkan;
 
@@ -323,7 +323,12 @@ void Vulkan::InitUniformBuffers()
 #endif
 
     m_vertGlobalUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "VertGlobal");
-    m_lightingGlobalUniformChain.Init(&m_logicalDevice, numLightingSlots, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "LightingGlobal");
+    for (int i = 0; i < MaxShadowConfig; ++i)
+    {
+        char name[64];
+        sprintf(name, "LightingGlobal[%d]", i);
+        m_lightingGlobalUniformChain[i].Init(&m_logicalDevice, numLightingSlots, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, name);
+    }
     m_skinningNullUniformChain.Init(&m_logicalDevice, MaxViews, numSwapIndex, false, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "SkinningNull");
     m_objectMatrixUniformChain.Init(&m_logicalDevice, MaxObjectsPerScene, numSwapIndex, true, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "PerObjectData"); // TODO: surely this needs *MaxViews?
 }
@@ -331,7 +336,8 @@ void Vulkan::InitUniformBuffers()
 void Vulkan::DoneUniformBuffers()
 {
     m_vertGlobalUniformChain.Done(&m_logicalDevice);
-    m_lightingGlobalUniformChain.Done(&m_logicalDevice);
+    for (int i = 0; i < MaxShadowConfig; ++i)
+        m_lightingGlobalUniformChain[i].Done(&m_logicalDevice);
     m_skinningNullUniformChain.Done(&m_logicalDevice);
     m_objectMatrixUniformChain.Done(&m_logicalDevice);
 }
@@ -350,7 +356,7 @@ void Vulkan::InitDescriptorPool()
     #ifdef FALLBACK_USE_LEGACY_LAYOUT
     m_descriptorPool[DescriptorSet_Material] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Material], numSwapIndex * MaxMaterials);
     #endif
-    m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * 1);
+    m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * MaxShadowConfig);
     #ifdef ENABLE_SKINNING
     m_descriptorPool[DescriptorSet_Skinning] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Skinning], numSwapIndex * MaxSkinnedObjects);
     #endif
@@ -391,16 +397,19 @@ void Vulkan::InitDescriptorSets()
 
     // DescriptorSet_Lighting
     // - for each swapImage: bind in each uniform buffer at its appropriate index
+    for(int i = 0; i < MaxShadowConfig; ++i)
     {
         DescriptorSets descriptorSetIndex = DescriptorSet_Lighting;
-        DescriptorSetChain& descriptorSetChain = m_lightingDescriptorSetChain;
+        DescriptorSetChain& descriptorSetChain = m_lightingDescriptorSetChain[i];
 
-        m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "Lighting", false);
+        m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "Lighting", true);
 
         DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
-        m_lightingGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
+        m_lightingGlobalUniformChain[i].ChainWriteUniformBuffer(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
         chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
     }
+    memset(m_shadowConfigAllocated, 0, sizeof(m_shadowConfigAllocated));
+    m_shadowConfigAllocated[0] = true; // allocate a 'default'
 
     // DescriptorSet_Skinning is mostly handled by VulkanStructuredBuffer
 
@@ -421,7 +430,8 @@ void Vulkan::DoneDescriptorSets()
 {
     // works without this, but for the sake of clarity...
     m_descriptorPoolManager->DoneDesciptorSetChain(m_viewDescriptorSetChain, m_descriptorPool[DescriptorSet_View], false);
-    m_descriptorPoolManager->DoneDesciptorSetChain(m_lightingDescriptorSetChain, m_descriptorPool[DescriptorSet_Lighting], false);
+    for (int i = 0; i < MaxShadowConfig; ++i)
+        m_descriptorPoolManager->DoneDesciptorSetChain(m_lightingDescriptorSetChain[i], m_descriptorPool[DescriptorSet_Lighting], true);
     // Materials should already have been cleaned up by this point
     // Skinning should be too - see comment in InitDescriptorSets()
     m_descriptorPoolManager->DoneDesciptorSetChain(m_objectDescriptorSetChain, m_descriptorPool[DescriptorSet_Object], false);
@@ -431,9 +441,20 @@ void Vulkan::DoneDescriptorSets()
 }
 
 // this isn't intended to be called per frame, just during startup, so we'll descriptor write for the whole swapchain
-void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData)
+void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& shadowAttachData) // rename to outShadowAttachData
 {
     VkDevice vkLogicalDevice = GetVkDevice();
+
+    int shadowConfigID = -1;
+    for (int i = 0; i < MaxShadowConfig; ++i)
+        if (!m_shadowConfigAllocated[i])
+        {
+            m_shadowConfigAllocated[i] = true;
+            shadowConfigID = i;
+            break;
+        }
+    assert(shadowConfigID != -1);
+    shadowAttachData.m_shadowConfigID = shadowConfigID;
 
     // we could avoid using Device and create the sampler ourselves, but surely dx will have the same problem
     VulkanTextureSampler* textureSampler = (VulkanTextureSampler*)g_device->CreateTextureSampler(samplerSetup);
@@ -441,7 +462,7 @@ void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& sa
 
     // the following is technically incorrect; m_lightingDescriptorSetChain is global state (not shadow caster state).
     // to fix it we'd need seperate data (descriptor set chain?), possibly per-view
-    DescriptorSetChain::ChainWrites chainWrites(m_lightingDescriptorSetChain);
+    DescriptorSetChain::ChainWrites chainWrites(m_lightingDescriptorSetChain[shadowConfigID]);
 
     // VulkanMaterial normally does descriptor writes, rather than VulkanTexture
     std::vector<VkImageView> vkImageViews;
@@ -463,8 +484,12 @@ void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& sa
 
 void Vulkan::Shadow_Detach(ShadowAttachData& shadowAttachData)
 {
+    assert(shadowAttachData.m_shadowConfigID != -1);
+    m_shadowConfigAllocated[shadowAttachData.m_shadowConfigID] = false;
+
     delete shadowAttachData.m_textureSampler;
     shadowAttachData.m_textureSampler = nullptr;
+    shadowAttachData.m_shadowConfigID = -1;
 }
 
 //
@@ -600,13 +625,15 @@ void Vulkan::BeginCopyCommandBuffer()
 
     MatrixBeginFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.BeginFrame(m_perFrameBuffer, gVulkan.m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.BeginFrame(m_perFrameBuffer, gVulkan.m_acquiredImageIndex);
+    for (int i = 0; i < MaxShadowConfig; ++i)
+        m_lightingGlobalUniformChain[i].BeginFrame(m_perFrameBuffer, gVulkan.m_acquiredImageIndex);
 
 #if 1 // testing: deliberately use first slot, to check other slots work
     PerViewConstantBuffer dummyMatrices;
     DeviceMultiLightData dummyLights;
     m_vertGlobalUniformChain.Update(&m_logicalDevice, dummyMatrices);
-    m_lightingGlobalUniformChain.Update(&m_logicalDevice, dummyLights);
+    for (int i = 0; i < MaxShadowConfig; ++i)
+        m_lightingGlobalUniformChain[i].Update(&m_logicalDevice, dummyLights);
 #endif
 }
 
@@ -625,7 +652,8 @@ void Vulkan::EndCopyCommandBuffer()
 {
     MatrixEndFrame(m_copyCommandBuffer);
     m_vertGlobalUniformChain.EndFrame(m_perFrameBuffer, m_acquiredImageIndex);
-    m_lightingGlobalUniformChain.EndFrame(m_perFrameBuffer, m_acquiredImageIndex);
+    for (int i = 0; i < MaxShadowConfig; ++i)
+        m_lightingGlobalUniformChain[i].EndFrame(m_perFrameBuffer, m_acquiredImageIndex);
 
     MarkerEnd(m_copyCommandBuffer);
 

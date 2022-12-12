@@ -5,17 +5,21 @@
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "Maths/MiscGLM.h"
 
-void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
+void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const int shadowConfigID)
 {
+    assert(shadowConfigID != -1);
+    VulkanMultiSlotBuffer<DeviceMultiLightData>& lightingUniformChain = gVulkan.m_lightingGlobalUniformChain[shadowConfigID];
+    DescriptorSetChain& lightingDescriptorSetChain = gVulkan.m_lightingDescriptorSetChain[shadowConfigID];
+
     // write data
-    gVulkan.m_lightingGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cbData);
+    lightingUniformChain.Update(&gVulkan.m_logicalDevice, cbData);
 
     // write descriptor set
     std::array<const DescriptorSetChain*, 1> chains;
-    chains[0] = &gVulkan.m_lightingDescriptorSetChain;
+    chains[0] = &lightingDescriptorSetChain;
 
     std::array<uint32_t, 1> dynamicOffsets;
-    dynamicOffsets[0] = (uint32_t)gVulkan.m_lightingGlobalUniformChain.GetOffset();
+    dynamicOffsets[0] = (uint32_t)lightingUniformChain.GetOffset();
 
     gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("lights", Vulkan::DescriptorSet_Lighting, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }

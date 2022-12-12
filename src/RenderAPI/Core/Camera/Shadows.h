@@ -62,11 +62,13 @@ struct ShadowConstants
 struct ShadowAttachData
 {
     ShadowAttachData()
-        : m_textureSampler(nullptr)
+        : m_shadowConfigID(-1)
+        , m_textureSampler(nullptr)
         , m_SRV(nullptr)
     {
     }
 
+    int                     m_shadowConfigID;
     TextureSampler*         m_textureSampler;
     void*                   m_SRV;
 };

@@ -873,8 +873,9 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
     gDX11.m_immediateContext->RSSetScissorRects(1, &finalScissorRect);
 }
 
-void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData)
+void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const int shadowConfigID)
 {
+    // TODO: we don't use shadowConfigID, we set the SRV/sampler in DX11Globals::BeginView(), though this should probably change
     gDX11.SetLightingPixelConstantBuffer(cbData);
 }
 

@@ -193,7 +193,9 @@ struct Vulkan
     DescriptorPool* m_descriptorPool[num_DescriptorSet];
     u32 m_staticMaterialDescriptorSetLayoutHash;
 
-    DescriptorSetChain m_viewDescriptorSetChain, m_lightingDescriptorSetChain, m_objectDescriptorSetChain;
+    static const size_t MaxShadowConfig = 4;
+    DescriptorSetChain m_viewDescriptorSetChain, m_lightingDescriptorSetChain[MaxShadowConfig], m_objectDescriptorSetChain;
+    bool m_shadowConfigAllocated[MaxShadowConfig];
 
     enum ViewDescriptorSetBindings
     {
@@ -230,7 +232,7 @@ struct Vulkan
     static const size_t MaxViews = 8; // 4xshadows + reflection + main + ?
     VulkanMultiSlotBuffer<PerViewConstantBuffer>            m_vertGlobalUniformChain;
     VulkanMultiSlotBuffer<glm::matrix>                      m_skinningNullUniformChain;
-    VulkanMultiSlotBuffer<DeviceMultiLightData>             m_lightingGlobalUniformChain;
+    VulkanMultiSlotBuffer<DeviceMultiLightData>             m_lightingGlobalUniformChain[MaxShadowConfig];
     VulkanMultiSlotBuffer<PerObjectVertexConstantBuffer>    m_objectMatrixUniformChain;
 
     unsigned int m_nextObjectIndex;
