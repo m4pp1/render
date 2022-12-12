@@ -61,3 +61,15 @@ void ShadowParams::SetupLightCamera(const Camera& sceneCamera, const Light& ligh
 
     m_hlsl.m_frozenViewMatrix = sceneCamera.GetViewMatrix();
 }
+
+//
+//
+//
+
+const ShadowFameData::CascadeData* ShadowFameData::GetCascadeData(int lightIndex) const
+{
+    if (m_lightData.m_lightIndex == lightIndex)
+        return m_lightData.m_cascades;
+
+    return nullptr;
+}

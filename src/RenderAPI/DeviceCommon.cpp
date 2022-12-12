@@ -159,6 +159,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
     ScissorRect scissorRect;
     {
+        const ShadowFameData* shadowFrameData = m_shadowCallback ? m_shadowCallback->GetFrameData() : nullptr;
         LightingPixelConstantBuffer cb;
         Camera* sceneCamera = GetCamera();
 
@@ -177,9 +178,9 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             dstLight.Init(srcLight, sceneCamera, fullViewportRect, scissorRect);
 
-            if (setShadowMatrices && m_shadowCallback) // possibly we can get rid of 'setShadowMatrices' param as second check makes it redundant
+            if (setShadowMatrices && shadowFrameData) // possibly we can get rid of 'setShadowMatrices' param as second check makes it redundant
             {
-                const ShadowFameData::CascadeData* cascadeData = m_shadowCallback->GetCascadeData(i);
+                const ShadowFameData::CascadeData* cascadeData = shadowFrameData->GetCascadeData(i);
 
                 if (cascadeData)
                 {
@@ -195,12 +196,12 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
             }
         }
 
-        if (m_shadowCallback)
+        if (shadowFrameData)
         {
-            const ShadowParams::HLSL* globals = m_shadowCallback->GetGlobals();
+            const ShadowParams::HLSL& globals = shadowFrameData->m_hlsl;
 
-            cb.m_shadowGlobals = *globals;
-            cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(globals->m_frozenViewMatrix);
+            cb.m_shadowGlobals = globals;
+            cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(globals.m_frozenViewMatrix);
         }
 
         SetLightingPixelConstantBuffer(cb);

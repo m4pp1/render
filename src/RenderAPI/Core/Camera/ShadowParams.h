@@ -88,12 +88,13 @@ struct ShadowFameData
 
     LightData               m_lightData; // ultimately may become an array, if we have more than one shadow casting light
     ShadowParams::HLSL      m_hlsl;
+
+    const CascadeData*      GetCascadeData(int lightIndex) const;
 };
 
 // used during a lighting apply pass (again, likely we can roll these in with something else - untangling things first)
 struct ShadowCallback
 {
     virtual const ShadowAttachData* GetAttachData() = 0; // potentially we could store the data here instead (the derived class does that anyway)
-    virtual const ShadowFameData::CascadeData* GetCascadeData(int lightIndex) = 0;
-    virtual const ShadowParams::HLSL* GetGlobals() = 0;
+    virtual const ShadowFameData* GetFrameData() = 0;
 };

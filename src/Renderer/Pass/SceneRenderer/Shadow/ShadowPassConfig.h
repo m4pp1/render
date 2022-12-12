@@ -16,8 +16,7 @@ struct ShadowPassConfig : ShadowCallback
 
     // ShadowCallback implementation, called by RenderAPI
     const ShadowAttachData* GetAttachData() override { return &m_attachData; }
-    const ShadowFameData::CascadeData* GetCascadeData(int lightIndex) override;
-    const ShadowParams::HLSL* GetGlobals() override;
+    const ShadowFameData* GetFrameData() override;
 
     // helpers used during Pass rendering
     void BeginMainPass(Device* device);

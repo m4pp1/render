@@ -15,19 +15,9 @@ void ShadowPassConfig::ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSub
 #endif
 }
 
-const ShadowFameData::CascadeData* ShadowPassConfig::GetCascadeData(int lightIndex)
+const ShadowFameData* ShadowPassConfig::GetFrameData()
 {
-    const ShadowFameData* shadowData = &m_pass->m_shadowFrameData;
-
-    if (shadowData->m_lightData.m_lightIndex == lightIndex)
-        return shadowData->m_lightData.m_cascades;
-
-    return nullptr;
-}
-
-const ShadowParams::HLSL* ShadowPassConfig::GetGlobals()
-{
-    return &m_pass->m_shadowParams.m_hlsl;
+    return &m_pass->m_shadowFrameData;
 }
 
 void ShadowPassConfig::BeginMainPass(Device* device)
