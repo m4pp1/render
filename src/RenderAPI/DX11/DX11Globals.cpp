@@ -429,15 +429,6 @@ void DX11Globals::BeginView()
 {
     memset(m_globalSRV, 0, sizeof(m_globalSRV));
     memset(m_globalSampler, 0, sizeof(m_globalSampler));
-
-    ShadowCallback* shadowCallback = g_device->m_shadowCallback;
-    if (shadowCallback)
-    {
-        const ShadowAttachData* shadowAttachData = shadowCallback->GetAttachData();
-
-        m_globalSRV    [ShaderType_Frag][ShadowSlot] = (ID3D11ShaderResourceView*)shadowAttachData->m_SRV;
-        m_globalSampler[ShaderType_Frag][ShadowSlot] = ((DX11TextureSampler*)shadowAttachData->m_textureSampler)->m_samplerState;
-    }
 }
 
 void DX11Globals::ClearCurrentDepthStencil()
@@ -543,13 +534,21 @@ void DX11Globals::SetCamera(const PerViewConstantBuffer& cb)
     SetPixelConstantBuffer (Device::PixelConstantBufferID_PerFrame,  m_perViewConstantBuffer);
 }
 
-void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData)
+void DX11Globals::SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData, const ShadowAttachData* shadowAttachData)
 {
     DeviceMultiLightData* data = (DeviceMultiLightData*)MapGenericBuffer((DX11ConstantBuffer*)m_lightingPixelConstantBuffer);
     memcpy(data, &cbData, sizeof(cbData));
     UnmapGenericBuffer((DX11ConstantBuffer*)m_lightingPixelConstantBuffer);
 
     SetPixelConstantBuffer(Device::PixelConstantBufferID_Lighting, m_lightingPixelConstantBuffer);
+
+    if (shadowAttachData)
+    {
+        // override data set in DX11Globals::BeginView()
+        m_globalSRV    [ShaderType_Frag][ShadowSlot] = (ID3D11ShaderResourceView*)shadowAttachData->m_SRV;
+        m_globalSampler[ShaderType_Frag][ShadowSlot] = ((DX11TextureSampler*)shadowAttachData->m_textureSampler)->m_samplerState;
+    }
+    // else: possibly we should null this out
 }
 
 void DX11Globals::SetObjectRenderData(const ObjectRenderData& renderData, const PerObjectVertexConstantBuffer& vcb)

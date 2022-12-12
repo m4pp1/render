@@ -48,7 +48,7 @@ struct DX11Globals
     void UnmapGenericBuffer(class DX11Buffer* buffer);
 
     void SetCamera(const PerViewConstantBuffer& cb);
-    void SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData);
+    void SetLightingPixelConstantBuffer(const DeviceMultiLightData& cbData, const ShadowAttachData* shadowAttachData);
     void SetObjectRenderData(const ObjectRenderData& renderData, const PerObjectVertexConstantBuffer& vcb);
 
     void WriteNextTimestamp(const char* name);

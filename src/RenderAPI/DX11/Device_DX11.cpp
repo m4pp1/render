@@ -875,8 +875,10 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
 
 void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const int shadowConfigID)
 {
-    // TODO: we don't use shadowConfigID, we set the SRV/sampler in DX11Globals::BeginView(), though this should probably change
-    gDX11.SetLightingPixelConstantBuffer(cbData);
+    // dx doesn't need shadowConfigID, we pass g_device->m_shadowCallback directly
+    const ShadowAttachData* shadowAttachData = m_shadowCallback ? m_shadowCallback->GetAttachData() : nullptr;
+
+    gDX11.SetLightingPixelConstantBuffer(cbData, shadowAttachData);
 }
 
 bool Device::SupportsSingleLightPushConstants()
