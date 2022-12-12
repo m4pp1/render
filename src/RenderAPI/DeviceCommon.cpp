@@ -159,12 +159,12 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
     ScissorRect scissorRect;
     {
+        const ShadowAttachData* shadowAttachData = nullptr;
         const ShadowFameData* shadowFrameData = nullptr;
-        int shadowConfigID = 0;
 
         if (m_shadowCallback)
         {
-            shadowConfigID = m_shadowCallback->GetAttachData()->m_shadowConfigID;
+            shadowAttachData = m_shadowCallback->GetAttachData();
             shadowFrameData = m_shadowCallback->GetFrameData();
         }
 
@@ -212,7 +212,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
             cb.m_shadowGlobals.m_frozenViewMatrix = glm::transpose(globals.m_frozenViewMatrix);
         }
 
-        SetLightingPixelConstantBuffer(cb, shadowConfigID);
+        SetLightingPixelConstantBuffer(cb, shadowAttachData);
     }
 
     if (setScissorRect)

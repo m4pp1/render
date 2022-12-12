@@ -873,11 +873,8 @@ void Device::SetScissorRect(ScissorRect& scissorRect)
     gDX11.m_immediateContext->RSSetScissorRects(1, &finalScissorRect);
 }
 
-void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const int shadowConfigID)
+void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const ShadowAttachData* shadowAttachData)
 {
-    // dx doesn't need shadowConfigID, we pass g_device->m_shadowCallback directly
-    const ShadowAttachData* shadowAttachData = m_shadowCallback ? m_shadowCallback->GetAttachData() : nullptr;
-
     gDX11.SetLightingPixelConstantBuffer(cbData, shadowAttachData);
 }
 

@@ -5,9 +5,11 @@
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "Maths/MiscGLM.h"
 
-void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const int shadowConfigID)
+void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& cbData, const ShadowAttachData* shadowAttachData)
 {
+    int shadowConfigID = shadowAttachData ? shadowAttachData->m_shadowConfigID : 0;
     assert(shadowConfigID != -1);
+
     VulkanMultiSlotBuffer<DeviceMultiLightData>& lightingUniformChain = gVulkan.m_lightingGlobalUniformChain[shadowConfigID];
     DescriptorSetChain& lightingDescriptorSetChain = gVulkan.m_lightingDescriptorSetChain[shadowConfigID];
 
