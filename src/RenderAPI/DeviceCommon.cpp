@@ -179,7 +179,7 @@ void Device::SetGlobalLights(const glm::vec3& ambient, const Light* lights, cons
 
             if (setShadowMatrices && m_shadowCallback) // possibly we can get rid of 'setShadowMatrices' param as second check makes it redundant
             {
-                const ShadowData::CascadeData* cascadeData = m_shadowCallback->GetCascadeData(i);
+                const ShadowFameData::CascadeData* cascadeData = m_shadowCallback->GetCascadeData(i);
 
                 if (cascadeData)
                 {

@@ -40,7 +40,7 @@ class RenderPass;
 enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
-struct ShadowData;
+struct ShadowFameData;
 struct ShadowPassConfig;
 struct ShadowAttachData;
 struct ShadowCallback;

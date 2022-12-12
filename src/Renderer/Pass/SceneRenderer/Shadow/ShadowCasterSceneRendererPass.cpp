@@ -164,8 +164,8 @@ void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
     m_shadowParams.SetupLightCamera(m_shadowCamera, m_light, layer, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
-    m_shadowData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
-    m_shadowData.m_lightData.m_cascades[layer].m_proj = m_lightCamera.GetProjMatrix();
+    m_shadowFrameData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
+    m_shadowFrameData.m_lightData.m_cascades[layer].m_proj = m_lightCamera.GetProjMatrix();
 #if 0
     if (layer == 0)
     {
@@ -185,7 +185,7 @@ void ShadowCasterSceneRendererPass::Begin(Device* device)
 
     SceneRendererPass::Begin(device);
 
-    m_shadowData.m_lightData.m_lightIndex = 0;
+    m_shadowFrameData.m_lightData.m_lightIndex = 0;
 }
 
 void ShadowCasterSceneRendererPass::Render(Device* device, const RenderData& renderData)
@@ -210,5 +210,5 @@ void ShadowCasterSceneRendererPass::End(Device* device)
 {
     SceneRendererPass::End(device);
 
-    m_shadowData.m_hlsl = m_shadowParams.m_hlsl;
+    m_shadowFrameData.m_hlsl = m_shadowParams.m_hlsl;
 }

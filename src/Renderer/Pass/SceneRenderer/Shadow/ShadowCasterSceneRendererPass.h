@@ -56,7 +56,7 @@ private:
 
     PipelineStateVariant m_pipelineStateVariant;
     ShadowParams m_shadowParams;
-    ShadowData m_shadowData;
+    ShadowFameData m_shadowFrameData;
 
     Camera* m_sceneCamera;
     Camera m_shadowCamera;

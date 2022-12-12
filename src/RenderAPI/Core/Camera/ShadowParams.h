@@ -72,7 +72,7 @@ struct ShadowAttachData
 };
 
 // more per-framey data which needs to persist from the shadow generation to the main pass which uses it
-struct ShadowData
+struct ShadowFameData
 {
     struct CascadeData
     {
@@ -94,6 +94,6 @@ struct ShadowData
 struct ShadowCallback
 {
     virtual const ShadowAttachData* GetAttachData() = 0; // potentially we could store the data here instead (the derived class does that anyway)
-    virtual const ShadowData::CascadeData* GetCascadeData(int lightIndex) = 0;
+    virtual const ShadowFameData::CascadeData* GetCascadeData(int lightIndex) = 0;
     virtual const ShadowParams::HLSL* GetGlobals() = 0;
 };
