@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 
 ShadowParams::ShadowParams()

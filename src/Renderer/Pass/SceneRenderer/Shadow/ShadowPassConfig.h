@@ -1,5 +1,5 @@
 #pragma once
-#include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/Camera/Shadows.h"
 #include "Renderer/Pass/Pass.h"
 
 // data for Receiver pass to use to refer back to the Caster pass

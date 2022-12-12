@@ -7,7 +7,7 @@
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugQuad.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "Maths/Bounds.h"

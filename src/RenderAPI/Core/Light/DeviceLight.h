@@ -2,7 +2,7 @@
 // frequency (eg. per object, per frame) you set this is up to caller
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/DeviceTypes.h"
 
 struct Light;

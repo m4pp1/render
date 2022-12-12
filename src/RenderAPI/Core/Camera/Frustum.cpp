@@ -30,7 +30,7 @@
 
 #include "stdafx.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
-#include "RenderAPI/Core/Camera/ShadowParams.h"
+#include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Device.h" // TEMP
