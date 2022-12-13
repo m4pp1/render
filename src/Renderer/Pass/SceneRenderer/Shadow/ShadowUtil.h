@@ -18,18 +18,6 @@ namespace ShadowUtil
     };
     static void CalculatePoints(const Camera& camera, const CalculatePointsParams& params, Points& outPoints);
 
-    // static support methods: clip rect
-    struct ClipRange
-    {
-        glm::vec2 xRange;
-        glm::vec2 yRange;
-        glm::vec2 zRange;
-    };
-    static void CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, ClipRange& outClipRange, DebugQueue* debugQueue);
-
-    // static helper for setting up light camera using above methods
-    static void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowConstants& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue);
-
     // moved from ShadowConstants struct
     void SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, ShadowConstants& shadowConstants, DebugQueue* debugQueue, Camera& outLightCamera);
 }

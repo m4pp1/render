@@ -11,7 +11,6 @@
 
 namespace ShadowUtil
 {
-
 // multiple paths, comment in CalculateClipRect() provides some context
 void CalculatePoints(const Camera& camera, const CalculatePointsParams& params, Points& outPoints)
 {
@@ -137,6 +136,12 @@ static void CalculateMinMax(glm::vec3* points, const size_t numPoints, glm::vec3
     }
 }
 
+struct ClipRange
+{
+    glm::vec2 xRange;
+    glm::vec2 yRange;
+    glm::vec2 zRange;
+};
 
 // attempt to form a clip rect for the shadowmap which encapsulates the scene camera's view
 // - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
