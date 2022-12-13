@@ -22,8 +22,6 @@ const ShadowFameData* ShadowPassConfig::GetFrameData()
 
 void ShadowPassConfig::BeginMainPass(Device* device)
 {
-    // TODO: something with the lights
-    // similar to what we do with SetShadowData() above
     device->Shadow_SetCallback(this);
 }
 
