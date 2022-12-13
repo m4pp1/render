@@ -58,7 +58,7 @@ struct ShadowConstants
     void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
 };
 
-// data which needs to persist from the shadow casting pass to the shadow receiver pass
+// caster->recevier: data created at attach time
 struct ShadowAttachData
 {
     ShadowAttachData()
@@ -73,7 +73,7 @@ struct ShadowAttachData
     void*                   m_SRV;
 };
 
-// more per-framey data which needs to persist from the shadow generation to the main pass which uses it
+// caster->recevier: per-frame data
 struct ShadowFameData
 {
     struct CascadeData
@@ -89,14 +89,15 @@ struct ShadowFameData
     };
 
     LightData               m_lightData; // ultimately may become an array, if we have more than one shadow casting light
-    ShadowConstants::HLSL      m_hlsl;
+    ShadowConstants::HLSL   m_hlsl;
 
     const CascadeData*      GetCascadeData(int lightIndex) const;
 };
 
-// used during a lighting apply pass (again, likely we can roll these in with something else - untangling things first)
+// callback struct for methods we need during lighting setup *inside RendererAPI* 
+// (intent is that the remainder is implemented outside it)
 struct ShadowCallback
 {
     virtual const ShadowAttachData* GetAttachData() = 0; // potentially we could store the data here instead (the derived class does that anyway)
-    virtual const ShadowFameData* GetFrameData() = 0;
+    virtual const ShadowFameData*   GetFrameData() = 0;
 };
