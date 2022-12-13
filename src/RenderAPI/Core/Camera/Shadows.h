@@ -11,8 +11,6 @@ class TextureSampler;
 // largely constant (but tweakable) shadow data
 struct ShadowConstants
 {
-    ShadowConstants();
-
     static const size_t NumCascades = 4;
 
     // CPP variables for building matrix
@@ -53,9 +51,6 @@ struct ShadowConstants
 
         float               m_cascadeDistances[NumCascades]; // implemented as a float4 in hlsl, so don't change NumCascades :P
     } m_hlsl;
-
-    // helper, to handle cascade varying
-    void                    SetupLightCamera(const Camera& sceneCamera, const Light& light, const int cascade, DebugQueue* debugQueue, Camera& outLightCamera);
 };
 
 // caster->recevier: data created at attach time

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowUtil.h"
 #include "Renderer/Pass/Utility/DebugPass.h"
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
@@ -26,6 +27,22 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
 {
     m_shadowCallback.m_pass = this;
 
+    //
+    m_shadowParams.m_cpp.cameraLookScale = -100.0f;
+    m_shadowParams.m_cpp.cameraAt = glm::vec3(0, 0, 0);
+    m_shadowParams.m_cpp.orthoXY = 4.0f; // extent
+    m_shadowParams.m_cpp.orthoZNear = 0.01f;
+    m_shadowParams.m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
+    m_shadowParams.m_cpp.distanceOverride = 0;
+    m_shadowParams.m_cpp.debugCascade = -1;
+
+    m_shadowParams.m_cpp.distanceOverride = 20.0f; // #TERRIBLE_FAR_CLIP_HACK
+
+    m_shadowParams.m_hlsl.m_shadowBias = 0.005f;
+    m_shadowParams.m_hlsl.m_shadowStrength = 1.0f;
+    m_shadowParams.m_hlsl.m_cascadeDepthBias = 0;// -2.0f;
+
+    //
 #if 1
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
 #else
@@ -161,7 +178,7 @@ void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
     if (!layer)
         m_debugQueue->AddSphere(m_hitPos, 1.0f);
 
-    m_shadowParams.SetupLightCamera(m_shadowCamera, m_light, layer, m_debugQueue, m_lightCamera);
+    ShadowUtil::SetupLightCamera(m_shadowCamera, m_light, layer, m_shadowParams, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     m_shadowFrameData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();

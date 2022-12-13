@@ -1,6 +1,11 @@
 #pragma once
 #include "stdafx.h"
 
+// - was intended for queueing debugs for another view render 
+//   (eg. rendering volumes from the shadow caster view in the main view).
+// - i deliberately originally implemented debug rendering outside RenderAPI
+//   but there are possibly cases where it migh be useful
+// - i think it's largely redundant now, but it's interesting so i'm leaving it
 class DebugQueue
 {
 public:

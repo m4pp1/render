@@ -9,7 +9,8 @@ const int DebugQueue_IndicesPerCube = 4 * 2 * 3;
 
 const int DebugQueue_MaxSpheres = 1024;
 
-// point order defined by Frustum::CalculatePoints()
+// point order defined by ShadowUtil::CalculatePoints()
+// TODO: probably we could have AddCube() pass in this points array instead and have something more generic
 const int DebugQueue_CubeIndices[DebugQueue_IndicesPerCube] =
 {
 	// near
