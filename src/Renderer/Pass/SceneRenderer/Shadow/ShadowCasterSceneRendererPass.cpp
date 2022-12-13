@@ -178,7 +178,7 @@ void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
     if (!layer)
         m_debugQueue->AddSphere(m_hitPos, 1.0f);
 
-    ShadowUtil::SetupLightCamera(m_shadowCamera, m_light, layer, m_shadowParams, m_debugQueue, m_lightCamera);
+    SetupLightCamera(m_shadowCamera, m_light, layer, m_shadowParams, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     m_shadowFrameData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
