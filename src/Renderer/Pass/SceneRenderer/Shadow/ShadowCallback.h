@@ -3,7 +3,11 @@
 #include "Renderer/Pass/Pass.h"
 
 // data for Receiver pass to use to refer back to the Caster pass
-// TODO: in practice this is a bit more than a callback, we could move m_attachData into Caster and just make this a springboard)
+// - in practice this is a bit more than a callback, but not much more
+// - ShadowCasterSceneRendererPass could derive IShadowCallback, 
+//   but we still need to add functionality, so we'd add dependencies
+// - m_attachData could also move to ShadowCasterSceneRendererPass,
+//   but i'm not convinced there's any benefit
 struct ShadowCallback : IShadowCallback
 {
     // pass-creation-time data
