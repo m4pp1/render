@@ -96,7 +96,7 @@ struct ShadowFameData
 
 // callback struct for methods we need during lighting setup *inside RendererAPI* 
 // (intent is that the remainder is implemented outside it)
-struct ShadowCallback
+struct IShadowCallback
 {
     virtual const ShadowAttachData* GetAttachData() = 0; // potentially we could store the data here instead (the derived class does that anyway)
     virtual const ShadowFameData*   GetFrameData() = 0;

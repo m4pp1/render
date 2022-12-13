@@ -12,9 +12,9 @@
 class ForwardSceneRendererPass : public ShadowReceiverSceneRendererPass
 {
 public:
-    ForwardSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig, const int sceneRendererFlags)
-        : ShadowReceiverSceneRendererPass(sceneName, format, downscale, depthName, shadowPassConfig, sceneRendererFlags, 0)
-        , m_shadowPassConfig(shadowPassConfig)
+    ForwardSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags)
+        : ShadowReceiverSceneRendererPass(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0)
+        , m_shadowCallback(shadowCallback)
     {
     }
 
@@ -33,8 +33,8 @@ protected:
     {
         SubPassSetup setup(templateData, GetName());
 
-        if (m_shadowPassConfig)
-            m_shadowPassConfig->ApplyToSubPassSetup(setup, m_pipelineStateVariant);
+        if (m_shadowCallback)
+            m_shadowCallback->ApplyToSubPassSetup(setup, m_pipelineStateVariant);
 
         setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? LoadOp_DontCare : LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
@@ -48,5 +48,5 @@ protected:
 
 private:
     PipelineStateVariant m_pipelineStateVariant;
-    ShadowPassConfig* m_shadowPassConfig;
+    ShadowCallback* m_shadowCallback;
 };

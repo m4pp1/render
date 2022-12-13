@@ -8,7 +8,7 @@
 
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/Shadow/ShadowPassConfig.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCallback.h"
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -22,7 +22,7 @@ class DebugQueue;
 class ShadowCasterSceneRendererPass : public SceneRendererPass
 {
 public:
-    friend struct ShadowPassConfig;
+    friend struct ShadowCallback;
 
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
@@ -35,7 +35,7 @@ public:
 
     void SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos);
     
-    ShadowPassConfig& GetShadowPassConfig() { return m_shadowPassConfig; }
+    ShadowCallback& GetShadowCallback() { return m_shadowCallback; }
 
     void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups);
     void Detach(Device* device) override;
@@ -52,7 +52,7 @@ private:
     void ReConfigure(const int layer);
 
 private:
-    ShadowPassConfig m_shadowPassConfig;
+    ShadowCallback m_shadowCallback; // TODO: ShadowCallback
 
     PipelineStateVariant m_pipelineStateVariant;
     ShadowConstants m_shadowParams;

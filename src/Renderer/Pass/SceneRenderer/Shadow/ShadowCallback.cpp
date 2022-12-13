@@ -1,8 +1,8 @@
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/Shadow/ShadowPassConfig.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCallback.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
 
-void ShadowPassConfig::ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
+void ShadowCallback::ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by PassChain
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
@@ -15,17 +15,17 @@ void ShadowPassConfig::ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSub
 #endif
 }
 
-const ShadowFameData* ShadowPassConfig::GetFrameData()
+const ShadowFameData* ShadowCallback::GetFrameData()
 {
     return &m_pass->m_shadowFrameData;
 }
 
-void ShadowPassConfig::BeginMainPass(Device* device)
+void ShadowCallback::BeginMainPass(Device* device)
 {
     device->Shadow_SetCallback(this);
 }
 
-void ShadowPassConfig::EndMainPass(Device* device)
+void ShadowCallback::EndMainPass(Device* device)
 {
     device->Shadow_SetCallback(nullptr);
 }

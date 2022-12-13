@@ -23,7 +23,7 @@ class DeferredSceneRendererPass : public ShadowReceiverSceneRendererPass
 {
 public:
     DeferredSceneRendererPass(
-        const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowPassConfig* shadowPassConfig,
+        const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
         const int sceneRendererFlags,
         const DeferredLightingType deferredLightingType,
         const VelocityFormat velocityFormat);
@@ -40,7 +40,7 @@ private:
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;
-    ShadowPassConfig* m_shadowPassConfig;
+    ShadowCallback* m_shadowCallback;
 
     enum CallbackID
     {

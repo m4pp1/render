@@ -40,10 +40,8 @@ class RenderPass;
 enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
-struct ShadowFameData;
-struct ShadowPassConfig;
 struct ShadowAttachData;
-struct ShadowCallback;
+struct IShadowCallback;
 
 struct ObjectRenderData
 {
@@ -170,7 +168,7 @@ public:
 
     void Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData);
     void Shadow_Detach(ShadowAttachData& shadowAttachData);
-    void Shadow_SetCallback(ShadowCallback* shadowCallback) { m_shadowCallback = shadowCallback; } // TODO: fix naming here too?
+    void Shadow_SetCallback(IShadowCallback* shadowCallback) { m_shadowCallback = shadowCallback; } // TODO: fix naming here too?
 
     void SetPreRotateMatrix(const glm::matrix& matrix);
     glm::matrix GetPreRotateMatrix() const;
@@ -270,7 +268,7 @@ private:
     unsigned int m_width;
     unsigned int m_height;
     LightingConfig m_lightingConfig;
-    ShadowCallback* m_shadowCallback;
+    IShadowCallback* m_shadowCallback;
 
     std::vector<DebugMarker> m_debugMarkers;
 

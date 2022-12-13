@@ -3,7 +3,8 @@
 #include "Renderer/Pass/Pass.h"
 
 // data for Receiver pass to use to refer back to the Caster pass
-struct ShadowPassConfig : ShadowCallback
+// TODO: in practice this is a bit more than a callback, we could move m_attachData into Caster and just make this a springboard)
+struct ShadowCallback : IShadowCallback
 {
     // pass-creation-time data
     class ShadowCasterSceneRendererPass* m_pass;
@@ -14,7 +15,7 @@ struct ShadowPassConfig : ShadowCallback
     // sub-pass gather time callback
     void ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
 
-    // ShadowCallback implementation, called by RenderAPI
+    // IShadowCallback implementation, called by RenderAPI
     const ShadowAttachData* GetAttachData() override { return &m_attachData; }
     const ShadowFameData* GetFrameData() override;
 

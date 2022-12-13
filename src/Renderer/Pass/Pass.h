@@ -28,7 +28,7 @@ class RenderPass;
 class Material;
 class Texture;
 struct PipelineStateVariant;
-struct ShadowPassConfig;
+struct ShadowCallback;
 
 class Pass : public TweakClass
 {

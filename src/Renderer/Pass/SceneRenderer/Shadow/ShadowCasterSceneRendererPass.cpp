@@ -24,7 +24,7 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     , m_debugPass(nullptr)
     , m_debugQueue(nullptr)
 {
-    m_shadowPassConfig.m_pass = this;
+    m_shadowCallback.m_pass = this;
 
 #if 1
     RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
@@ -116,7 +116,7 @@ void ShadowCasterSceneRendererPass::Attach_SetOutputTextures(Device* device, con
 {
     SceneRendererPass::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
 
-    if (m_shadowPassConfig.m_attachData.m_textureSampler != nullptr)
+    if (m_shadowCallback.m_attachData.m_textureSampler != nullptr)
         return; // shim since we are called per subpass
 
     TextureSamplerSetup sampler;
@@ -124,15 +124,15 @@ void ShadowCasterSceneRendererPass::Attach_SetOutputTextures(Device* device, con
     //sampler.m_border = TextureSamplerSetup::Border_OpaqueWhite;
 
     Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
-    device->Shadow_Attach(depthTexture, sampler, m_shadowPassConfig.m_attachData);
+    device->Shadow_Attach(depthTexture, sampler, m_shadowCallback.m_attachData);
 }
 
 void ShadowCasterSceneRendererPass::Detach(Device* device)
 {
-    if (m_shadowPassConfig.m_attachData.m_textureSampler == nullptr)
+    if (m_shadowCallback.m_attachData.m_textureSampler == nullptr)
         return; // shim since we are called per subpass
 
-    device->Shadow_Detach(m_shadowPassConfig.m_attachData);
+    device->Shadow_Detach(m_shadowCallback.m_attachData);
 }
 
 // retain some data we'll need during the Render() passes
