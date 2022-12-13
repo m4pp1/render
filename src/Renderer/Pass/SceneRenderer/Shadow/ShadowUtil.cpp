@@ -35,8 +35,14 @@
 #include "Maths/MiscGLM.h"
 #include "System/Log.h"
 
+// obviously spammy
 //#define DEBUG_SHADOWUTIL_LOGGING
-//#define DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO // generally a bad idea
+
+// generally a bad idea, but might be useful again
+//#define DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO 
+
+// either this should be off in release, or the functions should be noop. see also DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
+#define DEBUG_SHADOWUTIL_RENDER 
 
 // calculate worldspace points from game camera's frustum
 struct FrustumPoints
@@ -154,28 +160,6 @@ struct FrustumPoints
     }
 };
 
-static void CalculateMinMax(glm::vec3* points, const size_t numPoints, glm::vec3& outMin, glm::vec3& outMax)
-{
-    outMin = {  INFINITY,  INFINITY ,  INFINITY };
-    outMax = { -INFINITY, -INFINITY , -INFINITY };
-
-    for (size_t i = 0; i < numPoints; ++i)
-    {
-#if 0 // test later?
-        outMin = glm::min(outMin, points[i]);
-        outMax = glm::max(outMax, points[i]);
-#else
-        outMin.x = std::min(outMin.x, points[i].x);
-        outMin.y = std::min(outMin.y, points[i].y);
-        outMin.z = std::min(outMin.z, points[i].z);
-
-        outMax.x = std::max(outMax.x, points[i].x);
-        outMax.y = std::max(outMax.y, points[i].y);
-        outMax.z = std::max(outMax.z, points[i].z);
-#endif
-    }
-}
-
 // form a clip rect for the shadowmap which encapsulates the scene camera's view (which we can use to build our ortho matrix)
 // - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
 // - which links to
@@ -197,7 +181,7 @@ struct ClipRange
 
         FrustumPoints frustumPoints(sceneCamera, frustumParams);
 
-        #if 1 // either this should be off in release, or the functions should be noop
+        #ifdef DEBUG_SHADOWUTIL_RENDER
         if (debugQueue)
         {
             debugQueue->AddSphere(sceneCamera.GetAtPos(), 0.01f);
@@ -220,7 +204,7 @@ struct ClipRange
             frustumToLightView[i] = lightView * glm::vec4(frustumPoints.points[i], 1.0f);
         }
 
-        // calculate bounding
+        // calculate bounding (nb. could use glm::min() which takes vec3s)
         glm::vec3 vMin = { INFINITY,  INFINITY ,  INFINITY };
         glm::vec3 vMax = { -INFINITY, -INFINITY , -INFINITY };
         for (int i = 0; i < 8; ++i)
@@ -234,6 +218,7 @@ struct ClipRange
             vMax.z = std::max(vMax.z, frustumToLightView[i].z);
         }
 
+        // set members
         xRange[0] = vMin.x;
         xRange[1] = vMax.x;
 
@@ -243,6 +228,7 @@ struct ClipRange
         // note: 
         // - original code uses -vMax.z, -vMin.z
         // - mjp advocated the same, and calls out the values should be negative in the first place
+        // at time of writing i stomp on these
         zRange[0] = vMin.z;
         zRange[1] = vMax.z;
     }
@@ -304,6 +290,8 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         outLightCamera.LookAt(lightCameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, upVector);
     else
     {
+        // note: i generate a LookAt matrix with some position in here, which others don't seem to
+        // most of the actual offsetting of the camera is done using the (ortho) projection matrix clip values
 #if 1
         // quirk: this doesn't use cameraLookScale
         // bad: light.m_vector is assumed to be worldspace
