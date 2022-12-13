@@ -17,6 +17,9 @@ struct DX11Globals
     void Attach();
     void Detach();
 
+    void Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData);
+    void Shadow_Detach(ShadowAttachData& shadowAttachData);
+
     DXGI_FORMAT SRGBiseFormat(DXGI_FORMAT format);
 
     // if your shader uses depthStencil as a texture source (ie. a 'ShaderResource'), you need to set readOnlyDepthStencil or dx will NULL the input texture

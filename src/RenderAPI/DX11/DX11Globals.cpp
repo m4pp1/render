@@ -282,6 +282,28 @@ void DX11Globals::Detach()
 {
 }
 
+void DX11Globals::Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData)
+{
+    // create sampler
+    outShadowAttachData.m_textureSampler = g_device->CreateTextureSampler(samplerSetup);
+
+    // get srv
+    TextureViewData all;
+    all.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere
+    all.m_layerIndex = TextureViewData::AllLayers;
+    outShadowAttachData.m_SRV = ((DX11Texture*)shadowTexture)->GetSRV(all);
+}
+
+void DX11Globals::Shadow_Detach(ShadowAttachData& shadowAttachData)
+{
+    assert(shadowAttachData.m_textureSampler && shadowAttachData.m_SRV);
+
+    delete shadowAttachData.m_textureSampler;
+    shadowAttachData.m_textureSampler = nullptr;
+
+    shadowAttachData.m_SRV = nullptr; // this /could/ be considered leaked
+}
+
 void DX11Globals::SetRenderTargets(ID3D11RenderTargetView** renderTargetViews, unsigned int numRenderTargets, ID3D11DepthStencilView* depthStencilView)
 {
     ClearShaderResources(); // workaround for depth buffer left set as an srv

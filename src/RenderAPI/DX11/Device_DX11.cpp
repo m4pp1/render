@@ -890,24 +890,12 @@ void Device::SetSingleLightPushConstants(const Light& srcLight, const glm::matri
 
 void Device::Shadow_Attach(Texture* shadowTexture, const TextureSamplerSetup& samplerSetup, ShadowAttachData& outShadowAttachData)
 {
-    // create sampler
-    outShadowAttachData.m_textureSampler = CreateTextureSampler(samplerSetup);
-
-    // get srv
-    TextureViewData all;
-    all.m_mipIndex = TextureViewData::AllMips; // see comment in TextureViewData ctor, this code is getting everywhere
-    all.m_layerIndex = TextureViewData::AllLayers;
-    outShadowAttachData.m_SRV = ((DX11Texture*)shadowTexture)->GetSRV(all);
+    gDX11.Shadow_Attach(shadowTexture, samplerSetup, outShadowAttachData);
 }
 
 void Device::Shadow_Detach(ShadowAttachData& shadowAttachData)
 {
-    assert(shadowAttachData.m_textureSampler && shadowAttachData.m_SRV);
-
-    delete shadowAttachData.m_textureSampler;
-    shadowAttachData.m_textureSampler = nullptr;
-
-    shadowAttachData.m_SRV = nullptr; // this /could/ be considered leaked
+    gDX11.Shadow_Detach(shadowAttachData);
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)
