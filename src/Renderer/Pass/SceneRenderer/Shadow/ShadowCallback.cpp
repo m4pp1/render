@@ -19,13 +19,3 @@ const ShadowFameData* ShadowCallback::GetFrameData()
 {
     return &m_pass->m_shadowFrameData;
 }
-
-void ShadowCallback::BeginMainPass(Device* device)
-{
-    device->Shadow_SetCallback(this);
-}
-
-void ShadowCallback::EndMainPass(Device* device)
-{
-    device->Shadow_SetCallback(nullptr);
-}

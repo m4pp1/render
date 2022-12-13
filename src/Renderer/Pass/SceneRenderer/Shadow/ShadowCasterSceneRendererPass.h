@@ -52,7 +52,7 @@ private:
     void ReConfigure(const int layer);
 
 private:
-    ShadowCallback m_shadowCallback; // TODO: ShadowCallback
+    ShadowCallback m_shadowCallback;
 
     PipelineStateVariant m_pipelineStateVariant;
     ShadowConstants m_shadowParams;

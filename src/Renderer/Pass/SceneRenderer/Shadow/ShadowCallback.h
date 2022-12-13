@@ -18,8 +18,4 @@ struct ShadowCallback : IShadowCallback
     // IShadowCallback implementation, called by RenderAPI
     const ShadowAttachData* GetAttachData() override { return &m_attachData; }
     const ShadowFameData* GetFrameData() override;
-
-    // helpers used during Pass rendering
-    void BeginMainPass(Device* device);
-    void EndMainPass(Device* device);
 };

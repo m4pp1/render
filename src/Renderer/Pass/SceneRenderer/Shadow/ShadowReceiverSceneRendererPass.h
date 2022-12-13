@@ -1,6 +1,7 @@
 #pragma once
 #include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCallback.h"
+#include "RenderAPI/Device.h"
 
 class ShadowReceiverSceneRendererPass : public SceneRendererPass
 {
@@ -13,8 +14,7 @@ public:
 
     void Begin(Device* device)
     {
-        if (m_shadowCallback)
-            m_shadowCallback->BeginMainPass(device);
+        device->Shadow_SetCallback(m_shadowCallback);
 
         SceneRendererPass::Begin(device);
     }
@@ -23,8 +23,7 @@ public:
     {
         SceneRendererPass::End(device);
 
-        if (m_shadowCallback)
-            m_shadowCallback->EndMainPass(device);
+        device->Shadow_SetCallback(nullptr);
     }
 
 private:
