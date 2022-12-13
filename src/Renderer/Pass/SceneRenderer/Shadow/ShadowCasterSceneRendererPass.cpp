@@ -9,7 +9,7 @@
 #include "System/Log.h"
 #include "System/Input.h"
 
-// enable to only capture on startup, or when you press key
+// enable to only capture on startup, or when you press key (helps visualise what we're rendering)
 //#define DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
 
 #ifdef CASCADING_SHADOW_MAPS

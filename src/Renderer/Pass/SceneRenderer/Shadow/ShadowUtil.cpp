@@ -1,14 +1,44 @@
+/*
+ * - except the plumbing, the heftiest chunk of shadow code is generating a decent shadow (camera) matrix to use during casting and receiving 
+ *   (receiving: applying that same 'light camera' matrix to your geometry and depth comparing to see if we hit a caster before we hit the geometry we are rendering)
+ * - the key thing (especially when not using cascades, but it applies there too) is to make sure your caster camera view is clipped to
+ *   game camera (players) view as best as possible as this gives the best chance of decent shadow resolution
+ * 
+ * approaches
+ * - i've seen several approaches to this (many are gl, which has coordinate system differences, eg. up vector is {1,0,0}, internal ortho matrix build is different
+ * - the comment in CalculateClipRect() describes what i've leant on.
+ *   it's not clear if the poster ever actually got it working.
+ *   my major stumbling point with cascades was getting 'off by one' in Shadows.hlsl's CalculateBlends() meaning we sampled outside the correct cascade.
+ *   i've just layered cascades onto this
+ * - mjp helping: https://gamedev.net/forums/topic/505893-orthographic-projection-for-shadow-mapping/505893/
+ *   the history for this file contains an attempt at mjp's solution
+ * - https://github.com/emeiri/ogldev/blob/master/tutorial49/tutorial49.cpp
+ *   this is an actual working implementation which closely resembles what i went for (well, it builds with some hacks) in gl
+ * - nvidia https://developer.download.nvidia.com/SDK/10.5/opengl/src/cascaded_shadow_maps/doc/cascaded_shadow_maps.pdf
+ *   - source code: https://developer.download.nvidia.com/SDK/10.5/opengl/screenshots/samples/cascaded_shadow_maps.html
+ *   - uses funky thinks like shadow2DArray(), which lets the api do the depth compare for you
+ *   - iirc it explicitly uses pow() cascade depths, which is probably a good mindset to be in
+ * - ms: https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps
+ *   - source code: https://github.com/walbourn/directx-sdk-samples/blob/main/CascadedShadowMaps11/CascadedShadowMaps11.cpp
+ *   - bit of a hairy read, but you can pick at it and learn quite a lot.
+ *     generally the terms used turn up in the source code's comments
+ *   - the cascade selection is far better than what i have here (both the dot() and beyond)
+ * - mjp detail: https://therealmjp.github.io/posts/shadow-maps/
+ *   - iirc not read this yet
+ */
+
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowUtil.h"
 #include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "RenderAPI/Core/Light/Light.h"
-#include "System/Log.h"
-#include "RenderAPI/Device.h" // TEMP
 #include "Maths/MiscGLM.h"
+#include "System/Log.h"
 
-//#define TUTORIAL49
+//#define DEBUG_SHADOWUTIL_LOGGING
+//#define DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO // generally a bad idea
 
+// calculate worldspace points from game camera's frustum
 struct FrustumPoints
 {
     struct Params
@@ -146,17 +176,17 @@ static void CalculateMinMax(glm::vec3* points, const size_t numPoints, glm::vec3
     }
 }
 
+// form a clip rect for the shadowmap which encapsulates the scene camera's view (which we can use to build our ortho matrix)
+// - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
+// - which links to
+//   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
+//   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
 struct ClipRange
 {
     glm::vec2 xRange;
     glm::vec2 yRange;
     glm::vec2 zRange;
 
-    // attempt to form a clip rect for the shadowmap which encapsulates the scene camera's view
-    // - taken from first reply to https://gamedev.stackexchange.com/questions/193929/how-to-move-the-shadow-map-with-the-camera
-    // - which links to
-    //   - http://www.lighthouse3d.com/tutorials/view-frustum-culling/geometric-approach-extracting-the-planes/
-    //   - https://community.khronos.org/t/calculating-tight-ortho-projection-matrix-for-shadow-mapping/105588
     void CalculateClipRect(const Camera& sceneCamera, const Camera& lightCamera, const float zNear, const float zFar, DebugQueue* debugQueue)
     {
         // get the worldspace scene camera frustum points
@@ -230,7 +260,7 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
 #endif
 
     glm::vec3 lightCameraPos;
-    glm::vec3 upVector(0, 1, 0); // TODO:
+    glm::vec3 upVector(0, 1, 0);
     if (light.m_isPoint)
     {
         #if 0 // tie to the scene camera for sanity checking
@@ -268,117 +298,13 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
 
     assert(cppShadowParams.inited);
 
-#if 0 // possibly i've messed up, but this doesn't improve landscape and causes problems (with current values) in terrain, so i'm leaving this
-    //
-    // https://gamedev.net/forums/topic/505893-orthographic-projection-for-shadow-mapping/505893/
-    // - mjp's implementation
-    //   he has sample code on the same page which has lost it's formatting
-    //   the OP posts his interpretation on the next page, which still has problems
-    // - i'm still not getting negative min/max values, which both approaches have suggested should happen,
-    //   which strikes me as strange (though i think he's saying that is a right hand coordinate system issue, i use left-handed)
-    // - i'd also somehow imagined it would improve when looking accross the map, 
-    //   but that doesn't make any sense as the light always defines the direction, not the viewer :P
-    // - with useDistanceOverrideAsNearClipOffset on
-    //   - set orhoZFar at ~10 and use distanceOffset 10 to push camera behind viewer to handle 'shadow caster is behind camera'
-    //   - bias can be 0.5 instead of 0.05 now otherwise we get shadow artefacts on the main object
-    // - with it off, set distanceOverride directly to ~10
-    // - nearClipOffset is for pushing the camera behind the viewer, 
-    // - hopefully cascading shadow maps would improve both casess
-
-    float nearClip = sceneCamera.GetZNear();
-    float farClip = sceneCamera.GetZFar();
-    const bool useDistanceOverrideAsNearClipOffset = true;
-
-    // Figure out the world-space location of all 8 corners of the view frustum (this tutorial can show you how to do it)
-
-    CalculatePointsParams pointsParams;
-    #if 1
-    pointsParams.useLegacy = true;
-    nearClip = pointsParams.legacyNearClip = shadowParams.m_cpp.orthoZNear;
-    farClip = pointsParams.legacyFarClip = shadowParams.m_cpp.orthoZFar;
-    #else
-    pointsParams.useLegacy = false;
-    #endif
-
-    if (!useDistanceOverrideAsNearClipOffset && cppShadowParams.distanceOverride)
-        farClip = pointsParams.legacyFarClip = cppShadowParams.distanceOverride;
-
-    Points wsSceneCameraPoints;
-    CalculatePoints(sceneCamera, pointsParams, wsSceneCameraPoints);
-
-    // Find the centroid of the frustum (add all points together, divide by 8)
-
-    glm::vec3 wsSceneCameraCentroid = glm::zero<glm::vec3>();
-    for (int i = 0; i < 8; ++i)
-        wsSceneCameraCentroid += wsSceneCameraPoints.points[i];
-    wsSceneCameraCentroid *= (1.0f / 8.0f);
-
-    // Start at the centroid, and move back in the opposite direction of the light by an amount equal to the camera's farClip. 
-    // This is the temporary working position for the light
-
-    #if 1 // generic approach
-    glm::vec3 wsLook(glm::normalize(-lightCameraPos));
-    #else // simpler case for testing
-    assert(light.m_isPoint == false);
-    assert(light.m_worldSpaceDirectional == true);
-    glm::vec3 wsLook = glm::normalize(light.m_vector);
-    #endif
-
-    #if 0
-    glm::vec3 wsTempWorkingPos = wsSceneCameraCentroid - (wsLook * farClip);
-    #else // sample code uses a custom farClip just here (ie. not in the sceneCamera matrix), didn't seem to help
-    float nearClipOffset = useDistanceOverrideAsNearClipOffset ? cppShadowParams.distanceOverride : 0.0f;
-    float distFromCentroid = farClip + nearClipOffset;
-    glm::vec3 wsTempWorkingPos = wsSceneCameraCentroid - (wsLook * distFromCentroid);
-    #endif
-
-    // Create a view matrix using a LookAt function. 
-    // The position is the temporary working position derived in the last step, the lookAt point is the centroid.
-    // (my note: i seem to get a positive look.w regardless, idk if this is the problem)
-
-    outLightCamera.LookAt(wsTempWorkingPos, wsSceneCameraCentroid, glm::vec3(0, 1, 0));
-    const glm::matrix& tempViewMatrix = outLightCamera.GetViewMatrix();
-
-    // Use this view matrix to find the location of the frustum corners with respect to our temporary working position 
-    // (multiply the positions with the view matrix)
-
-    glm::vec3 vsTempPoints[8]; // strictly 'light space'
-    for (int i = 0; i < 8; ++i)
-        vsTempPoints[i] = glm::transform(wsSceneCameraPoints.points[i], tempViewMatrix);
-
-    // Loop through the 8 light-space frustum corners we just calculated, and find the Min and Max X, Y, and Z.
-
-    glm::vec3 vsTempMin, vsTempMax;
-    CalculateMinMax(vsTempPoints, 8, vsTempMin, vsTempMax);
-
-    // Create an off-center orthographic projection matrix (using glOrtho) based on the min and max values. 
-    // Left would be min X, Right would be the max X, 
-    // Bottom would be min Y, Top would be max Y, 
-    // near would -maxZ, far would -minZ.
-
-    outLightCamera.SetOrthographic(
-        glm::vec2(vsTempMin.x, vsTempMax.x),
-        glm::vec2(vsTempMin.y, vsTempMax.y),
-        #if 0
-        -tempMax.z - nearClipOffset,
-        -tempMin.z
-        #else // since i still have positive numbers, i seem to have to use this
-        vsTempMin.z - nearClipOffset,
-        vsTempMax.z
-        #endif
-    );
-
-    // Use these view and projection matrices to render geometry to the shadow buffer.
-#else
     glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
     float zFarBoost = 0;
     if (cppShadowParams.forceCameraAt)
         outLightCamera.LookAt(lightCameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, upVector);
     else
     {
-#ifdef TUTORIAL49
-        outLightCamera.LookAt(glm::vec3(0,0,0), light.m_vector, upVector);
-#elif 1
+#if 1
         // quirk: this doesn't use cameraLookScale
         // bad: light.m_vector is assumed to be worldspace
         outLightCamera.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + light.m_vector, upVector);
@@ -415,168 +341,10 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
 
         // ** set orthoZFar = 20.0 for this **
         glm::vec3 normalizedLightVector = glm::normalize(light.m_vector);
-#if 0
-        lightCameraPos = sceneCamera.GetEyePos();
-
-
-
-        float zNear = sceneCamera.GetZNear();
-        zFar  = 10.0f; // use a distance which hasn't been massacred
-        zNear -= cppShadowParams.orthoZFar;
-
-        clipRange.CalculateClipRect(sceneCamera, outLightCamera, zNear, zFar, debugQueue);
-#elif 0
-        lightCameraPos = sceneCamera.GetEyePos();
-        lightCameraPos -= normalizedLightVector * cppShadowParams.orthoZFar;
-        outLightCamera.LookAt(lightCameraPos, /*lightCameraPos*/sceneCamera.GetEyePos() + light.m_vector, upVector);
-
-        Camera dummy;
-        dummy.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + glm::normalize(light.m_vector) * 1.0f, glm::vec3(0,1,0));
-        dummy.LookAt(sceneCamera.GetEyePos(), sceneCamera.GetEyePos() + glm::normalize(light.m_vector) * 2.0f, glm::vec3(0,1,0));
-        dummy.LookAt(lightCameraPos, /*lightCameraPos*/sceneCamera.GetEyePos() + light.m_vector, upVector);
-
-        zFar = 10.0f + cppShadowParams.orthoZFar;
-        clipRange.CalculateClipRect(/*sceneCamera*/dummy, outLightCamera, cppShadowParams.orthoZNear, zFar);
-#elif 0 // adjust the scene camera position for each cascade based on the hit position
-        zFar = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex]; // previously i'd done this in ShadowConstants::SetupLightCamera(), but i'm trying to get rid of that hack
-
-        glm::vec3 sceneCameraPos;
-        sceneCameraPos = hitPos - (normalizedLightVector * cppShadowParams.orthoZFar);
-
-        Camera dummySceneCamera;
-        dummySceneCamera.LookAt(sceneCameraPos, hitPos, upVector);
-        // eek - i haven't set the projection matrix, this will just use the default for now
-
-        // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
-        if (cppShadowParams.debugCascade != -1 && cppShadowParams.debugCascade != debugCascadeIndex)
-            debugQueue = nullptr;
-
-        clipRange.CalculateClipRect(dummySceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, debugQueue);
-
-        ShadowConstants& nonConstShadowParams = const_cast<ShadowConstants&>(shadowParams);
-        glm::vec3 p = sceneCameraPos;
-        p = glm::transform(p, outLightCamera.GetViewMatrix());
-        //p = glm::transform(p, sceneCamera.GetProjMatrix());
-        nonConstShadowParams.m_hlsl.fixedCascadeDistances[debugCascadeIndex] = p.z;
-#elif 0 // subdivide scene camera's frustum along z
-        float totalZNear = cppShadowParams.orthoZNear;
-        float totalZFar = glm::length(hitPos - sceneCamera.GetAtPos());
-
-        float fStart = (float)(debugCascadeIndex + 0) / (float)ShadowConstants::NumCascades;
-        float fEnd   = (float)(debugCascadeIndex + 1) / (float)ShadowConstants::NumCascades;
-
-        float totalZRange = totalZFar - totalZNear;
-        float customZNear = (fStart * totalZRange) + totalZNear;
-        float customZFar  = (fEnd * totalZRange) + totalZNear;
-
-        //ShadowConstants& nonConstShadowParams = const_cast<ShadowConstants&>(shadowParams);
-        //nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = 
-
-        //float customZNear = shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex];
-        //float customZFar = (debugCascadeIndex < 3) ? shadowParams.m_hlsl.cascadeDistances[debugCascadeIndex + 1] : 100.0f;
-
-        clipRange.CalculateClipRect(sceneCamera, outLightCamera, customZNear, customZFar, debugQueue);
-
-        ShadowConstants& nonConstShadowParams = const_cast<ShadowConstants&>(shadowParams);
-        glm::vec3 v(0, 0, customZFar);
-        //v = glm::transform(v, sceneCamera.GetViewMatrix());
-        nonConstShadowParams.m_hlsl.cascadeDistances[debugCascadeIndex] = v.z;
-#elif !defined(TUTORIAL49)
         clipRange.CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, debugQueue);
-#else
-        int indexReorder[8] = 
-        {
-            0, // bottom right near
-            2, // bottom left  near
-            1, // top    right near
-            3, // top    left  near
-
-            4, // bottom right far
-            6, // bottom left  far
-            5, // top    right far
-            7, // top    left  far
-        };
-        glm::vec3 ws[8];
-        glm::matrix sceneCam = sceneCamera.GetViewMatrix();
-        glm::matrix invSceneCam = glm::inverse(sceneCam);
-
-        float ar = 1.0f / sceneCamera.GetAspect(); // his ar is height/width, my Device::GetAspect() is width/height
-        //ar = (float)Device::Get()->GetHeight() / (float)Device::Get()->GetWidth();
-        float fov = sceneCamera.GetFOV() * 2.0f; // i think my fov is half what it's expecting
-
-        float tanHalfHFOV = tanf(fov / 2.0f);
-        float tanHalfVFOV = tanf((fov * ar) / 2.0f);
-
-        const ShadowConstants::HLSL& hlsl = shadowParams.m_hlsl;
-        float cascadeZN = debugCascadeIndex ? hlsl.cascadeDistances[debugCascadeIndex - 1] : 0;
-        float cascadeZF = hlsl.cascadeDistances[debugCascadeIndex];
-
-        float xn = cascadeZN * tanHalfHFOV;
-        float xf = cascadeZF * tanHalfHFOV;
-        float yn = cascadeZN * tanHalfVFOV;
-        float yf = cascadeZF * tanHalfVFOV;
-
-        glm::vec4 frustumCorners[8] =
-        {
-            // near face
-            glm::vec4( xn,  yn, cascadeZN, 1.0),
-            glm::vec4(-xn,  yn, cascadeZN, 1.0),
-            glm::vec4( xn, -yn, cascadeZN, 1.0),
-            glm::vec4(-xn, -yn, cascadeZN, 1.0),
-
-            // far face
-            glm::vec4( xf,  yf, cascadeZF, 1.0),
-            glm::vec4(-xf,  yf, cascadeZF, 1.0),
-            glm::vec4( xf, -yf, cascadeZF, 1.0),
-            glm::vec4(-xf, -yf, cascadeZF, 1.0)
-        };
-
-        glm::vec4 frustumCornersL[8];
-
-        float minX = std::numeric_limits<float>::max();
-        float maxX = std::numeric_limits<float>::min();
-        float minY = std::numeric_limits<float>::max();
-        float maxY = std::numeric_limits<float>::min();
-        float minZ = std::numeric_limits<float>::max();
-        float maxZ = std::numeric_limits<float>::min();
-
-        for (int j = 0; j < 8; j++)
-        {
-            glm::vec4 vW = invSceneCam * frustumCorners[j]; // inverse view matrix, ie. move from view space to world space
-
-            ws[indexReorder[j]] = glm::vec3(vW);
-
-            frustumCornersL[j] = outLightCamera.GetViewMatrix() * vW;
-
-            minX = std::min(minX, frustumCornersL[j].x);
-            maxX = std::max(maxX, frustumCornersL[j].x);
-            minY = std::min(minY, frustumCornersL[j].y);
-            maxY = std::max(maxY, frustumCornersL[j].y);
-            minZ = std::min(minZ, frustumCornersL[j].z);
-            maxZ = std::max(maxZ, frustumCornersL[j].z);
-        }
-
-        clipRange.xRange[0] = minX;
-        clipRange.xRange[1] = maxX;
-
-        clipRange.yRange[0] = minY;
-        clipRange.yRange[1] = maxY;
-
-        clipRange.zRange[0] = minZ;
-        clipRange.zRange[1] = maxZ;
-
-        if (debugQueue)
-            debugQueue->AddCube(ws);
-
-        glm::vec4 vView(0, 0, hlsl.cascadeDistances[debugCascadeIndex], 1.0f);
-        glm::vec4 vClip = sceneCamera.GetProjMatrix() * vView;
-
-        ShadowConstants::HLSL& nonConstHlsl = const_cast<ShadowConstants::HLSL&>(shadowParams.m_hlsl);
-        nonConstHlsl.fixedCascadeDistances[debugCascadeIndex] = vClip.z;
-#endif
     }
 
-#if 1
+#ifdef DEBUG_SHADOWUTIL_LOGGING
     lightCameraPos = sceneCamera.GetEyePos();
     glm::vec3 cameraAt = /*lightCameraPos + light.m_vector*/outLightCamera.GetAtPos();
 
@@ -598,16 +366,15 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         //clipRange.zRange[1] = 10.0f + cppShadowParams.orthoZFar;
     }
 
-    #if 1
+#if !defined(DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO)
     outLightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);
-    #else // fudgy setup to check my problem isn't with ortho projection (this doesn't use the clip i've carefully calculated :P)
+#else // fudgy setup to check my problem isn't with ortho projection (this doesn't use the clip i've carefully calculated :P)
     Camera::PerspectiveVars vars;
     vars.m_fovy = lightCamera.GetFOV();
     vars.m_aspect = lightCamera.GetAspect();
     vars.m_zNear = lightCamera.GetZNear();
     vars.m_zFar = lightCamera.GetZFar();
     outLightCamera.SetPerspectiveVars(vars);
-    #endif
 #endif
 }
 
