@@ -340,7 +340,6 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         clipRange.zRange[0], clipRange.zRange[1]);
 #endif
 
-    // #TERRIBLE_FAR_CLIP_HACK
     if (cppShadowConstants.distanceOverride)
     {
         clipRange.zRange[0] = -2.0f;//cppShadowConstants.distanceOverride; // amount to pull the back by relative to the camera position (probably factor in 'zfar' rly)

@@ -279,10 +279,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             0);
         m_passChain->Setup_AddPass(m_shadowSceneRenderPass);
 
+        ShadowConstants& shadowConstants = m_shadowSceneRenderPass->GetShadowConstants();
         #ifdef TERRAIN_TEST
         bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
         m_shadowSceneRenderPass->InitShadowParams(false, dynamicFrustum);
+        shadowConstants.m_cpp.distanceOverride = 20.0f;
         #else
+        shadowConstants.m_cpp.cascadeDistances[3] = 200.0f;
+
         m_shadowSceneRenderPass->InitShadowParams(true, false);
         #endif
 

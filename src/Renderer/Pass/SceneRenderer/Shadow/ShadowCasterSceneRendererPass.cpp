@@ -27,7 +27,9 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
 {
     m_shadowCallback.m_pass = this;
 
-    //
+    // beware: this setup is fudged for TERRAIN_TEST, rather than the general case
+    // options can be overridden externally via GetShadowConstants()
+
     m_shadowConstants.m_cpp.cameraLookScale = -100.0f;
     m_shadowConstants.m_cpp.cameraAt = glm::vec3(0, 0, 0);
     m_shadowConstants.m_cpp.orthoXY = 4.0f; // extent
@@ -35,8 +37,6 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     m_shadowConstants.m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
     m_shadowConstants.m_cpp.distanceOverride = 0;
     m_shadowConstants.m_cpp.debugCascade = -1;
-
-    m_shadowConstants.m_cpp.distanceOverride = 20.0f; // #TERRIBLE_FAR_CLIP_HACK
 
     m_shadowConstants.m_hlsl.m_shadowBias = 0.005f;
     m_shadowConstants.m_hlsl.m_shadowStrength = 1.0f;

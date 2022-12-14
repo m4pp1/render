@@ -28,6 +28,7 @@ public:
 
     ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
+    ShadowConstants& GetShadowConstants() { return m_shadowConstants; }
     void SetDebugPass(DebugPass* debugPass, DebugQueue* debugQueue) { m_debugPass = debugPass; m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
     //void SetHitPos(const glm::vec3& hitPos) { m_hitPos = hitPos; }
