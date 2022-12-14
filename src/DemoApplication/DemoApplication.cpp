@@ -285,8 +285,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_shadowSceneRenderPass->InitShadowParams(false, dynamicFrustum);
         shadowConstants.m_cpp.distanceOverride = 20.0f;
         #else
-        shadowConstants.m_cpp.cascadeDistances[3] = 200.0f;
-
+        // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
         m_shadowSceneRenderPass->InitShadowParams(true, false);
         #endif
 

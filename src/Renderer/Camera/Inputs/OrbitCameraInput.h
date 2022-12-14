@@ -18,6 +18,7 @@ public:
     void DebugRender(Device* device);
 
 private:
+    glm::vec3           m_cameraPos;
     glm::vec3           m_cameraRot;
     float               m_cameraZoom;
     glm::vec3           m_sceneCentre;

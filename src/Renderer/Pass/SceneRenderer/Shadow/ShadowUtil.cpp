@@ -317,7 +317,9 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
     {
         clipRange.xRange = glm::vec2(-cppShadowConstants.orthoXY, cppShadowConstants.orthoXY);
         clipRange.yRange = glm::vec2(-cppShadowConstants.orthoXY, cppShadowConstants.orthoXY);
-        clipRange.zRange = glm::vec2(cppShadowConstants.orthoZNear, zFar);
+        // use orthoZFar directly, instead of a zFar: since cameraLookScale has pushed the viewer back so far this is a pain to update
+        // for useFixedOrthoBounds cascades are meaningless anyway, as we'd have to change the orthoXY to affect the actual 'zoom'
+        clipRange.zRange = glm::vec2(cppShadowConstants.orthoZNear, cppShadowConstants.orthoZFar);
     }
     else
     {
