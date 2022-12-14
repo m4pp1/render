@@ -237,7 +237,7 @@ struct ClipRange
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
 // - we only actually need the 'ShadowConstants::CPP', but the nested structs make it fiddly to forward declare
-void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowConstants& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, DebugQueue* debugQueue)
+void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowConstants& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, const float zFar, DebugQueue* debugQueue)
 {
     const ShadowConstants::CPP& cppShadowParams = shadowParams.m_cpp;
 
@@ -317,17 +317,11 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
     {
         clipRange.xRange = glm::vec2(-cppShadowParams.orthoXY, cppShadowParams.orthoXY);
         clipRange.yRange = glm::vec2(-cppShadowParams.orthoXY, cppShadowParams.orthoXY);
-        clipRange.zRange = glm::vec2(cppShadowParams.orthoZNear, cppShadowParams.orthoZFar);
+        clipRange.zRange = glm::vec2(cppShadowParams.orthoZNear, zFar);
     }
     else
     {
-        float zFar = cppShadowParams.orthoZFar;
-        //if (cppShadowParams.distanceOverride)
-        //    zFar = cppShadowParams.distanceOverride;
-        //
-        //zFar += zFarBoost;
-
-        // ** set orthoZFar = 20.0 for this **
+        // ** set zFar = 20.0 for this **
         glm::vec3 normalizedLightVector = glm::normalize(light.m_vector);
         clipRange.CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, debugQueue);
     }
@@ -340,7 +334,7 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         debugCascadeIndex,
         lightCameraPos.x, lightCameraPos.y, lightCameraPos.z,
         cameraAt.x, cameraAt.y, cameraAt.z,
-        cppShadowParams.orthoZFar,
+        zFar,
         clipRange.xRange[0], clipRange.xRange[1],
         clipRange.yRange[0], clipRange.yRange[1],
         clipRange.zRange[0], clipRange.zRange[1]);
@@ -351,7 +345,7 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
     {
         clipRange.zRange[0] = -2.0f;//cppShadowParams.distanceOverride; // amount to pull the back by relative to the camera position (probably factor in 'zfar' rly)
         clipRange.zRange[1] = cppShadowParams.distanceOverride;//20.0f; 
-        //clipRange.zRange[1] = 10.0f + cppShadowParams.orthoZFar;
+        //clipRange.zRange[1] = 10.0f + zFar;
     }
 
 #if !defined(DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO)
@@ -371,12 +365,13 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const int c
 {
 #if 1
     ShadowConstants data(shadowConstants);
+    float zFar = data.m_cpp.orthoZFar;
 
 #ifdef CASCADING_SHADOW_MAPS
     //if (data.m_cpp.useFixedOrthoBounds)
     //    data.m_cpp.orthoXY = data.m_hlsl.cascadeDistances[cascade]; // not really what the values were intended for, but it's something. useFixedOrthoBounds check elsewhere is correct.
     //else
-        data.m_cpp.orthoZFar = data.m_cpp.cascadeDistances[cascade];
+        zFar = data.m_cpp.cascadeDistances[cascade];
 #endif
 
 #if 0 // for a worldspace light, the position and vector aren't used anyway
@@ -393,10 +388,10 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const int c
     
     SetupLightCamera(dummyCamera, light, hitPos, dummyParams, outLightCamera, cascade, debugQueue);
 #else
-    SetupLightCamera(sceneCamera, light, data, outLightCamera, cascade, debugQueue);
+    SetupLightCamera(sceneCamera, light, data, outLightCamera, cascade, zFar, debugQueue);
 #endif
 
-#else // pass 'this' directly. we don't need to adjust orthoZFar any more, plus we can then write distances
+#else // pass 'this' directly. we don't need to adjust zFar any more, plus we can then write distances
     Frustum::SetupLightCamera(sceneCamera, light, hitPos, *this, outLightCamera, cascade, debugQueue);
 #endif
 
