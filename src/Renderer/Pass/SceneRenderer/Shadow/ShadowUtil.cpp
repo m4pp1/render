@@ -237,9 +237,9 @@ struct ClipRange
 // - this could have been in Light or Camera, but it feels like it should be with all the other shadow bounds related code.
 // - really the 'mucking around building world space directions based on flags' parts should be in Light
 // - we only actually need the 'ShadowConstants::CPP', but the nested structs make it fiddly to forward declare
-void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowConstants& shadowParams, Camera& outLightCamera, const int debugCascadeIndex, const float zFar, DebugQueue* debugQueue)
+void SetupLightCamera(const Camera& sceneCamera, const Light& light, const ShadowConstants& shadowConstants, Camera& outLightCamera, const int debugCascadeIndex, const float zFar, DebugQueue* debugQueue)
 {
-    const ShadowConstants::CPP& cppShadowParams = shadowParams.m_cpp;
+    const ShadowConstants::CPP& cppShadowConstants = shadowConstants.m_cpp;
 
 #if 0 // disable when working with GLOBAL_POS_LIGHT, as it disables shadows anyway
     assert(!m_isPoint); // TODO: handle point light camera setup
@@ -252,7 +252,7 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         #if 0 // tie to the scene camera for sanity checking
         lightCameraPos = sceneCamera->GetEyePos();
         #else // take from light position
-        lightCameraPos = -light.m_vector * cppShadowParams.cameraLookScale;
+        lightCameraPos = -light.m_vector * cppShadowConstants.cameraLookScale;
         #endif
     }
     else
@@ -279,15 +279,15 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         // - doesn't currently handle position lights
         // - look scale is negative, so we don't need an additional negate
         // - the look *at* is hardcoded value 'cameraAt', isn't relative to camera
-        lightCameraPos = worldSpaceLightVector * cppShadowParams.cameraLookScale;
+        lightCameraPos = worldSpaceLightVector * cppShadowConstants.cameraLookScale;
     }
 
-    assert(cppShadowParams.inited);
+    assert(cppShadowConstants.inited);
 
     glm::vec3 cameraLook = sceneCamera.GetAtPos() - sceneCamera.GetEyePos();
     float zFarBoost = 0;
-    if (cppShadowParams.forceCameraAt)
-        outLightCamera.LookAt(lightCameraPos, cppShadowParams.cameraAt/*sceneCamera->GetAtPos()*/, upVector);
+    if (cppShadowConstants.forceCameraAt)
+        outLightCamera.LookAt(lightCameraPos, cppShadowConstants.cameraAt/*sceneCamera->GetAtPos()*/, upVector);
     else
     {
         // note: i generate a LookAt matrix with some position in here, which others don't seem to
@@ -299,31 +299,31 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
 #else
         glm::vec3 wsLightVector(light.m_vector); // wrong, but at least documented :P
         glm::vec3 wsAt = sceneCamera.GetEyePos();
-        glm::vec3 wsEye = wsAt + (wsLightVector * cppShadowParams.cameraLookScale);
+        glm::vec3 wsEye = wsAt + (wsLightVector * cppShadowConstants.cameraLookScale);
 
-        // this works fine until we want a positive cppShadowParams.cameraLookScale, when the look vector flips
+        // this works fine until we want a positive cppShadowConstants.cameraLookScale, when the look vector flips
         outLightCamera.LookAt(wsEye, wsAt, upVector);
-        zFarBoost = -cppShadowParams.cameraLookScale; // if we push the camera back, we need to increase far clip the same amount or we'll see less
+        zFarBoost = -cppShadowConstants.cameraLookScale; // if we push the camera back, we need to increase far clip the same amount or we'll see less
 #endif
     }
 
     // restrict debug vis to one cascade. fiddly to actually use because of the freeze logic (ie. set value, press '1' to unfreeze for a frame, view)
-    if (cppShadowParams.debugCascade != -1 && cppShadowParams.debugCascade != debugCascadeIndex)
+    if (cppShadowConstants.debugCascade != -1 && cppShadowConstants.debugCascade != debugCascadeIndex)
         debugQueue = nullptr;
 
     // generate a clip rect from sceneCamera, which we'll then pass to SetOrthographic()
     ClipRange clipRange;
-    if (cppShadowParams.useFixedOrthoBounds)
+    if (cppShadowConstants.useFixedOrthoBounds)
     {
-        clipRange.xRange = glm::vec2(-cppShadowParams.orthoXY, cppShadowParams.orthoXY);
-        clipRange.yRange = glm::vec2(-cppShadowParams.orthoXY, cppShadowParams.orthoXY);
-        clipRange.zRange = glm::vec2(cppShadowParams.orthoZNear, zFar);
+        clipRange.xRange = glm::vec2(-cppShadowConstants.orthoXY, cppShadowConstants.orthoXY);
+        clipRange.yRange = glm::vec2(-cppShadowConstants.orthoXY, cppShadowConstants.orthoXY);
+        clipRange.zRange = glm::vec2(cppShadowConstants.orthoZNear, zFar);
     }
     else
     {
         // ** set zFar = 20.0 for this **
         glm::vec3 normalizedLightVector = glm::normalize(light.m_vector);
-        clipRange.CalculateClipRect(sceneCamera, outLightCamera, cppShadowParams.orthoZNear, zFar, debugQueue);
+        clipRange.CalculateClipRect(sceneCamera, outLightCamera, cppShadowConstants.orthoZNear, zFar, debugQueue);
     }
 
 #ifdef DEBUG_SHADOWUTIL_LOGGING
@@ -341,10 +341,10 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
 #endif
 
     // #TERRIBLE_FAR_CLIP_HACK
-    if (cppShadowParams.distanceOverride)
+    if (cppShadowConstants.distanceOverride)
     {
-        clipRange.zRange[0] = -2.0f;//cppShadowParams.distanceOverride; // amount to pull the back by relative to the camera position (probably factor in 'zfar' rly)
-        clipRange.zRange[1] = cppShadowParams.distanceOverride;//20.0f; 
+        clipRange.zRange[0] = -2.0f;//cppShadowConstants.distanceOverride; // amount to pull the back by relative to the camera position (probably factor in 'zfar' rly)
+        clipRange.zRange[1] = cppShadowConstants.distanceOverride;//20.0f; 
         //clipRange.zRange[1] = 10.0f + zFar;
     }
 

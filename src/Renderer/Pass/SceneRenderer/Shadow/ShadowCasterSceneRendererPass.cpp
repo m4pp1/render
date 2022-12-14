@@ -28,72 +28,72 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     m_shadowCallback.m_pass = this;
 
     //
-    m_shadowParams.m_cpp.cameraLookScale = -100.0f;
-    m_shadowParams.m_cpp.cameraAt = glm::vec3(0, 0, 0);
-    m_shadowParams.m_cpp.orthoXY = 4.0f; // extent
-    m_shadowParams.m_cpp.orthoZNear = 0.01f;
-    m_shadowParams.m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
-    m_shadowParams.m_cpp.distanceOverride = 0;
-    m_shadowParams.m_cpp.debugCascade = -1;
+    m_shadowConstants.m_cpp.cameraLookScale = -100.0f;
+    m_shadowConstants.m_cpp.cameraAt = glm::vec3(0, 0, 0);
+    m_shadowConstants.m_cpp.orthoXY = 4.0f; // extent
+    m_shadowConstants.m_cpp.orthoZNear = 0.01f;
+    m_shadowConstants.m_cpp.orthoZFar = 1000.0f; // (you'd think sceneCamera->GetZFar(), but doesn't work out)
+    m_shadowConstants.m_cpp.distanceOverride = 0;
+    m_shadowConstants.m_cpp.debugCascade = -1;
 
-    m_shadowParams.m_cpp.distanceOverride = 20.0f; // #TERRIBLE_FAR_CLIP_HACK
+    m_shadowConstants.m_cpp.distanceOverride = 20.0f; // #TERRIBLE_FAR_CLIP_HACK
 
-    m_shadowParams.m_hlsl.m_shadowBias = 0.005f;
-    m_shadowParams.m_hlsl.m_shadowStrength = 1.0f;
-    m_shadowParams.m_hlsl.m_cascadeDepthBias = 0;// -2.0f;
+    m_shadowConstants.m_hlsl.m_shadowBias = 0.005f;
+    m_shadowConstants.m_hlsl.m_shadowStrength = 1.0f;
+    m_shadowConstants.m_hlsl.m_cascadeDepthBias = 0;// -2.0f;
 
     //
 #if 1
-    RegisterFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, 0);
+    RegisterFloat("Shadows.cameraLookScale", m_shadowConstants.m_cpp.cameraLookScale, 0);
 #else
-    RegisterRangedFloat("Shadows.cameraLookScale", m_shadowParams.m_cpp.cameraLookScale, -100.0f, -0.01f);
+    RegisterRangedFloat("Shadows.cameraLookScale", m_shadowConstants.m_cpp.cameraLookScale, -100.0f, -0.01f);
 #endif
 
-    RegisterRangedFloat("Shadows.orthoXY", m_shadowParams.m_cpp.orthoXY, 1.0f, 10.0f);
-    RegisterFloat("Shadows.orthoZNear", m_shadowParams.m_cpp.orthoZNear, 0);
-    RegisterFloat("Shadows.orthoZFar", m_shadowParams.m_cpp.orthoZFar, 0);
+    RegisterRangedFloat("Shadows.orthoXY", m_shadowConstants.m_cpp.orthoXY, 1.0f, 10.0f);
+    RegisterFloat("Shadows.orthoZNear", m_shadowConstants.m_cpp.orthoZNear, 0);
+    RegisterFloat("Shadows.orthoZFar", m_shadowConstants.m_cpp.orthoZFar, 0);
 
     for (int i = 0; i < ShadowConstants::NumCascades; ++i)
     {
         char buf[256];
         sprintf_s(buf, "Shadows.cascade%d", i);
-        RegisterFloat(buf, m_shadowParams.m_cpp.cascadeDistances[i], 0);
+        RegisterFloat(buf, m_shadowConstants.m_cpp.cascadeDistances[i], 0);
     }
 
-    m_shadowParams.m_cpp.cascadeDistances[0] = 2.0f;
-    m_shadowParams.m_cpp.cascadeDistances[1] = 5.0f;
-    m_shadowParams.m_cpp.cascadeDistances[2] = 10.0f;
-    m_shadowParams.m_cpp.cascadeDistances[3] = 20.0f;
+    m_shadowConstants.m_cpp.cascadeDistances[0] = 2.0f;
+    m_shadowConstants.m_cpp.cascadeDistances[1] = 5.0f;
+    m_shadowConstants.m_cpp.cascadeDistances[2] = 10.0f;
+    m_shadowConstants.m_cpp.cascadeDistances[3] = 20.0f;
 
-    RegisterFloat("Shadows.bias", m_shadowParams.m_hlsl.m_shadowBias, 0);
+    RegisterFloat("Shadows.bias", m_shadowConstants.m_hlsl.m_shadowBias, 0);
 
-    RegisterRangedFloat("Shadows.strength", m_shadowParams.m_hlsl.m_shadowStrength, 0.0f, 1.0f, 0);
-    RegisterRangedFloat("Shadows.cascadeDepthBias", m_shadowParams.m_hlsl.m_cascadeDepthBias, -5.0f, 5.0f, 0);
+    RegisterRangedFloat("Shadows.strength", m_shadowConstants.m_hlsl.m_shadowStrength, 0.0f, 1.0f, 0);
+    RegisterRangedFloat("Shadows.cascadeDepthBias", m_shadowConstants.m_hlsl.m_cascadeDepthBias, -5.0f, 5.0f, 0);
 
 #if 1
-    RegisterRangedFloat("Shadows.distanceOverride", m_shadowParams.m_cpp.distanceOverride, -10.0f, 20.0f, 0);
+    RegisterRangedFloat("Shadows.distanceOverride", m_shadowConstants.m_cpp.distanceOverride, -10.0f, 20.0f, 0);
 #else
-    RegisterFloat("Shadows.distanceOverride", m_shadowParams.m_cpp.distanceOverride);
+    RegisterFloat("Shadows.distanceOverride", m_shadowConstants.m_cpp.distanceOverride);
 #endif
 
-    RegisterInt("Shadows.debugCascade", m_shadowParams.m_cpp.debugCascade);
+    RegisterInt("Shadows.debugCascade", m_shadowConstants.m_cpp.debugCascade);
 }
 
 void ShadowCasterSceneRendererPass::InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum)
 {
-    m_shadowParams.m_cpp.inited = true;
+    m_shadowConstants.m_cpp.inited = true;
 
-    m_shadowParams.m_cpp.forceCameraAt = forceCameraAt;
-    m_shadowParams.m_cpp.useFixedOrthoBounds = !dynamicFrustum;
+    m_shadowConstants.m_cpp.forceCameraAt = forceCameraAt;
+    m_shadowConstants.m_cpp.useFixedOrthoBounds = !dynamicFrustum;
 
     // these values are more suitable when using the ShadowUtil::CalculateClipRect() path in ShadowUtil::SetupLightCamera()
-    m_shadowParams.m_cpp.orthoZFar = forceCameraAt ? 200.0f : 20.0f;
-    m_shadowParams.m_hlsl.m_shadowBias = 0.05f;
+    m_shadowConstants.m_cpp.orthoZFar = forceCameraAt ? 200.0f : 20.0f;
+    m_shadowConstants.m_hlsl.m_shadowBias = 0.05f;
 }
 
 void ShadowCasterSceneRendererPass::OverrideZFar(const float zFar)
 {
-    m_shadowParams.m_cpp.orthoZFar = zFar;
+    m_shadowConstants.m_cpp.orthoZFar = zFar;
 }
 
 void ShadowCasterSceneRendererPass::TweakEventRaised(int id)
@@ -178,7 +178,7 @@ void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
     if (!layer)
         m_debugQueue->AddSphere(m_hitPos, 1.0f);
 
-    SetupLightCamera(m_shadowCamera, m_light, layer, m_shadowParams, m_debugQueue, m_lightCamera);
+    SetupLightCamera(m_shadowCamera, m_light, layer, m_shadowConstants, m_debugQueue, m_lightCamera);
     Configure(m_view, &m_lightCamera, m_scene, m_viewLighting); // note: this corrupts m_camera for subsequent passes, hence us keeping m_sceneCamera
 
     m_shadowFrameData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
@@ -227,5 +227,5 @@ void ShadowCasterSceneRendererPass::End(Device* device)
 {
     SceneRendererPass::End(device);
 
-    m_shadowFrameData.m_hlsl = m_shadowParams.m_hlsl;
+    m_shadowFrameData.m_hlsl = m_shadowConstants.m_hlsl;
 }

@@ -55,7 +55,7 @@ private:
     ShadowCallback m_shadowCallback;
 
     PipelineStateVariant m_pipelineStateVariant;
-    ShadowConstants m_shadowParams;
+    ShadowConstants m_shadowConstants;
     ShadowFameData m_shadowFrameData;
 
     Camera* m_sceneCamera;
