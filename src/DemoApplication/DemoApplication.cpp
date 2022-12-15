@@ -335,7 +335,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterInitable(m_debugPass);
 
         #ifdef USE_SHADOWS
-        m_shadowSceneRenderPass->SetDebugPass(m_debugPass, m_debugPass->GetDebugQueue());
+        m_shadowSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
         #endif
 
         if (m_options.m_postProc)
@@ -636,9 +636,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         if (maxDist)
         {
             //Log("hit at dist %.02f\n", maxDist);
-            //m_debugPass->SetHitPos(true, hitPos);
             m_shadowSceneRenderPass->OverrideZFar(maxDist);
-            //m_shadowSceneRenderPass->SetHitPos(hitPos);
             hitPlane = true;
         }
     }
@@ -646,8 +644,6 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     if (!hitPlane)
     {
-        //m_debugPass->SetHitPos(false, glm::vec3(0));
-
         // TODO: set hit pos to be some arbitrary far distance from the camera (eg. far clip) along the camera ray
         //m_shadowSceneRenderPass->SetHitPos(hitPos);
     }

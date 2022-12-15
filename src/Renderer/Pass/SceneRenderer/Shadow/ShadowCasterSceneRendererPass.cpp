@@ -22,7 +22,6 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
     , m_capureCamera(true)
-    , m_debugPass(nullptr)
     , m_debugQueue(nullptr)
 {
     m_shadowCallback.m_pass = this;
@@ -183,14 +182,6 @@ void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
 
     m_shadowFrameData.m_lightData.m_cascades[layer].m_view = m_lightCamera.GetViewMatrix();
     m_shadowFrameData.m_lightData.m_cascades[layer].m_proj = m_lightCamera.GetProjMatrix();
-#if 0
-    if (layer == 0)
-    {
-        m_debugPass->SetShadowCameraMatrix(glm::inverse(m_lightCamera.GetViewMatrix()));
-        m_debugPassCamera = m_lightCamera;
-        m_debugPass->SetLightCamera(&m_debugPassCamera);
-    }
-#endif
 }
 
 void ShadowCasterSceneRendererPass::Begin(Device* device)

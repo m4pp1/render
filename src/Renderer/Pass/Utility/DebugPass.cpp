@@ -25,13 +25,7 @@ DebugPass::DebugPass()
     , m_beginViewCalled(false)
     , m_lastButtons(0)
     , m_debugQueue(new DebugQueue)
-    , m_captureToQueue(true)
-    , m_hasShadowCamera(false)
-    , m_renderFrustum(true)
-    , m_captureFrustum(true)
 {
-    RegisterBool("PostProc.debug.Render frustum", m_renderFrustum);
-    RegisterCallback("PostProc.debug.Capture frustum", ECallback_Capture);
 }
 
 DebugPass::~DebugPass()
@@ -66,22 +60,7 @@ void DebugPass::Done(Device* device)
 
 void DebugPass::FrameReset()
 {
-    //if (Input::Pressed('1'))
-    //{
-    //    m_captureToQueue = true;
-    //    m_debugQueue->SetCapturing(true);
-    //}
-
     m_debugQueue->Reset();
-}
-
-void DebugPass::FrameEnd()
-{
-    //if (m_captureToQueue)
-    //{
-    //    m_debugQueue->SetCapturing(false);
-    //    m_captureToQueue = false;
-    //}
 }
 
 void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
@@ -312,102 +291,9 @@ void DebugPass::BeginView(Device* device)
     m_beginViewCalled = true;
 }
 
-void DebugPass::TweakEventRaised(int id)
-{
-    switch (id)
-    {
-    case ECallback_Capture:
-        m_captureFrustum = true;
-        break;
-    }
-}
-
 void DebugPass::SetCamera(Camera* camera)
 {
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
-
-    if (m_hit)
-        DebugSphere::Queue(m_hitPos, 1.0f, true);
-
-/*
-    if (m_renderFrustum)
-    {
-        static Frustum::Points frustumPoints;
-
-        if (Input::Pressed('1'))
-            m_captureFrustum = true;
-
-        if (m_lightCamera)
-        {
-            camera = m_lightCamera;
-            //m_captureFrustum = true;
-        }
-
-        if (m_captureFrustum)
-        {
-            // this only uses the view matrix, so misses the clipping in the projection
-            ShadowConstants shadowParams = Device::Get()->GetShadowParams();
-            Frustum::CalculatePointsParams frustumParams;
-#if 0
-            frustumParams.useLegacy = false;
-#else // legacy doesn't make much sense, because we're using the light camera, which is ortho, so doesn't even have a fov
-            frustumParams.useLegacy = true;
-            frustumParams.legacyNearClip = shadowParams.m_cpp.orthoZNear;
-            frustumParams.legacyFarClip = shadowParams.m_hlsl.cascadeDistances[0]; // i've kludged [0] into ShadowCasterSceneRendererPass::ReConfigure(), so replicate here
-#endif
-
-            Frustum::CalculatePoints(*camera, frustumParams, frustumPoints);
-
-            m_captureFrustum = false;
-        }
-
-#if 0 // sanity test ;)
-        glm::vec3 size(10, 10, 10);
-        frustumPoints.frustumPoints[0] = glm::vec3(-size.x, -size.y, -size.z);
-        frustumPoints.frustumPoints[1] = glm::vec3(size.x, -size.y, -size.z);
-        frustumPoints.frustumPoints[2] = glm::vec3(-size.x, size.y, -size.z);
-        frustumPoints.frustumPoints[3] = glm::vec3(size.x, size.y, -size.z);
-
-        frustumPoints.frustumPoints[4] = glm::vec3(-size.x, -size.y, size.z);
-        frustumPoints.frustumPoints[5] = glm::vec3(size.x, -size.y, size.z);
-        frustumPoints.frustumPoints[6] = glm::vec3(-size.x, size.y, size.z);
-        frustumPoints.frustumPoints[7] = glm::vec3(size.x, size.y, size.z);
-#endif
-
-#if 0
-        // near
-        DebugLine::Queue3D(frustumPoints.points[0], frustumPoints.points[1]);
-        DebugLine::Queue3D(frustumPoints.points[1], frustumPoints.points[3]);
-        DebugLine::Queue3D(frustumPoints.points[3], frustumPoints.points[2]);
-        DebugLine::Queue3D(frustumPoints.points[2], frustumPoints.points[0]);
-
-        // far
-        DebugLine::Queue3D(frustumPoints.points[4], frustumPoints.points[5]);
-        DebugLine::Queue3D(frustumPoints.points[5], frustumPoints.points[7]);
-        DebugLine::Queue3D(frustumPoints.points[7], frustumPoints.points[6]);
-        DebugLine::Queue3D(frustumPoints.points[6], frustumPoints.points[4]);
-
-        // connecting
-        DebugLine::Queue3D(frustumPoints.points[0], frustumPoints.points[4]);
-        DebugLine::Queue3D(frustumPoints.points[1], frustumPoints.points[5]);
-        DebugLine::Queue3D(frustumPoints.points[2], frustumPoints.points[6]);
-        DebugLine::Queue3D(frustumPoints.points[3], frustumPoints.points[7]);
-#elif 0
-        m_debugQueue->AddCube(frustumPoints.points);
-#endif
-
-#if 0
-        // some reference points
-        DebugSphere::Queue(frustumPoints.points[3], 0.005f, true); // top left near
-        DebugSphere::Queue(frustumPoints.points[0], 0.010f, true); // bottom right near
-#endif
-
-#if 0 // more sanity tests
-        DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 0)));
-        DebugLocator::Queue(glm::translate(glm::vec3(0, 0, 1)));
-#endif
-    }
-*/
 }
 
 // called at start of Pass
@@ -452,19 +338,10 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     // some clunky flow control for DebugQuad
     DebugQuad::PreRender(device);
 #endif
-
-    if (m_hasShadowCamera)
-    {
-        DebugLocator::Queue(m_shadowCameraMatrix);
-        DebugText::Queue3D("ShadowCamera", m_shadowCameraMatrix[3], glm::vec4(1, 0, 0, 1));
-    }
 }
 
-// SubPass callback
-void DebugPass::Render(Device* device, const RenderData& renderData)
+void DebugPass::RenderDebugQueue()
 {
-    assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
-
     // flush out the debug queue (note: just handing over the vertex/index buffers would be way faster, later)
     glm::vec3* vertices = m_debugQueue->m_vertices;
     int* indices = m_debugQueue->m_indices;
@@ -478,7 +355,14 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
     glm::vec4* sphere = m_debugQueue->m_spheres;
     for (int i = 0; i < m_debugQueue->m_numSpheres; ++i, sphere++)
         DebugSphere::Queue(*sphere, sphere->w, true);
-    FrameEnd();
+}
+
+// SubPass callback
+void DebugPass::Render(Device* device, const RenderData& renderData)
+{
+    assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
+
+    RenderDebugQueue();
 
     DebugLocator::RenderAll(device);
     DebugText::RenderAll(device);

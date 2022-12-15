@@ -28,11 +28,8 @@ public:
     //
     void FrameReset();
     DebugQueue* GetDebugQueue() { return m_debugQueue; }
-    void SetShadowCameraMatrix(const glm::matrix& shadowCameraMatrix) { m_shadowCameraMatrix = shadowCameraMatrix; m_hasShadowCamera = true; }
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
     void SetPassTimings(const PassTimingVector& timings);
-    void SetLightCamera(Camera* lightCamera) { m_lightCamera = lightCamera; }
-    void SetHitPos(const bool hit, const glm::vec3& hitPos) { m_hit = hit; m_hitPos = hitPos; }
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
@@ -53,17 +50,9 @@ protected:
     void Render(Device* device, const RenderData& renderData) override;
     void End(Device* device) override;
 
-    void TweakEventRaised(int id) override;
-
 private:
-    void FrameEnd();
-
-    enum
-    {
-        ECallback_Capture,
-    };
-
     void NextTexture();
+    void RenderDebugQueue();
 
     char m_statusText[256];
 
@@ -82,15 +71,4 @@ private:
     int m_lastButtons;
 
     DebugQueue* m_debugQueue;
-    bool m_captureToQueue;
-
-    glm::matrix m_shadowCameraMatrix;
-    bool m_hasShadowCamera;
-
-    bool m_renderFrustum;
-    bool m_captureFrustum;
-    Camera* m_lightCamera = nullptr;
-
-    bool m_hit = false;
-    glm::vec3 m_hitPos;
 };
