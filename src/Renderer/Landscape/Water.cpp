@@ -22,7 +22,7 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "System/FileSystem.h"
 
-//#define BACKGROUND_PASS_AND_LINEARISE_DEPTH
+//#define BACKGROUND_PASS_AND_LINEARISE_DEPTH // TODO: this is very legacy and should probably be binned
 #define WATER_PER_PIXEL_NORMAL
 #define WATER_USE_NORMAL_MAP_ARRAY
 
