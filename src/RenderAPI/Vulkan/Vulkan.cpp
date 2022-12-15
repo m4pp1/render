@@ -996,8 +996,10 @@ void Vulkan::CMD_BindDescriptorSetsToCurrentPipeline(const char* name, const uin
         vkPipelineLayout = m_currPipeline->m_pipelineLayout.Get();
     }
 
+#if 0 // TODO: needs addressing, but crazy spammy atm
     if (!m_currPipeline)
         Log("CMD_BindDescriptorSetsToCurrentPipeline() null pipeline\n");
+#endif
     const PipelineLayout& pipelineLayout = m_currPipeline ? m_currPipeline->m_pipelineLayout : m_globalPipelineLayout;
     m_currCommandBuffer->BindDescriptorSets(
         vkPipelineLayout,

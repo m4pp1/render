@@ -920,7 +920,7 @@ tiled lighting
 
 misc
 - lol i think the bloom downscale has some (clamping?) bugs, look at the textures in terrain_test
-- Log("CMD_BindDescriptorSetsToCurrentPipeline() null pipeline\n");
+- Log("CMD_BindDescriptorSetsToCurrentPipeline() null pipeline\n"); [FIXME]
     ^ this is largely harmless i think, but the spam is irritating
 x fix vs debug visualisation of float3 (and others) so it shows xyz, not a load of repeated numbers
 - light should probably have a method to get worldspace and viewspace vectors (ie. handling the switch)
