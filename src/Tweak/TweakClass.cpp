@@ -85,6 +85,13 @@ void TweakClass::RegisterInt(const char* name, int& memberVar, const int id)
 #endif
 }
 
+void TweakClass::RegisterRangedInt(const char* name, int& memberVar, int minVal, int maxVal, const int id)
+{
+#ifdef TWEAK_ENABLED
+    RegisterVar(new TweakRangedPolledVar<int, int>(this, name, id, &memberVar, minVal, maxVal));
+#endif
+}
+
 void TweakClass::RegisterBool(const char* name, bool& memberVar, const int id)
 {
     #ifdef TWEAK_ENABLED

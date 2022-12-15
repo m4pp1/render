@@ -76,7 +76,7 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     RegisterFloat("Shadows.distanceOverride", m_shadowConstants.m_cpp.distanceOverride);
 #endif
 
-    RegisterInt("Shadows.debugCascade", m_shadowConstants.m_cpp.debugCascade);
+    RegisterRangedInt("Shadows.debugCascade", m_shadowConstants.m_cpp.debugCascade, -1, ShadowConstants::NumCascades - 1);
 }
 
 void ShadowCasterSceneRendererPass::InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum)

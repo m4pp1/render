@@ -15,6 +15,7 @@ public:
         Type_Float,
         Type_RangedFloat,
         Type_Int,
+        Type_RangedInt,
         Type_Bool,
 
         num_type
