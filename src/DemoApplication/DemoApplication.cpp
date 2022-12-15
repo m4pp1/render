@@ -445,7 +445,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_scene->AddObject(m_landscapeSceneObject);
 
         m_cullables = new PlaceholderCullableObjects(*m_scene);
-    #elif 1
+    #else
         ambient = 0.2f;
 
         // import scene for chosen sample
@@ -467,110 +467,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         bool orbitCamera = sample.m_orbitCamera;
         CameraInput::SetOrbitCamera(orbitCamera);
-    #else
-        ambient = 0.2f;
-
-        // - attempt to chose a reasonable default zoom for the model based on radius (but there are still issues tbh)
-        // - probably move 'scale' up into the models definition, then ensure we use them when g_forceModel is set, below will do for now though.
-        //   manual scale values here do help though, as they keep camera movement consistent
-        // - DEBUG_RENDER_UNIT_CUBE can be used to help set a reasonable scale value and resolve offset issues
-        const char* name = g_forceModel ? g_forceModel : g_models[0];
-        int loadFlags = 0;
-        bool orbitCamera = true;
-        float scale = 1.0f;
-
-        if (strstr(name, "duck"))
-        {
-            loadFlags = ResourceParams::LoadFlags_NoLights; CameraInput::SetRot(glm::vec3(-2.86f, 0, 0.38f)); CameraInput::SetZoom(1.56f); ambient = 0.01f;
-        }
-        else if (strstr(name, "bob.md5mesh"))
-        {
-            loadFlags = ResourceParams::LoadFlags_NoLights;
-            CameraInput::SetZoom(50.0f); // << fudge: calculated bounding is wrong
-        }
-        else if (strstr(name, "ladybug"))
-        {
-            CameraInput::SetRot(glm::vec3(-76.7601624f, 0, 6.80737782f));
-            scale = 1.0f / 35.0f;//CameraInput::SetZoom(35.0f); << beware: adjusting the scale exposes bug in debug rendering lights
-            sceneHasLights = true;
-        }
-        else if (strstr(name, "PC_ShaoJun") || strstr(name, "PC_Orelov"))
-        {
-            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
-            scale = 1.0f / 100.0f;
-            //sceneHasLights = true;
-            if (strstr(name, "PC_ShaoJun"))
-                ambient = 0.3f;
-        }
-        else if (strstr(name, "Lara_Croft"))
-            scale = 0.25f; // possible bounding error, not framed without this, but it's a more sensible scale anyway
-        else if (strstr(name, "monkey"))
-            scale = 1.0f / 200.0f;
-        else if (strstr(name, "cube"))
-            scale = 0.5f; // give a little border
-        else if (strstr(name, "Cableender"))
-            scale = 1.0f / 300.0f;
-        else if (strstr(name, "Karen_Suit"))
-            scale = 15.0f;
-        else if (strstr(name, "olga.obj"))
-            scale = 0.25f; // weirdly off centre. is probably breaking radius code
-        else if (strstr(name, "Document1.dae"))
-        {
-            CameraInput::SetRot(glm::vec3(2.16f, 0, 0.17f));
-            CameraInput::SetZoom(4.56f);
-            sceneHasLights = true;
-        }
-        else if (strstr(name, "Alex.FBX"))
-        {
-            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
-            scale = 1.0f / 60.0f;
-            //CameraInput::SetZoom(30.0f);
-            ambient = 0.3f;
-        }
-        else if (strstr(name, "sponza.obj"))
-        {
-            // TODO: set params.m_scale here, or something like that to avoid the hack in AssImpSceneLoader.cpp
-            CameraInput::SetOrbitCamera(false);
-            CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
-            CameraInput::SetRot(glm::vec3((float)-M_PI, 0, 0));
-            CameraInput::SetZoom(1.0f);
-            ambient = 0.3f;
-            orbitCamera = false;
-            scale = 0.01f;
-        }
-        else if (strstr(name, "triss.w2mesh"))
-            scale = 0.5f;
-
-        ResourceParams params;
-        params.SetFlags(loadFlags);
-        params.SetScale(scale);
-        m_scene->Import(name, params);
-
-        if (!strcmp(name, "models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh"))
-        {
-            // load some skin too
-            // 1/4 = ?
-            // 2 = bloody hands
-            //m_scene->Import("models/witcher3/triss1_w2mesh/t_04_wa__body_triss.w2mesh", params);
-
-            // sleeves
-            m_scene->Import("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh", params);
-
-            // head
-            m_scene->Import("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh", params);
-
-            // hair
-            m_scene->Import("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh", params);
-
-            // eyes, mouth etc
-            m_scene->Import("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh", params);
-
-            // chest and hands
-            m_scene->Import("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh", params);
-
-            // necklace
-            m_scene->Import("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh", params);
-        }
     #endif
 
         m_defaultGlobalLights = new DefaultGlobalLights(ambient);
