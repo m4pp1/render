@@ -60,6 +60,8 @@ public:
 
     static DX11ShaderCode* Create(ID3D11Device* device, const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, const bool assertOnError, const bool optimise)
     {
+        ID3DBlob* errorBlob = nullptr;
+
         if (setup.m_filename.c_str() && setup.m_entryPoint)
         {
             UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
@@ -83,7 +85,6 @@ public:
             wchar_t* wideName = widen(setup.m_filename.c_str());
 
             ID3DBlob* shaderBlob = nullptr;
-            ID3DBlob* errorBlob = nullptr;
             HRESULT hr = D3DCompileFromFile(
                 wideName,
                 &allDefines[0],
@@ -100,10 +101,7 @@ public:
             if (FAILED(hr))
             {
                 if (errorBlob)
-                {
                     Log("%s\n", (char*)errorBlob->GetBufferPointer());
-                    errorBlob->Release();
-                }
 
                 if (shaderBlob)
                     shaderBlob->Release();
@@ -127,7 +125,10 @@ public:
         }
 
         if (assertOnError)
-            assert(false);
+            assertm(false, "%s", errorBlob->GetBufferPointer());
+
+        if (errorBlob)
+            errorBlob->Release();
 
         return NULL;
     }
