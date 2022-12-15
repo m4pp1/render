@@ -384,9 +384,16 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const int c
     float zFar = data.m_cpp.orthoZFar;
 
 #ifdef CASCADING_SHADOW_MAPS
-    //if (data.m_cpp.useFixedOrthoBounds)
-    //    data.m_cpp.orthoXY = data.m_hlsl.cascadeDistances[cascade]; // not really what the values were intended for, but it's something. useFixedOrthoBounds check elsewhere is correct.
-    //else
+    /*if (data.m_cpp.useFixedOrthoBounds)
+    {
+        // not really what the values were intended for, but it's something. useFixedOrthoBounds check elsewhere is correct.
+        // this is quite a good idea, but we still compare the viewspace z of the pixel in the pixel shader against 
+        // these cascade distances to select a cascade.
+        // we'd need to actually be calculating the bounds from the camera for this to make any sense, 
+        // and tbh we should probably just bin this code and always use a shadow plane
+        data.m_cpp.orthoXY = data.m_cpp.cascadeDistances[cascade]; 
+    }
+    else*/
         zFar = data.m_cpp.cascadeDistances[cascade];
 #endif
 

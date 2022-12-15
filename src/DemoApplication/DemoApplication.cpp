@@ -15,7 +15,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
 //#define DEBUG_RENDER_UNIT_CUBE
@@ -74,6 +74,7 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
     {
         Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
 #ifdef ALT_DUCK_SETUP
+        sample.m_orbitCamera = false;
 #else
         sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
         //sample.m_zoom = 1.56f; << looks better without it

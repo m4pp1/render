@@ -1,5 +1,7 @@
 #define BLEND
 
+//#define DEBUG_RETURN_VIEWSPACE_DEPTH
+
 #ifdef USE_SHADOWS
 
 #ifdef CASCADING_SHADOW_MAPS
@@ -111,6 +113,12 @@ float CalculateShadow(DeviceMultiLightData multiLightData, float3 vPositionView,
 		float d = vPositionLight.z;
 		#else // use viewspace distance from pixel we're rendering
 		float d = length(vPositionLight.xyz);
+		#endif
+
+		#ifdef DEBUG_RETURN_VIEWSPACE_DEPTH
+		outShadowUV = float2(0, 0);
+		shadowBlends = float4(0, 0, 0, 0);
+		return d;
 		#endif
 
 		#ifdef USE_FIXED_CASCADE_DISTANCES

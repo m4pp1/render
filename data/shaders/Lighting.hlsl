@@ -208,6 +208,12 @@ float3 ApplyLighting(
         //    colour.r = 1.0f;
 
         //colour.rgb = length(positionLight);
+
+        #ifdef DEBUG_RETURN_VIEWSPACE_DEPTH
+        // undo previous result and just write shadow value
+        colour /= (1.0f - shadow);
+        colour.r = shadow;
+        #endif
     }
 #endif
 
