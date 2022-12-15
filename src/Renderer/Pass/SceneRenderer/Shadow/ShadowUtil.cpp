@@ -41,8 +41,9 @@
 // generally a bad idea, but might be useful again
 //#define DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO 
 
-// either this should be off in release, or the functions should be noop. see also DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
-#define DEBUG_SHADOWUTIL_RENDER 
+// either this should be off in release, or the functions should be noop. see also DEBUG_SHADOWS_FRzEEZE_SCENE_CAMERA
+//#define DEBUG_SHADOWUTIL_RENDER_PERSP // if possible, render the points of the original scene camera's perspective matrix
+#define DEBUG_SHADOWUTIL_RENDER_ORTHO // render the actual orthographic version reconstructed from the ndc from the final matrix
 
 // calculate worldspace points from game camera's frustum
 struct FrustumPoints
@@ -181,7 +182,7 @@ struct ClipRange
 
         FrustumPoints frustumPoints(sceneCamera, frustumParams);
 
-        #ifdef DEBUG_SHADOWUTIL_RENDER
+        #if defined(DEBUG_SHADOWUTIL_RENDER_PERSP)
         if (debugQueue)
         {
             debugQueue->AddSphere(sceneCamera.GetAtPos(), 0.01f);
@@ -353,11 +354,17 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
     outLightCamera.SetOrthographic(clipRange.xRange, clipRange.yRange, clipRange.zRange[0], clipRange.zRange[1]);
 #else // fudgy setup to check my problem isn't with ortho projection (this doesn't use the clip i've carefully calculated :P)
     Camera::PerspectiveVars vars;
-    vars.m_fovy = lightCamera.GetFOV();
-    vars.m_aspect = lightCamera.GetAspect();
-    vars.m_zNear = lightCamera.GetZNear();
-    vars.m_zFar = lightCamera.GetZFar();
+    vars.m_fovy = outLightCamera.GetFOV();
+    vars.m_aspect = outLightCamera.GetAspect();
+    vars.m_zNear = outLightCamera.GetZNear();
+    vars.m_zFar = outLightCamera.GetZFar();
     outLightCamera.SetPerspectiveVars(vars);
+#endif
+
+#ifdef DEBUG_SHADOWUTIL_RENDER_ORTHO
+    FrustumPoints::Params pointsParams = { false };
+    FrustumPoints finalPoints(outLightCamera, pointsParams);
+    debugQueue->AddCube(finalPoints.points);
 #endif
 }
 
