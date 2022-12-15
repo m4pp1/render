@@ -272,25 +272,25 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
     #ifdef USE_SHADOWS
         const char* shadowDepthName = "mainShadowDepth";
-        m_shadowSceneRenderPass = new ShadowCasterSceneRendererPass(
+        m_shadowCasterSceneRenderPass = new ShadowCasterSceneRendererPass(
             "mainShadow",
             DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
             1,                                      // TODO: no downscale support?
             shadowDepthName,
             0);
-        m_passChain->Setup_AddPass(m_shadowSceneRenderPass);
+        m_passChain->Setup_AddPass(m_shadowCasterSceneRenderPass);
 
-        ShadowConstants& shadowConstants = m_shadowSceneRenderPass->GetShadowConstants();
+        ShadowConstants& shadowConstants = m_shadowCasterSceneRenderPass->GetShadowConstants();
         #ifdef TERRAIN_TEST
         bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
-        m_shadowSceneRenderPass->InitShadowParams(false, dynamicFrustum);
+        m_shadowCasterSceneRenderPass->InitShadowParams(false, dynamicFrustum);
         shadowConstants.m_cpp.distanceOverride = 20.0f;
         #else
         // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
-        m_shadowSceneRenderPass->InitShadowParams(true, false);
+        m_shadowCasterSceneRenderPass->InitShadowParams(true, false);
         #endif
 
-        shadowCallback = &(m_shadowSceneRenderPass->GetShadowCallback());
+        shadowCallback = &(m_shadowCasterSceneRenderPass->GetShadowCallback());
 
     #else
         const char* shadowDepthName = nullptr;
@@ -336,7 +336,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterInitable(m_debugPass);
 
         #ifdef USE_SHADOWS
-        m_shadowSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
+        m_shadowCasterSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
         #endif
 
         if (m_options.m_postProc)
@@ -637,7 +637,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         if (maxDist)
         {
             //Log("hit at dist %.02f\n", maxDist);
-            m_shadowSceneRenderPass->OverrideZFar(maxDist);
+            m_shadowCasterSceneRenderPass->OverrideZFar(maxDist);
             hitPlane = true;
         }
     }
@@ -646,12 +646,12 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     if (!hitPlane)
     {
         // TODO: set hit pos to be some arbitrary far distance from the camera (eg. far clip) along the camera ray
-        //m_shadowSceneRenderPass->SetHitPos(hitPos);
+        //m_shadowCasterSceneRenderPass->SetHitPos(hitPos);
     }
 
     const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
-    m_shadowSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
-    m_shadowSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
+    m_shadowCasterSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
+    m_shadowCasterSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
 #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
