@@ -30,7 +30,7 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     // beware: this setup is fudged for TERRAIN_TEST, rather than the general case
     // options can be overridden externally via GetShadowConstants()
 
-    m_shadowConstants.m_cpp.cameraLookScale = -100.0f;
+    m_shadowConstants.m_cpp.cameraLookScale = -10.0f;
     m_shadowConstants.m_cpp.cameraAt = glm::vec3(0, 0, 0);
     m_shadowConstants.m_cpp.orthoXY = 4.0f; // extent
     m_shadowConstants.m_cpp.orthoZNear = 0.01f;

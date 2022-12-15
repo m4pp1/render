@@ -343,11 +343,14 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         clipRange.zRange[0], clipRange.zRange[1]);
 #endif
 
+    // workaround for !useFixedOrthoBounds: problems with the clipRange.zRange, so override these
+    // for the ortho matrix the zRange is exclusively for clipping, xyRange define the visible area
     if (cppShadowConstants.distanceOverride)
     {
-        clipRange.zRange[0] = -2.0f;//cppShadowConstants.distanceOverride; // amount to pull the back by relative to the camera position (probably factor in 'zfar' rly)
-        clipRange.zRange[1] = cppShadowConstants.distanceOverride;//20.0f; 
-        //clipRange.zRange[1] = 10.0f + zFar;
+        // force nearZ: amount to pull the back by, relative to the camera position (probably factor in 'zfar' rly)
+        clipRange.zRange[0] = -2.0f;//cppShadowConstants.distanceOverride; 
+        // force farZ
+        clipRange.zRange[1] = cppShadowConstants.distanceOverride;//20.0f; // 10.0f + zFar;
     }
 
 #if !defined(DEBUG_SHADOWUTIL_BUILD_PERSP_INSTEAD_OF_ORTHO)
@@ -362,9 +365,14 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
 #endif
 
 #ifdef DEBUG_SHADOWUTIL_RENDER_ORTHO
-    FrustumPoints::Params pointsParams = { false };
-    FrustumPoints finalPoints(outLightCamera, pointsParams);
-    debugQueue->AddCube(finalPoints.points);
+    if (debugQueue)
+    {
+        FrustumPoints::Params pointsParams = { false };
+        FrustumPoints finalPoints(outLightCamera, pointsParams);
+        debugQueue->AddCube(finalPoints.points);
+
+        debugQueue->AddSphere(sceneCamera.GetEyePos(), 0.01f);
+    }
 #endif
 }
 
