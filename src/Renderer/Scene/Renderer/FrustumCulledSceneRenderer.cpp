@@ -117,6 +117,8 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     //    return true; // pass for everything but our test object
 
     const Bounds& localBounds = sceneObject->GetLocalBounds();
+    assert(localBounds.IsInitialised());
+
     Bounds worldBounds = localBounds.Transform(worldMatrix);
     bool passed;
 

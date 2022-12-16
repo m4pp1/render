@@ -20,7 +20,7 @@ Scene::Scene(SceneRenderer* renderer)
     ,   m_sceneRenderer(renderer)
 {
     m_root->SetName("root");
-
+    m_root->SetNullBounds();
 }
 
 Scene::~Scene()
@@ -128,12 +128,18 @@ Bounds Scene::CalcBounds() const
         {
             // transform matrix for this object
             glm::matrix matrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
-            
-            // transform bounds for this object
-            Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform((glm::matrix&)matrix);
 
-            // update scene bounds
-            sceneBounds.Union(objectWorldBounds);
+            // validate bounds
+            const Bounds& sceneObjectLocalBounds = sceneObject->GetLocalBounds();
+            assert(sceneObjectLocalBounds.IsInitialised());
+            if (sceneObjectLocalBounds.IsNull() == false)
+            {
+                // transform bounds for this object
+                Bounds objectWorldBounds = sceneObject->GetLocalBounds().Transform((glm::matrix&)matrix);
+
+                // update scene bounds
+                sceneBounds.Union(objectWorldBounds);
+            }
 
             // recurse
             const SceneObject::SceneObjectList& children = sceneObject->GetChildren();

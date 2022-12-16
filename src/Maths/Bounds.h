@@ -9,11 +9,12 @@ public:
 
     Bounds()
         : m_init(false)
+        , m_null(false)
     {
-
     }
 
     bool IsInitialised() const { return m_init; }
+    bool IsNull() const { return m_null; }
 
     void Set(const glm::vec3& bmin, const glm::vec3& bmax)
     {
@@ -21,6 +22,8 @@ public:
         m_min = bmin;
         m_max = bmax;
     }
+
+    void SetNull() { m_init = m_null = true; }
 
     const glm::vec3& GetMin() const { return m_min; }
     const glm::vec3& GetMax() const { return m_max; }
@@ -170,4 +173,5 @@ private:
     glm::vec3 m_min;
     glm::vec3 m_max;
     bool m_init;
+    bool m_null; // null bounds are designed to deliberately fail all bounds tests, but can still be recognised as initialised
 };

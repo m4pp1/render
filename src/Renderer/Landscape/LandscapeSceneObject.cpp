@@ -50,6 +50,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     , m_sunLuma(500.0f)
 {
 	SetName("Landscape");
+    m_bounds.SetNull();
 
     //
     m_sceneRenderPassMask =

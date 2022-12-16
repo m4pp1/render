@@ -20,7 +20,7 @@ float ambient = 0.2f; // note: overridden by Sample
 //#define TERRAIN_TEST_WATER_EDGE
 //#define TERRAIN_TEST_CLEAR_BACKGROUND // generally we can avoid the clear as we'll write all pixels, but clearing is good if using wireframe. ideally we could adjust passes
 //#define DEBUG_RENDER_UNIT_CUBE
-#define WORLD_TEST
+//#define WORLD_TEST
 
 #define USE_INTEL_SSAO
 #ifndef USE_INTEL_SSAO

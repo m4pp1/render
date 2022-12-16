@@ -51,6 +51,7 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
         dstSceneObject = new SceneObject();
 
     dstSceneObject->SetName(srcNode->mName.C_Str());
+    dstSceneObject->SetNullBounds(); // anything which isn't a MeshSceneObject doesn't need rendering
 
     if (sceneObjectParent)
         sceneObjectParent->AddChild(dstSceneObject);

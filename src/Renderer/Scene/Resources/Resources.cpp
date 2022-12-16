@@ -52,6 +52,7 @@ public:
         ,   m_loadedRefCount(1)
     {
         m_master->SetName(name);
+        m_master->SetNullBounds();
     }
 
     ~Resource()

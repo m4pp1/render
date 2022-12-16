@@ -27,6 +27,8 @@ public:
     SceneObject();
     virtual ~SceneObject();
 
+    void SetNullBounds() { m_bounds.SetNull(); }
+
     void AddChild(SceneObject* child);
     void RemoveChild(SceneObject* child);
     const SceneObjectList& GetChildren() const { return m_children; }
