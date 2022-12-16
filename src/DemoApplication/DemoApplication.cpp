@@ -15,9 +15,10 @@ float ambient = 0.2f; // note: overridden by Sample
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
+//#define TERRAIN_TEST_CLEAR_BACKGROUND // generally we can avoid the clear as we'll write all pixels, but clearing is good if using wireframe. ideally we could adjust passes
 //#define DEBUG_RENDER_UNIT_CUBE
 
 #define USE_INTEL_SSAO
@@ -299,7 +300,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         int allPassSceneRendererFlags = 0;
 
     #ifdef TERRAIN_TEST
-        allPassSceneRendererFlags |= SceneRendererFlags_HasSkyBox;
+        #ifdef TERRAIN_TEST_CLEAR_BACKGROUND
+        #else
+        allPassSceneRendererFlags |= SceneRendererFlags_HasSkyBox; // HasSkyBox() checks elsewhere will mean this can use LoadOp_DontCare, not LoadOp_Clear (but will look bad in wireframe)
+        #endif
 
         const int reflectionDownsample = 1;//2;
         m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
