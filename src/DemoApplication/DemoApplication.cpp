@@ -15,11 +15,12 @@ float ambient = 0.2f; // note: overridden by Sample
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
+//#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
 //#define TERRAIN_TEST_CLEAR_BACKGROUND // generally we can avoid the clear as we'll write all pixels, but clearing is good if using wireframe. ideally we could adjust passes
 //#define DEBUG_RENDER_UNIT_CUBE
+#define WORLD_TEST
 
 #define USE_INTEL_SSAO
 #ifndef USE_INTEL_SSAO
@@ -413,7 +414,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
-    #if defined(USE_SHADOWS) //&& !defined(TERRAIN_TEST)
+    #if defined(USE_SHADOWS) && !defined(WORLD_TEST) //&& !defined(TERRAIN_TEST)
         {
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
@@ -450,6 +451,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_scene->AddObject(m_landscapeSceneObject);
 
         m_cullables = new PlaceholderCullableObjects(*m_scene);
+    #elif defined(WORLD_TEST)
+        m_world = new World(m_device);
+        m_scene->AddObject(m_world);
+
+        bool orbitCamera = true;
+        m_sceneCentre = glm::vec3(0);
+        m_sceneRadius = 10.0f;
     #else
         ambient = 0.2f;
 

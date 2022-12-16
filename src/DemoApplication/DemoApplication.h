@@ -30,6 +30,7 @@
 #include "RenderAPI/Core/Light/Light.h"
 #include "Renderer/Landscape/LandscapeSceneObject.h"
 #include "Renderer/Landscape/Water.h"
+#include "Renderer/Landscape/World.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
@@ -138,6 +139,8 @@ private:
     SceneRendererPass* m_reflectionSceneRenderPass;
     LandscapeSceneObject* m_landscapeSceneObject;
     PlaceholderCullableObjects* m_cullables;
+
+    World* m_world;
 
     Smooth<32> m_dtSmoother;
 
