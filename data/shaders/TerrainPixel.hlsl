@@ -240,7 +240,7 @@ PS_OUTPUT main(VertexToPixel Input)
         Input.posView,
         normal.xyz,
         colour.rgb,
-        float3(0, 0, 0),
+        float3(0, 0, 0), // TODO: this isn't the same specular colour as deferred >_<
         1);
 
     output.finalColour.a = colour.a;

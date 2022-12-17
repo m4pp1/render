@@ -9,27 +9,37 @@
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
 
-const int WorldSteps = 32;
+#define TEXTURE
+
+const int WorldSteps = 6;
 
 World::World(Device* device)
 {
-	RasteriserStateSetup rsSetup;
-	rsSetup.m_cullMode = CullMode_Front; // copied from SphereSceneObject, seems weird
+	SetName("World");
 
+	RasteriserStateSetup rsSetup;
 	DepthStencilStateSetup dsSetup;
 	BlendStateSetup bsSetup;
-	GenericMaterialSetup matSetup;
-
-	matSetup.m_name = "World";
-	matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(0.0f, 0.2f, 0.4f, 0);
 
 	std::vector<std::string> defines;
+	GenericMaterialSetup matSetup;
+	matSetup.m_name = "World";
+
+#ifdef TEXTURE
+	GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
+	texSetup.Init("ibmcgafont.tga");
+
+	matSetup.SetTexture(ShaderType_Frag, texSetup);
+#else
+	matSetup.m_name = "World";
+	matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(0.0f, 0.2f, 0.4f, 0);
 	defines.push_back("DIFFUSE_COLOUR");
+#endif
 
 	m_sphere = new UnitSphere(device, rsSetup, dsSetup, bsSetup, WorldSteps, WorldSteps, false, false, true, 
-		&matSetup/*, &defines,
-		"GenericVertex.hlsl",
-		"GenericPixel.hlsl"*/);
+		&matSetup, &defines,
+		"WorldVertex.hlsl",
+		"WorldPixel.hlsl");
 
 	float half = 0.5f;
 	m_bounds.Set(
