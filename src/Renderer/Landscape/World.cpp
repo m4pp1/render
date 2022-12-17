@@ -27,6 +27,7 @@ World::World(Device* device)
 
 	DepthStencilStateSetup dsSetup;
 	BlendStateSetup bsSetup;
+	bsSetup.m_blendMode = BlendMode_Alpha;
 
 	std::vector<std::string> defines;
 	MaterialSetup matSetup;

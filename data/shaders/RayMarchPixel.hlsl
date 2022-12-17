@@ -161,8 +161,14 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     else
         colour = float4(0, 0, 0, 0);
 #else
-    float dummy;
-    colour = marchTerrain(start, dir, dummy);
+    float distTerrain;
+    colour = marchTerrain(start, dir, distTerrain);
+
+    if (distTerrain < FLT_MAX)
+    {
+        float fade = (TerrainClipFar - distTerrain) / TerrainClipFar;
+        colour *= pow(fade, 0.8);
+    }
 #endif
 
     //colour.rg = dir;
