@@ -43,7 +43,7 @@
 
 // either this should be off in release, or the functions should be noop. see also DEBUG_SHADOWS_FRzEEZE_SCENE_CAMERA
 //#define DEBUG_SHADOWUTIL_RENDER_PERSP // if possible, render the points of the original scene camera's perspective matrix
-#define DEBUG_SHADOWUTIL_RENDER_ORTHO // render the actual orthographic version reconstructed from the ndc from the final matrix
+//#define DEBUG_SHADOWUTIL_RENDER_ORTHO // render the actual orthographic version reconstructed from the ndc from the final matrix
 
 // calculate worldspace points from game camera's frustum
 struct FrustumPoints
