@@ -6,6 +6,7 @@
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Mesh/UnitCube.h"
 #include "Renderer/Scene/Scene.h"
+#include "RenderAPI/Core/Camera/Camera.h"
 //#include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
@@ -13,6 +14,7 @@
 #define TEXTURE
 
 const int WorldSteps = 6;
+const float CubeScale = 50.0f;
 
 World::World(Device* device)
 	: m_sphere(nullptr)
@@ -21,16 +23,19 @@ World::World(Device* device)
 	SetName("World");
 
 	RasteriserStateSetup rsSetup;
+	rsSetup.m_cullMode = CullMode_Front;
+
 	DepthStencilStateSetup dsSetup;
 	BlendStateSetup bsSetup;
 
 	std::vector<std::string> defines;
-	GenericMaterialSetup matSetup;
+	MaterialSetup matSetup;
 	matSetup.m_name = "World";
 
 #ifdef TEXTURE
-	GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
+	MaterialTextureSetup texSetup("g_diffuseTexture");
 	texSetup.Init("ibmcgafont.tga");
+	//texSetup.Init("terrain/0011-emergent-landscapes-blur-reduced.jpg");
 
 	matSetup.SetTexture(ShaderType_Frag, texSetup);
 #else
@@ -46,16 +51,19 @@ World::World(Device* device)
 		"WorldVertex.hlsl",
 		"WorldPixel.hlsl");
 #else
+	matSetup.AddConstantBuffer("cbData", ShaderType_Frag, &m_cbuffer, sizeof(m_cbuffer));
+
 	m_cube = new UnitCube(device, rsSetup, dsSetup, bsSetup,
 		&matSetup, &defines,
 		"RayMarchVertex.hlsl",
 		"RayMarchPixel.hlsl");
 #endif
 
-	float half = 0.5f;
+	float half = 0.5f * CubeScale;
 	m_bounds.Set(
 		glm::vec3(-half, -half, -half),
 		glm::vec3(+half, +half, +half));
+	SetLocalMatrix(glm::scale(glm::vec3(CubeScale)));
 }
 
 World::~World()
@@ -64,11 +72,28 @@ World::~World()
 	delete m_cube;
 }
 
+void World::PreRender(Device* device, Camera* camera)
+{
+	// update local cbuffer
+	m_cbuffer.m_eyePos = camera->GetEyePos();
+
+	// write it
+	Material* material = m_cube->GetMaterial();
+	size_t handle = device->GetMaterialUnformBufferHandle(material, ShaderType_Frag, "cbData"); // clearly we could cache this
+	CBuffer* pcb = (CBuffer*)device->MapMaterialUniformBuffer(material, ShaderType_Frag, handle);
+	memcpy(pcb, &m_cbuffer, sizeof(m_cbuffer));
+	device->UnmapMaterialUniformBuffer(material, ShaderType_Frag, handle);
+}
+
 void World::Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) const
 {
 	if (m_sphere)
 		m_sphere->Render(device, glm::identity_matrix());
 
 	if (m_cube)
-		m_cube->Render(device, glm::identity_matrix());
+	{
+		//m_cube->Render(device, glm::identity_matrix());
+		//m_cube->Render(device, glm::scale(glm::vec3(CubeScale)));
+		m_cube->Render(device, renderData.m_worldMatrix);
+	}
 }

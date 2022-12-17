@@ -8,6 +8,12 @@
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
 
+VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
+{
+    float3  g_eyePos;
+    float   g_padding;
+};
+
 static const float FLT_MAX = 100000.0f;
 
 static const int TerrainInterpolate = 0;
@@ -132,14 +138,10 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 {
     float4 colour = float4(1, 0, 0, 1);
 
-//#ifdef DIFFUSE_TEXTURE
-//    colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
-//#endif
+    float3 start = g_eyePos;
+    float3 dir = normalize(Input.vPositionWorld - start);
 
-    float3 start = float3(0, 0, 0);
-    float3 dir = normalize(Input.vPositionView - start);
-
-#if 1
+#if 0
     float dist = marchTerrainDist(start, dir);
     if (dist < FLT_MAX)
         colour = float4(dist, 0, 0, 1);

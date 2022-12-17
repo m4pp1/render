@@ -14,9 +14,16 @@ public:
 	~World();
 
 	void Update(Scene* scene, float dt) override {}
+	void PreRender(Device* device, Camera* camera);
 	void Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) const override;
 
 private:
+	struct CBuffer
+	{
+		glm::vec3	m_eyePos;
+		float		m_padding;
+	} m_cbuffer;
+
 	UnitSphere* m_sphere;
 	UnitCube* m_cube;
 };

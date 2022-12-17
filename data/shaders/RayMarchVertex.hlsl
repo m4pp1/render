@@ -14,10 +14,9 @@ VS_TO_FS main(VS_INPUT Input)
     FillMatrixData(matrixData);
 
     VS_TO_FS Output;
+    Output.vPositionWorld = mul(inputPos, matrixData.model).xyz;
+    Output.vPositionView  = mul(inputPos, matrixData.modelView).xyz;
     Output.vPositionClip = mul(inputPos, matrixData.modelViewProj);
-
-    float4x4 xform = matrixData.modelView;
-    Output.vPositionView = mul(inputPos, xform).xyz;
 
     return Output;
 }

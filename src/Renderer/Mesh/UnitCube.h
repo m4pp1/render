@@ -24,6 +24,7 @@ public:
         const char* fragShaderFilename = nullptr);
     ~UnitCube();
 
+    Material* GetMaterial() { return m_material; }
     void Render(Device* device, const glm::matrix& matrix);
 
 private:

@@ -15,14 +15,14 @@
 // obviously no uvs or normals for now :(
 glm::vec3 gCubeVertices[] =
 {
-	glm::vec3(-1,  1,  1),
-	glm::vec3( 1,  1,  1),
-	glm::vec3(-1, -1,  1),
-	glm::vec3( 1, -1,  1),
-	glm::vec3(-1,  1, -1),
-	glm::vec3( 1,  1, -1),
-	glm::vec3(-1, -1, -1),
-	glm::vec3( 1, -1, -1),
+	glm::vec3(-0.5f,  0.5f,  0.5f),
+	glm::vec3( 0.5f,  0.5f,  0.5f),
+	glm::vec3(-0.5f, -0.5f,  0.5f),
+	glm::vec3( 0.5f, -0.5f,  0.5f),
+	glm::vec3(-0.5f,  0.5f, -0.5f),
+	glm::vec3( 0.5f,  0.5f, -0.5f),
+	glm::vec3(-0.5f, -0.5f, -0.5f),
+	glm::vec3( 0.5f, -0.5f, -0.5f),
 };
 
 int gCubeIndices[] =

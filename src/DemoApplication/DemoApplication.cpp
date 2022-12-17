@@ -455,9 +455,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_world = new World(m_device);
         m_scene->AddObject(m_world);
 
-        bool orbitCamera = true;
+        bool orbitCamera = false;
         m_sceneCentre = glm::vec3(0);
         m_sceneRadius = 10.0f;
+
+        CameraInput::SetOrbitCamera(false);
+        CameraInput::SetPos(glm::vec3(0, 2, -20));
     #else
         ambient = 0.2f;
 
@@ -516,7 +519,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_scene->AddObject(unitCube);
     #endif
 
-    #if !defined(TERRAIN_TEST)
+    #if !defined(TERRAIN_TEST) && !defined(WORLD_TEST)
         if (orbitCamera) // otherwise we just muck up the position we set
             CameraInput::InitForScene(m_sceneCentre, m_sceneRadius);
     #endif
@@ -668,6 +671,10 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
 #endif // USE_STUB_PASS
+
+#ifdef WORLD_TEST
+    m_world->PreRender(m_device, m_camera);
+#endif
 
     // we need a Pass, but if we wrap the pass inside the View
     // - you're forced to use Views, which wasn't the design i wanted
