@@ -5,6 +5,7 @@
 class Device;
 class Scene;
 class UnitSphere;
+class UnitCube;
 
 class World : public SceneObject
 {
@@ -17,4 +18,5 @@ public:
 
 private:
 	UnitSphere* m_sphere;
+	UnitCube* m_cube;
 };

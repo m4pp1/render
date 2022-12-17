@@ -4,16 +4,19 @@
 #include "stdafx.h"
 #include "Renderer/Landscape/World.h"
 #include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/Mesh/UnitCube.h"
 #include "Renderer/Scene/Scene.h"
 //#include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
 
-#define TEXTURE
+//#define TEXTURE
 
 const int WorldSteps = 6;
 
 World::World(Device* device)
+	: m_sphere(nullptr)
+	, m_cube(nullptr)
 {
 	SetName("World");
 
@@ -36,10 +39,17 @@ World::World(Device* device)
 	defines.push_back("DIFFUSE_COLOUR");
 #endif
 
+#if 0
 	m_sphere = new UnitSphere(device, rsSetup, dsSetup, bsSetup, WorldSteps, WorldSteps, false, false, true, 
 		&matSetup, &defines,
 		"WorldVertex.hlsl",
 		"WorldPixel.hlsl");
+#else
+	m_cube = new UnitCube(device, rsSetup, dsSetup, bsSetup,
+		&matSetup, &defines,
+		"GenericVertex.hlsl",
+		"GenericPixel.hlsl");
+#endif
 
 	float half = 0.5f;
 	m_bounds.Set(
@@ -50,9 +60,14 @@ World::World(Device* device)
 World::~World()
 {
 	delete m_sphere;
+	delete m_cube;
 }
 
 void World::Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) const
 {
-	m_sphere->Render(device, glm::identity_matrix());
+	if (m_sphere)
+		m_sphere->Render(device, glm::identity_matrix());
+
+	if (m_cube)
+		m_cube->Render(device, glm::identity_matrix());
 }
