@@ -21,7 +21,7 @@ static const float TerrainClipFar = 10.0f;
 
 float t(float2 uv)
 {
-    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).r;
+    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).a;
 }
 
 bool heightField(float3 pos3d, out float height)

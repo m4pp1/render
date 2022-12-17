@@ -10,7 +10,7 @@
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
 
-//#define TEXTURE
+#define TEXTURE
 
 const int WorldSteps = 6;
 
