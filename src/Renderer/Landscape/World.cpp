@@ -37,6 +37,7 @@ World::World(Device* device)
 	matSetup.m_name = "World";
 	matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(0.0f, 0.2f, 0.4f, 0);
 	defines.push_back("DIFFUSE_COLOUR");
+	defines.push_back("LIGHTING"); // for vPositionView
 #endif
 
 #if 0
@@ -47,8 +48,8 @@ World::World(Device* device)
 #else
 	m_cube = new UnitCube(device, rsSetup, dsSetup, bsSetup,
 		&matSetup, &defines,
-		"GenericVertex.hlsl",
-		"GenericPixel.hlsl");
+		"RayMarchVertex.hlsl",
+		"RayMarchPixel.hlsl");
 #endif
 
 	float half = 0.5f;

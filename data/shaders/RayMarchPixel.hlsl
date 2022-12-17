@@ -1,0 +1,157 @@
+// from my https://www.shadertoy.com/view/fsXyWH
+// which was from https://viclw17.github.io/2018/11/29/raymarching-algorithm
+
+#include "CommonPixel.hlsl"
+#include "Lighting.hlsl"
+#include "RayMarchShared.hlsl"
+
+VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
+VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
+
+static const float FLT_MAX = 100000.0f;
+
+static const int TerrainInterpolate = 0;
+static const int TerrainProportionalError = 0;
+
+static const float uvScale = 0.04f;
+static const float heightScale = 0.8f;
+
+static const float TerrainClipNear = 0.01f;
+static const float TerrainClipFar = 10.0f;
+
+float t(float2 uv)
+{
+    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).r;
+}
+
+bool heightField(float3 pos3d, out float height)
+{
+    const bool uvClamp = false;
+
+    // worldspace xz is uv
+    float2 uv = pos3d.xz * uvScale;
+
+    // discard samples outside texture
+    //if (uvClamp)
+    //{
+    //    float2 satUV = clamp(uv, float2(0, 0), float2(1, 1));
+    //    if (satUV != uv)
+    //        return false;
+    //}
+
+    // sample height at that position
+    height = t(uv) * heightScale;
+
+    // return relative value
+    return pos3d.y < height;
+}
+
+float marchTerrainDist(float3 start, float3 dir)
+{
+    float3 p = start;
+    float dTotal = TerrainClipNear;
+    float dStep = 0.01f;
+    float defaultDStep = dStep;
+
+    float lastHeight = 0.0f, lastPY = 0.0f;
+
+    for (float t = TerrainClipNear; t < TerrainClipFar; t += dStep)
+    {
+        float height;
+        bool hit = heightField(p, height);
+        if (hit)
+        {
+            if (TerrainInterpolate != 0)
+            {
+                // inigo: interpolate the intersection distance
+                return dTotal - dStep + dStep *
+                    (lastHeight - lastPY) /
+                    (p.y - lastPY - height + lastHeight);
+            }
+            else
+            {
+                return dTotal + dStep * 0.5;
+            }
+        }
+
+        // inigo: allow the error to be proportional to the distance
+        if (TerrainProportionalError != 0) 
+            dStep = defaultDStep * t;
+
+        lastHeight = height;
+        lastPY = p.y;
+
+        p += dir * dStep;
+        dTotal += dStep;
+    }
+
+    return FLT_MAX;
+}
+
+float3 getTerrainNormal(float2 hitUV)
+{
+    float3 smol = float3(0.01f, 0, 0);
+    
+    float3 n;
+    n.x = t(hitUV + smol.xy) - t(hitUV - smol.xy);
+    n.y = 2.0f * smol.x;
+    n.z = t(hitUV + smol.yx) - t(hitUV - smol.yx);
+
+    return normalize(n);
+}
+
+float4 marchTerrain(float3 start, float3 dir, out float d)
+{
+    d = marchTerrainDist(start, dir);
+    if (d < FLT_MAX)
+    {
+        float2 hitUV = (start.xz + (dir.xz * d)) * uvScale;
+#if 0
+        float3 n = getTerrainNormal(hitUV);
+
+        float3 specularColour = float3(1, 1, 1);
+        float specularPower = 1.0f;
+        float3 hitPos = start + dir * d;
+        float3 colour = ApplyLighting(
+            g_lighting,
+            hitPos,
+            n,
+            float3(1,0,0),
+            specularColour,
+            specularPower);
+
+        return float4(colour, 1);
+#else
+        return float4(hitUV, 0, 1);
+#endif
+    }
+    return float4(0, 0, 0, 0);
+}
+
+void main(VS_TO_FS Input, out PS_OUTPUT Output)
+{
+    float4 colour = float4(1, 0, 0, 1);
+
+//#ifdef DIFFUSE_TEXTURE
+//    colour = g_diffuseTexture.Sample(g_diffuseSampler, DIFFUSE_TEXTURE_TEXCOORD);
+//#endif
+
+    float3 start = float3(0, 0, 0);
+    float3 dir = normalize(Input.vPositionView - start);
+
+#if 1
+    float dist = marchTerrainDist(start, dir);
+    if (dist < FLT_MAX)
+        colour = float4(dist, 0, 0, 1);
+    else
+        colour = float4(0, 0, 0, 0);
+#else
+    float dummy;
+    colour = marchTerrain(start, dir, dummy);
+#endif
+
+    //colour.rg = dir;
+
+    // only works in forward rendering
+    Output.finalColour = colour;
+}

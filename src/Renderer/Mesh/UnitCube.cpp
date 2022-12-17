@@ -60,6 +60,15 @@ UnitCube::UnitCube(
 	ShaderCodeSetup vertexSetup(ShaderType_Vert, vertShaderFilename, materialSetup ? &materialSetup->GetDefines(ShaderType_Vert) : nullptr);
 	ShaderCodeSetup pixelSetup(ShaderType_Frag, fragShaderFilename, materialSetup ? &materialSetup->GetDefines(ShaderType_Frag) : nullptr); // nb. if no defines, will just fill with white
 
+	if (defines)
+	{
+		for (std::vector<std::string>::const_iterator iter = defines->begin(); iter != defines->end(); ++iter)
+		{
+			vertexSetup.AddDefine(iter->c_str(), "1");
+			pixelSetup.AddDefine(iter->c_str(), "1");
+		}
+	}
+
 	VertexLayoutSetup layoutSetup;
 	size_t layoutSize = 0;
 
