@@ -34,8 +34,8 @@ World::World(Device* device)
 
 #ifdef TEXTURE
 	MaterialTextureSetup texSetup("g_diffuseTexture");
-	texSetup.Init("ibmcgafont.tga");
-	//texSetup.Init("terrain/0011-emergent-landscapes-blur-reduced.jpg");
+	//texSetup.Init("ibmcgafont.tga");
+	texSetup.Init("terrain/0011-emergent-landscapes-blur-reduced.jpg");
 
 	matSetup.SetTexture(ShaderType_Frag, texSetup);
 #else
@@ -76,6 +76,7 @@ void World::PreRender(Device* device, Camera* camera)
 {
 	// update local cbuffer
 	m_cbuffer.m_eyePos = camera->GetEyePos();
+	m_cbuffer.m_viewMatrix = glm::transpose(camera->GetViewMatrix());
 
 	// write it
 	Material* material = m_cube->GetMaterial();

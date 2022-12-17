@@ -20,6 +20,7 @@ public:
 private:
 	struct CBuffer
 	{
+		glm::matrix m_viewMatrix;
 		glm::vec3	m_eyePos;
 		float		m_padding;
 	} m_cbuffer;

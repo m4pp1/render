@@ -10,6 +10,7 @@ VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Sampler
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
+    matrix  g_viewMatrix;
     float3  g_eyePos;
     float   g_padding;
 };
@@ -27,7 +28,7 @@ static const float TerrainClipFar = 10.0f;
 
 float t(float2 uv)
 {
-    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).a;
+    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
 }
 
 bool heightField(float3 pos3d, out float height)
@@ -112,20 +113,32 @@ float4 marchTerrain(float3 start, float3 dir, out float d)
     if (d < FLT_MAX)
     {
         float2 hitUV = (start.xz + (dir.xz * d)) * uvScale;
-#if 0
-        float3 n = getTerrainNormal(hitUV);
+#if 1
+        float3 normalWorld = getTerrainNormal(hitUV);
+        float3 normalView = mul(float4(normalWorld, 0), g_viewMatrix);
 
         float3 specularColour = float3(1, 1, 1);
         float specularPower = 1.0f;
-        float3 hitPos = start + dir * d;
+        float3 hitPosWorld = start + dir * d;
+        float3 hitPosView = mul(float4(hitPosWorld,1), g_viewMatrix);
+
+        #if 0
         float3 colour = ApplyLighting(
             g_lighting,
-            hitPos,
-            n,
+            hitPosView,
+            normalView,
             float3(1,0,0),
             specularColour,
             specularPower);
+        #else // shim in some lighting, can't immediately see why above isn't working
+        float3 light = float3(0.5, 0, 1);
+        float lum = dot(light, /*normalView*/normalWorld);
+        lum = max(lum, 0.2f);
+        float3 colour = lum * float3(1, 0, 0);
+        #endif
 
+        //return float4(hitPosView, 1);
+        //return float4(normalView, 1);
         return float4(colour, 1);
 #else
         return float4(hitUV, 0, 1);
