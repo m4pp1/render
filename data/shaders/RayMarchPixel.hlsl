@@ -115,12 +115,12 @@ float4 marchTerrain(float3 start, float3 dir, out float d)
         float2 hitUV = (start.xz + (dir.xz * d)) * uvScale;
 #if 1
         float3 normalWorld = getTerrainNormal(hitUV);
-        float3 normalView = mul(float4(normalWorld, 0), g_viewMatrix);
+        float3 normalView = mul(float4(normalWorld, 0), g_viewMatrix).xyz;
 
         float3 specularColour = float3(1, 1, 1);
         float specularPower = 1.0f;
         float3 hitPosWorld = start + dir * d;
-        float3 hitPosView = mul(float4(hitPosWorld,1), g_viewMatrix);
+        float3 hitPosView = mul(float4(hitPosWorld,1), g_viewMatrix).xyz;
 
         #if 0
         float3 colour = ApplyLighting(
