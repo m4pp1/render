@@ -17,8 +17,8 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
 
 static const float FLT_MAX = 100000.0f;
 
-static const int TerrainInterpolate = 0;
-static const int TerrainProportionalError = 0;
+static const int TerrainInterpolate = 1;
+static const int TerrainProportionalError = 1;
 
 static const float uvScale = 0.04f;
 static const float heightScale = 0.8f;
@@ -97,7 +97,7 @@ float marchTerrainDist(float3 start, float3 dir)
 
 float3 getTerrainNormal(float2 hitUV)
 {
-    float3 smol = float3(0.01f, 0, 0);
+    float3 smol = float3(0.01f, 0, 0); // TODO: if we're sampling textures, should probably be 1/texture_size
     
     float3 n;
     n.x = t(hitUV + smol.xy) - t(hitUV - smol.xy);
