@@ -25,6 +25,11 @@
 // helps catch excessive quantity of shader creation
 //#define DEBUG_LOG_GLSL
 
+// when using includes renderdoc shader editor doesn't list the main file for some reason.
+// also, when you compile it only includes a subset of the files in the 'shader_input' temp file it generates.
+// forcing the main file as an include seems to workaround this
+//#define WORKAROUND_RENDERDOC_SHADER_EDIT
+
 #ifdef FORCE_SHADER_CACHE
     #ifndef USE_SHADER_CACHE
         #error USE_SHADER_CACHE must be defined
@@ -111,7 +116,12 @@ std::string GetFilePath(const std::string& str)
 {
     size_t found = str.find_last_of("/\\");
     return str.substr(0, found);
-    //size_t FileName = str.substr(found+1);
+}
+
+std::string GetFileName(const std::string& str)
+{
+    size_t found = str.find_last_of("/\\");
+    return str.substr(found+1);
 }
 
 const char* GetSuffix(const char* path)
@@ -231,13 +241,20 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     }
 
     // loading
+#ifdef WORKAROUND_RENDERDOC_SHADER_EDIT
+    std::string unpathedFileName = GetFileName(filename);
+
+    char buf[2048];
+    sprintf_s(buf, "#include \"%s\"\n", unpathedFileName.c_str());
+
+    const char* bytes = buf;
+    size_t fileSize = strlen(buf);
+#else
     size_t fileSize;
     const char* bytes = LoadFile(filename, fileSize);
     assertm(bytes, "LoadFile(%s) produced no bytes", filename);
+#endif
 
-    const char* stage = GetSuffix(filename);
-    assert(stage);
-    stage++;
     EShLanguage ShaderType = compileOptions.language;
 
     // glslang setup
@@ -269,6 +286,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 #else
     EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules);
 #endif
+    //test:messages = (EShMessages) (messages | EShMsgDebugInfo);
 
     const int DefaultVersion = 100;
 
@@ -280,7 +298,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 
     // 
     std::string PreprocessedGLSL;
-    if (!Shader.preprocess(&Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))
+    if (!Shader.preprocess(&Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))//test:change to ECoreProfile
     {
         Log("GLSL Preprocessing Failed for: %s\n", filename);
         Log("%s\n", Shader.getInfoLog());
