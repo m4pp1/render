@@ -884,8 +884,13 @@ void Vulkan::GetQueryPoolResults()
     FrameQuery& frameQuery = m_frameQuery[readIndex];
     Timer timer;
 
-    VkResult result = vkGetQueryPoolResults(GetVkDevice(), frameQuery.m_queryPool, 0, frameQuery.m_queryIndex, sizeof(results), &results, sizeof(results[0]), 0);
-    if (result == VK_SUCCESS)
+    bool ok = (frameQuery.m_queryIndex > 0);
+    if (ok)
+    {
+        VkResult result = vkGetQueryPoolResults(GetVkDevice(), frameQuery.m_queryPool, 0, frameQuery.m_queryIndex, sizeof(results), &results, sizeof(results[0]), 0);
+        ok = (result == VK_SUCCESS);
+    }
+    if (ok)
     {
         m_passTimings.clear();
 
