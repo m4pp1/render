@@ -25,7 +25,8 @@ void DSM_Pool::Init(const DSM_PoolList& poolList, const size_t forcedPoolSize)
 	m_numSetsFree = forcedPoolSize ? 0 : itemsPerPool;
 	m_used.reserve(m_numSetsFree);
 
-	Log("DP init vk:%x (%s) for layout %s\n", m_descriptorPool.Get(), poolList.GetName(), objName);
+	Log("DP init vk:%x (%s) for layout %s (forcedPoolSize=%d itemsPerPool=%d)\n",
+		m_descriptorPool.Get(), poolList.GetName(), objName, forcedPoolSize, itemsPerPool);
 }
 
 

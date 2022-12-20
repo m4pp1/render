@@ -13,7 +13,7 @@ DSM_PoolList::DSM_PoolList(const DescriptorSetLayoutCompatability::THash& hash, 
 	int poolTypeCount[VK_DESCRIPTOR_TYPE_RANGE_SIZE] = { 0 };
 	for (const VkDescriptorSetLayoutBinding& binding : data.m_dslBindings.m_bindings)
 	{
-		poolTypeCount[binding.descriptorType]++;
+		poolTypeCount[binding.descriptorType]++; // should this be += "binding.descriptorCount"?
 	}
 
 	for (int i = 0; i < VK_DESCRIPTOR_TYPE_RANGE_SIZE; ++i)

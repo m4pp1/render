@@ -52,6 +52,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
 
     VkPhysicalDevice vkRetPhysicalDevice = nullptr;
 
+    Log("Enumerating physical devices\n");
     for (std::vector<VkPhysicalDevice>::const_iterator iter = vkPhysicalDevices.begin(); iter != vkPhysicalDevices.end(); ++iter)
     {
         VkPhysicalDevice vkPhysicalDevice = *iter;
@@ -62,9 +63,11 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         VkPhysicalDeviceFeatures deviceFeatures;
         vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &deviceFeatures);
 
+        Log("%s: device (deviceType=%d):\n", deviceProperties.deviceName, deviceProperties.deviceType);
+
         #ifdef DEBUG_DUMP_DEVICE_EXTENSIONS
         // global device extensions (ie. not connected to a layer)
-        Log("%s: Global physical device extensions:\n", deviceProperties.deviceName);
+        Log("- Global physical device extensions:\n");
 
         uint32_t propertyCount;
         vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, nullptr);
@@ -72,7 +75,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, extensions.data());
 
         for (uint32_t j = 0; j < propertyCount; ++j)
-            Log("- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
+            Log("-- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
 
         // vkEnumerateDeviceLayerProperties for given layer
         uint32_t layerPropertyCount;
@@ -82,7 +85,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         for (uint32_t i = 0; i < layerPropertyCount; ++i)
         {
             const char* layerName = layerProperties[i].layerName;
-            Log("%s: Physical Device extensions for layer: %s\n", deviceProperties.deviceName, layerName);
+            Log("- Physical Device extensions for layer: %s\n", layerName);
 
             uint32_t propertyCount;
             vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, layerName, &propertyCount, nullptr);
@@ -90,7 +93,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
             vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, layerName, &propertyCount, extensions.data());
 
             for (uint32_t j = 0; j < propertyCount; ++j)
-                Log("- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
+                Log("-- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
         }
         #endif
 
@@ -100,12 +103,15 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         {
             case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:      // atm: windows
             case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:    // atm: android
+            case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU:       // android virtual device
+                Log("- valid deviceType, checking valid formats and present modes");
                 if (swapChainSupport.ValidFormatsAndPresentModes())
                 {
                     vkRetPhysicalDevice = vkPhysicalDevice;
                 }
                 break;
             default:
+                Log("- skipping deviceType");
                 break;
         }
     }

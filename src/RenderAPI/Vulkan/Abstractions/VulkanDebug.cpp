@@ -200,13 +200,22 @@ namespace VulkanDebug
         // - however, i'm just going with what Vulkan-Samples does
         //   and pulling in volk to handle it.
         //   ultimately we should abstract this (or use volk consistently)
+        // 
+        // - retesting this in 2022, finding that both vkEnumerateInstanceLayerProperties() and vkCreateInstance crash without volk.
+        //   this suggests none of the vulkan function pointers are setup by default and they need manually fetching from the dll as volk does.
+        //   i'd tolerate doing this for extension functions, but it seems excessive for all vulkan calls.
+        //   - https://github.com/zeux/volk makes reference to "validation", idk if he's advocating loading the validation layer instead of libvulkan
+        //   - https://developer.android.com/ndk/guides/graphics/validation-layer.html also mentions "validation", 
+        //     but involves downloading libVkLayer_khronos_validation.so and getting this into your apk, which sounds fiddly, 
+        //     but if they can be matched might be the way to go. certainly "vkCreateInstance" exists in that .so
+        //     i don't really know enough about how layers work :P
         volkInitialize();
         #endif
     }
 
     bool SupportsValidationLayers()
     {
-        uint32_t numLayers;
+        uint32_t numLayers = 0;
         vkEnumerateInstanceLayerProperties(&numLayers, nullptr);
 
         std::vector<VkLayerProperties> availableLayers(numLayers);
@@ -214,6 +223,7 @@ namespace VulkanDebug
 
         bool found = false;
 
+        Log("Checking for validation layers...\n");
         for(const VkLayerProperties& layer : availableLayers)
         {
             #ifdef DEBUG_LOG_EXTENSIONS
@@ -233,6 +243,25 @@ namespace VulkanDebug
             if (!strcmp(layerName, ValidationLayerName))
                 found = true;
         }
+
+        #if 0 // on android i didn't get anything extra here, but it's what vulkan-samples appeared to use
+        {
+            Log("Checking in null layer\n");
+
+            uint32_t numExtensionProperties;
+            vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, nullptr);
+
+            std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
+            vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, availableExtensionProperties.data());
+
+            #ifdef DEBUG_LOG_EXTENSIONS
+            for (uint32_t i = 0; i < numExtensionProperties; ++i)
+                Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+            #endif
+        }
+        #endif
+
+        Log("SupportsValidationLayers() returned %d\n", found);
 
         return found;
     }

@@ -37,7 +37,7 @@ public:
     
     ShadowCallback& GetShadowCallback() { return m_shadowCallback; }
 
-    void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups);
+    void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups) override;
     void Detach(Device* device) override;
 
     void Begin(Device* device) override;
@@ -45,7 +45,7 @@ public:
     void End(Device* device) override;
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
     void TweakEventRaised(int id) override;
 
 private:

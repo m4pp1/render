@@ -24,7 +24,11 @@
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Options.h"
 #include "RenderAPI/DeviceTimer.h"
 
-#pragma comment(lib, "vulkan-1.lib")
+#ifdef _WINDOWS
+    #pragma comment(lib, "vulkan-1.lib")
+#elif defined ANDROID
+    #pragma comment(lib, "libvulkan.so")
+#endif
 
 // rather than setting a full ObjectRenderData and setting global lights
 // we just set push constants containing the data for this light (currently only used in StencilLighting)
