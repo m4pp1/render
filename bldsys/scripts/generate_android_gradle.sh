@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (c) 2019, Arm Limited and Contributors
+# Copyright (c) 2019-2022, Arm Limited and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -26,7 +26,7 @@ else
 fi
 
 cmake -DPROJECT_NAME="render" \
-	  -DANDROID_API=24 \
+	  -DANDROID_API=30 \
 	  -DARCH_ABI="arm64-v8a;armeabi-v7a" \
 	  -DANDROID_MANIFEST=$ROOT_DIR/app/android/AndroidManifest.xml \
 	  -DJAVA_DIRS=$ROOT_DIR/app/android/java \
@@ -35,5 +35,4 @@ cmake -DPROJECT_NAME="render" \
 	  -DASSET_DIRS="" \
 	  -DJNI_LIBS_DIRS="" \
 	  -DNATIVE_SCRIPT=$ROOT_DIR/CMakeLists.txt \
-	  -DNATIVE_ARGUMENTS="ANDROID_TOOLCHAIN=clang;ANDROID_STL=c++_static" \
 	  -P $ROOT_DIR/bldsys/cmake/create_gradle_project.cmake

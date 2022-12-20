@@ -28,12 +28,15 @@
 
 	<application android:label="@string/app_name"
 		android:allowBackup="false"
+		android:debuggable="true"
 		android:icon="@mipmap/ic_launcher"
 		android:roundIcon="@mipmap/ic_launcher_round"
 		android:theme="@style/AppTheme"
 		tools:ignore="GoogleAppIndexingWarning">
 
-		<activity android:name="com.mappy.render.SampleLauncherActivity">
+		<activity 
+			android:name="com.mappy.render.SampleLauncherActivity" 
+			android:exported="true">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />
@@ -49,7 +52,7 @@
 
 		<provider
 			android:authorities="${applicationId}.provider"
-			android:name="android.support.v4.content.FileProvider"
+			android:name="androidx.core.content.FileProvider"
 			android:exported="false"
 			android:grantUriPermissions="true">
 			<meta-data

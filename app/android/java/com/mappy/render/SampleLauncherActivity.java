@@ -22,13 +22,13 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.design.widget.TabLayout;
-import android.support.v4.app.ActivityCompat;
-import android.support.v4.content.ContextCompat;
-import android.support.v4.view.ViewPager;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.Toolbar;
+import androidx.annotation.NonNull;
+import com.google.android.material.tabs.TabLayout; // was moved to views/SampleListView.java
+import androidx.core.app.ActivityCompat;    // was moved to model/Permissions.java
+import androidx.core.content.ContextCompat; // was moved to model/Permissions.java
+import androidx.core.content.ContextCompat; // was moved to model/Permissions.java
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -37,6 +37,7 @@ import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.Log;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -238,10 +239,12 @@ public class SampleLauncherActivity extends AppCompatActivity
         }
         catch (UnsatisfiedLinkError e)
         {
+            String error = "Native code library '" + native_lib_name + "' failed to load:\n" + e.toString();
+            Log.d("plap", error);
             Toast
                 .makeText(getApplicationContext(),
-                          "Native code library '" + native_lib_name + "' failed to load.",
-                          Toast.LENGTH_SHORT)
+                          error,
+                          Toast.LENGTH_LONG)
                 .show();
 
             status = false;

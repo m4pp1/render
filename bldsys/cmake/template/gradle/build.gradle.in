@@ -1,68 +1,8 @@
-buildscript {
-    repositories {
-        jcenter()
-        google()
-    }
-
-    dependencies {
-        classpath 'com.android.tools.build:gradle:4.0.0'
-    }
+plugins {
+	id 'com.android.application' version '7.1.3' apply false
+	id 'com.android.library' version '7.1.3' apply false
 }
 
-allprojects {
-    repositories {
-        google()
-        jcenter()
-    }
-}
-
-apply plugin: 'com.android.application'
-
-android {
-    compileSdkVersion 28
-    buildToolsVersion '29.0.2'
-
-    defaultConfig {
-        @MIN_SDK_VERSION@
-        targetSdkVersion 28
-
-        @NDK_ABI_FILTERS@
-
-        externalNativeBuild {
-            @CMAKE_ARGUMENTS@
-        }
-    }
-
-    buildTypes {
-        debug {
-            debuggable true
-            jniDebuggable true
-        }
-
-        release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
-        }
-    }
-
-    sourceSets {
-        main {
-            @ASSETS_SRC_DIRS@
-            @RES_SRC_DIRS@
-            @JAVA_SRC_DIRS@
-            @JNI_LIBS_SRC_DIRS@
-            @MANIFEST_FILE@
-
-            jniLibs.srcDirs += ["$ndkDirectory/sources/third_party/vulkan/src/build-android/jniLibs"]
-        }
-    }
-
-    externalNativeBuild {
-        @CMAKE_PATH@
-    }
-}
-
-dependencies {
-    implementation 'com.android.support:appcompat-v7:28.0.0'
-    implementation 'com.android.support:design:28.0.0'
+task clean(type: Delete) {
+	delete rootProject.buildDir
 }

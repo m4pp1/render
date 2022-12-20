@@ -131,14 +131,18 @@ endif()
 list(APPEND ALL_SRC "${SRC_DIR}/contrib/glm_util/glm.natvis")
 
 # add shaders
-file(
-	GLOB_RECURSE SHADER_SOURCE
-	LIST_DIRECTORIES false
-	"${CMAKE_CURRENT_SOURCE_DIR}/data/shaders/*.hlsl"
-)
-list(APPEND ALL_SRC ${SHADER_SOURCE})
-# idk if this is a valid language, i just want anything to stop it trying to hlsl compile these
-set_source_files_properties(${SHADER_SOURCE} PROPERTIES LANGUAGE "NONE")
+if(ANDROID)
+	# android studio doesn't like me using LANGUAGE "None"
+else()
+	file(
+		GLOB_RECURSE SHADER_SOURCE
+		LIST_DIRECTORIES false
+		"${CMAKE_CURRENT_SOURCE_DIR}/data/shaders/*.hlsl"
+	)
+	list(APPEND ALL_SRC ${SHADER_SOURCE})
+	# idk if this is a valid language, i just want anything to stop it trying to hlsl compile these
+	set_source_files_properties(${SHADER_SOURCE} PROPERTIES LANGUAGE "NONE")
+endif()
 
 # create list of project files (header + source)
 set(PROJECT_FILES ${ALL_SRC})

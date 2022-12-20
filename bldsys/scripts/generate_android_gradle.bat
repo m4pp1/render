@@ -1,4 +1,4 @@
-:: Copyright (c) 2019, Arm Limited and Contributors
+:: Copyright (c) 2019-2022, Arm Limited and Contributors
 ::
 :: SPDX-License-Identifier: Apache-2.0
 ::
@@ -22,14 +22,15 @@ set SCRIPT_DIR=%~dp0
 set ROOT_DIR=%SCRIPT_DIR%..\..
 
 if [%1] == [] (
-    set BUILD_DIR=%ROOT_DIR%\build\android_gradle
+	set BUILD_DIR=%ROOT_DIR%\build\android_gradle
 ) else (
-    set BUILD_DIR=%1
+	set BUILD_DIR=%1
 )
 
 rem original version was: -DARCH_ABI="arm64-v8a;armeabi-v7a"
+rem definitely need to list architectures you are using, or it won't build native libraries (ie. librender.so) for them
 call cmake.exe -DPROJECT_NAME="render"^
-			   -DANDROID_API=24^
+			   -DANDROID_API=30^
 			   -DARCH_ABI="arm64-v8a;x86_64"^
 			   -DANDROID_MANIFEST="%ROOT_DIR%\app\android\AndroidManifest.xml"^
 			   -DJAVA_DIRS="%ROOT_DIR%\app\android\java"^
@@ -38,5 +39,4 @@ call cmake.exe -DPROJECT_NAME="render"^
 			   -DASSET_DIRS=""^
 			   -DJNI_LIBS_DIRS=""^
 			   -DNATIVE_SCRIPT="%ROOT_DIR%\CMakeLists.txt"^
-			   -DNATIVE_ARGUMENTS="ANDROID_TOOLCHAIN=clang;ANDROID_STL=c++_static"^
 			   -P "%ROOT_DIR%\bldsys\cmake\create_gradle_project.cmake"
