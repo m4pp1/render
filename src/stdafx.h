@@ -36,6 +36,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef ANDROID
+    // TODO: this is awful, but it's a quick fix
+    #define sprintf_s sprintf
+#endif
+
 //
 // maths
 //
