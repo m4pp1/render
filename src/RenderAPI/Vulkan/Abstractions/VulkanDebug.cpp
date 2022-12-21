@@ -28,6 +28,34 @@ namespace VulkanDebug
         {
             const char* text = pCallbackData->pMessage;
 
+            // random note: building the validation layers can sometimes aid debugging fiddly cases
+            // - clone https://github.com/KhronosGroup/Vulkan-ValidationLayers
+            // - use 'git tag' to find a version to match your sdk, then 'git checkout <TAG>'
+            // - build, following instructions the above apge
+            // - in practice the files didn't seem to match, so:
+            //   temporarily replace the VkLayer_khronos_validation.dll in your VulkanSDK folder (ie. backup first)
+            // - run
+
+            // cursed error messages
+            // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/pull/4519 added this error message
+            // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/commit/0855e59b13aebfc94227879737fdb51d360c3322 removes it again
+            // it's found in vulkansdk relase 1.3.236
+            // - the code is enforcing that any renderpass input has a descriptor bound with the same image (which i abide by)
+            //   but it only checks VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, while i just use generic VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER/VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+            // - it's not super hard to fix my references to these
+            //   - LightingDescriptorSetBinding_ShadowMapTexture needs to be declared as Input and then written as such in its chain write
+            //   - VulkanMaterial needs to write VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT (however, this seriously complicates 'combined image sampler' handling)
+            // - VulkanRenderPass uses GetRTV() instead of SRV as a filthy workaround to make sure both depth and stencil aspects are changed.
+            //   we can plumb this through by adding TextureViewData::Flag_DepthRead (and Flag_Combined)
+            //   and make sure we avoid aspect filtering in this case in VulkanTexture::CreateTextureViewResource()
+            //   which we'd do to make sure both aspects are transitioned, 
+            //   but the validation layers then complain that you can't set both aspects for either of the depthstencil layouts
+            if (pCallbackData->messageIdNumber == 0x242cb6b8 || // VUID-vkCmdDraw-None-02686
+                pCallbackData->messageIdNumber == 0xe91b58a0)   // VUID-vkCmdDrawIndexed-None-02686
+            {
+                return VK_FALSE;
+            }
+
             if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
             {
                 Log("%s\n", pCallbackData->pMessage);
@@ -384,6 +412,10 @@ namespace VulkanDebug
 
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
     {
+        char buf[512];
+        sprintf_s(buf, "%08x %s", (int)object, name);
+        name = buf;
+
         if (DebugUtils::g_setObjectNameFunc)
         {
             VkDebugUtilsObjectNameInfoEXT marker = { VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT };
