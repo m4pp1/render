@@ -48,7 +48,11 @@ Instance::Instance()
     appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
     appInfo.pEngineName = "mappyEngine";
     appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-    appInfo.apiVersion = VK_API_VERSION_1_0;
+    // - inside vkCreateInstance() it copies the VkInstanceCreateInfo, pointing pNext to something causing crashes
+    //   repros in 1.3.231.1 and 1.3.236 on windows.
+    // - bumping to 1.1 works around the issue, 
+    //   see callum's post here https://vulkan-tutorial.com/Drawing_a_triangle/Setup/Logical_device_and_queues
+    appInfo.apiVersion = VK_API_VERSION_1_1;
 
     VkInstanceCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
