@@ -27,7 +27,22 @@
 
 // when using includes renderdoc shader editor doesn't list the main file for some reason.
 // also, when you compile it only includes a subset of the files in the 'shader_input' temp file it generates.
-// forcing the main file as an include seems to workaround this
+// forcing the main file as an include seems to workaround this.
+// edit: 
+// - i stripped this down to the minimum and renderdoc dies when i introduce and reference a second cbuffer,
+//   looking at the source it's just getting VK_ERROR_DEVICE_LOST, which it's occasionally able to report.
+//   i upgraded glslang from Vulkan-Samples (which now seems to include SPIRV-Headers and SPIRV-Tools 
+//   in the glslang folder itself) to the point where we compile (though i think it lost ENABLE_OPT)
+//   but the situation doesn't improve.
+//   if you build without EShMsgDebugInfo it is now able to produce source you can edit, but it's glsl.
+//   enabling EShMsgDebugInfo we see source again, this doesn't compile - as it has a load of repeated
+//   junk on the end, delete that and it hangs as above.
+// - unless renderdoc can resolve the device error, or i can get shader editing working in an earlier version
+//   then probably ditch glslang and use dxc as it has public libs now, android would have to use shaderc
+//   as described here https://developer.android.com/ndk/guides/graphics/shader-compilers
+//   which does also appear to support hlsl
+// - i'm assuming the renderdoc crash issue came in with https://github.com/baldurk/renderdoc/releases/tag/v1.23
+//   which looks like it had some hefty changes for NonSemantic.Shader.DebugInfo.100
 //#define WORKAROUND_RENDERDOC_SHADER_EDIT
 
 #ifdef FORCE_SHADER_CACHE
