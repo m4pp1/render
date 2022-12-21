@@ -960,3 +960,4 @@ shader edit seems to break the shader
 
 tweak: ranged int support
 
+proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
