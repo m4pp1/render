@@ -46,6 +46,16 @@ World::World(Device* device)
 	defines.push_back("LIGHTING"); // for vPositionView
 #endif
 
+
+#if !defined(DEFERRED_LIGHTING) // TODO: ? (from Terrain.cpp)
+	// triggers code in Device::Compile(), which adds individual defines by lightingConfig
+	defines.push_back("LIGHTING");
+	// enable features
+	defines.push_back("AMBIENT_LIGHTING");
+	defines.push_back("DIFFUSE_LIGHTING");
+	//defines.push_back("SPECULAR_LIGHTING");
+#endif
+
 #if 0
 	m_sphere = new UnitSphere(device, rsSetup, dsSetup, bsSetup, WorldSteps, WorldSteps, false, false, true, 
 		&matSetup, &defines,
