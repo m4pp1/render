@@ -33,10 +33,10 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
 static const float FLT_MAX = 100000.0f;
 
 static const int TerrainInterpolate = 1;
-static const int TerrainProportionalError = 1;
+static const int TerrainProportionalError = 1; // causes problems for texture terrain in distance
 
 #ifndef USE_CBUFFER_SCALES
-static const float uvScale = 0.04f;
+static const float uvScale = 1.0f;
 static const float sampleZ = 0;
 #endif
 
@@ -44,6 +44,7 @@ static const float heightScale = 0.8f;
 
 static const float TerrainClipNear = 0.01f;
 static const float TerrainClipFar = 10.0f;
+static const float TerrainStep = 0.01f; // increase this for speedups, will cause problems towards TerrainClipFar though
 
 #ifdef USE_INIGO_NOISE
 // https://iquilezles.org/articles/morenoise/
@@ -184,7 +185,8 @@ float t(float2 uv)
 #elif defined(USE_VALUE_NOISE)
     return cnoise(float3(uv, sampleZ));
 #else
-    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
+    // don't attempt to scale the uv further here; that scales the offsets we've applied in getTerrainNormal() :P
+    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g; // uvScale=1 not good here ;P
 #endif
 }
 
@@ -214,7 +216,7 @@ float marchTerrainDist(float3 start, float3 dir)
 {
     float3 p = start;
     float dTotal = TerrainClipNear;
-    float dStep = 0.01f;
+    float dStep = TerrainStep;
     float defaultDStep = dStep;
 
     float lastHeight = 0.0f, lastPY = 0.0f;
