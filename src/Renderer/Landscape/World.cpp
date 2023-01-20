@@ -76,9 +76,9 @@ World::World(Device* device)
 		glm::vec3(+half, +half, +half));
 	SetLocalMatrix(glm::scale(glm::vec3(CubeScale)));
 
-	m_cbuffer.m_uvScale = 0.04f;
-	m_cbuffer.m_sampleZ = 0.00f;
-	RegisterRangedFloat("World.UVScale", m_cbuffer.m_uvScale, 0.0f, 1.0f);
+	m_cbuffer.m_uvScale = 1.0f;
+	m_cbuffer.m_sampleZ = 0.0f;
+	RegisterRangedFloat("World.UVScale", m_cbuffer.m_uvScale, 0.0f, 10.0f);
 	RegisterRangedFloat("World.Z", m_cbuffer.m_sampleZ, 0.0f, 1.0f);
 }
 

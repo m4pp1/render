@@ -99,7 +99,7 @@ float4 noised(in float3 x)
 
 float4 uvScaledNoise(in float2 uv)
 {
-    return noised(float3(uv / uvScale, sampleZ));
+    return noised(float3(uv, sampleZ));
 }
 #endif
 
@@ -108,7 +108,7 @@ float t(float2 uv)
 #ifdef USE_INIGO_NOISE
     return uvScaledNoise(uv).x;
 #elif defined(USE_VALUE_NOISE)
-    return cnoise(float3(uv / uvScale, sampleZ));
+    return cnoise(float3(uv, sampleZ));
 #else
     return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
 #endif
