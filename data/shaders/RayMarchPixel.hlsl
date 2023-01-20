@@ -8,6 +8,7 @@
 #include "RayMarchShared.hlsl"
 #include "noise.hlsl"
 
+#define USE_INIGO_NOISE
 //#define USE_VALUE_NOISE
 
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
@@ -31,9 +32,69 @@ static const float heightScale = 0.8f;
 static const float TerrainClipNear = 0.01f;
 static const float TerrainClipFar = 10.0f;
 
+#ifdef USE_INIGO_NOISE
+// https://iquilezles.org/articles/morenoise/
+// discusses noise functions returning derivitives (which we can use as normals).
+// myRandomMagic() is the hashing function, taken from https://www.shadertoy.com/view/XsXfRH
+
+float hash(float3 p)  // replace this by something better
+{
+    p = 50.0 * frac(p * 0.3183099 + float3(0.71, 0.113, 0.419));
+    return -1.0 + 2.0 * frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+// return value noise (in x) and its derivatives (in yzw)
+float4 noised(in float3 x)
+{
+    float3 i = floor(x);
+    float3 w = frac(x);
+
+    #if 1
+    // quintic interpolation
+    float3 u = w * w * w * (w * (w * 6.0 - 15.0) + 10.0);
+    float3 du = 30.0 * w * w * (w * (w - 2.0) + 1.0);
+    #else
+    // cubic interpolation
+    float3 u = w * w * (3.0 - 2.0 * w);
+    float3 du = 6.0 * w * (1.0 - w);
+    #endif    
+
+
+    float a = hash(i + float3(0.0, 0.0, 0.0));
+    float b = hash(i + float3(1.0, 0.0, 0.0));
+    float c = hash(i + float3(0.0, 1.0, 0.0));
+    float d = hash(i + float3(1.0, 1.0, 0.0));
+    float e = hash(i + float3(0.0, 0.0, 1.0));
+    float f = hash(i + float3(1.0, 0.0, 1.0));
+    float g = hash(i + float3(0.0, 1.0, 1.0));
+    float h = hash(i + float3(1.0, 1.0, 1.0));
+
+    float k0 = a;
+    float k1 = b - a;
+    float k2 = c - a;
+    float k3 = e - a;
+    float k4 = a - b - c + d;
+    float k5 = a - c - e + g;
+    float k6 = a - b - e + f;
+    float k7 = -a + b + c - d + e - f - g + h;
+
+    return float4(k0 + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z,
+        du * float3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z,
+            k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x,
+            k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
+}
+
+float4 uvScaledNoise(in float2 uv)
+{
+    return noised(float3(uv / uvScale, 0));
+}
+#endif
+
 float t(float2 uv)
 {
-#ifdef USE_VALUE_NOISE
+#ifdef USE_INIGO_NOISE
+    return uvScaledNoise(uv).x;
+#elif USE_VALUE_NOISE
     return cnoise(float3(uv / uvScale, 0));
 #else
     return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
@@ -106,6 +167,10 @@ float marchTerrainDist(float3 start, float3 dir)
 
 float3 getTerrainNormal(float2 hitUV)
 {
+#if defined(USE_INIGO_NOISE) && 1
+    float4 noise = uvScaledNoise(hitUV);
+    return noise.yzw; // nb. normaliing this created weird artifacts
+#else
     float onePixel = 1.0f / 1024.0f; // was 0.01f
     float3 smol = float3(onePixel, onePixel, 0);
     float increaseToMakeTerrainLightingMoreSubtle = 32.0f;
@@ -116,6 +181,7 @@ float3 getTerrainNormal(float2 hitUV)
     n.z = t(hitUV + smol.yx) - t(hitUV - smol.yx);
 
     return normalize(n);
+#endif
 }
 
 float4 marchTerrain(float3 start, float3 dir, out float d)
