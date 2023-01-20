@@ -1,13 +1,14 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Scene/Object/SceneObject.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class Scene;
 class UnitSphere;
 class UnitCube;
 
-class World : public SceneObject
+class World : public SceneObject, public TweakClass
 {
 public:
 	World(Device* device);
@@ -21,8 +22,13 @@ private:
 	struct CBuffer
 	{
 		glm::matrix m_viewMatrix;
+
 		glm::vec3	m_eyePos;
 		float		m_padding;
+
+		float		m_uvScale;
+		float		m_sampleZ;
+		float		m_padding2, m_padding3;
 	} m_cbuffer;
 
 	UnitSphere* m_sphere;

@@ -11,14 +11,23 @@
 #define USE_INIGO_NOISE
 //#define USE_VALUE_NOISE
 
+#define USE_CBUFFER_SCALES // useful, but seems to cause some glitching (also slowdown)
+
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
     matrix  g_viewMatrix;
+    
     float3  g_eyePos;
     float   g_padding;
+
+#ifdef USE_CBUFFER_SCALES
+    float   uvScale;
+    float   sampleZ;
+    float   g_padding2, g_padding3;
+#endif
 };
 
 static const float FLT_MAX = 100000.0f;
@@ -26,7 +35,11 @@ static const float FLT_MAX = 100000.0f;
 static const int TerrainInterpolate = 1;
 static const int TerrainProportionalError = 1;
 
+#ifndef USE_CBUFFER_SCALES
 static const float uvScale = 0.04f;
+static const float sampleZ = 0;
+#endif
+
 static const float heightScale = 0.8f;
 
 static const float TerrainClipNear = 0.01f;
@@ -86,7 +99,7 @@ float4 noised(in float3 x)
 
 float4 uvScaledNoise(in float2 uv)
 {
-    return noised(float3(uv / uvScale, 0));
+    return noised(float3(uv / uvScale, sampleZ));
 }
 #endif
 
@@ -94,8 +107,8 @@ float t(float2 uv)
 {
 #ifdef USE_INIGO_NOISE
     return uvScaledNoise(uv).x;
-#elif USE_VALUE_NOISE
-    return cnoise(float3(uv / uvScale, 0));
+#elif defined(USE_VALUE_NOISE)
+    return cnoise(float3(uv / uvScale, sampleZ));
 #else
     return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
 #endif
@@ -117,7 +130,7 @@ bool heightField(float3 pos3d, out float height)
     //}
 
     // sample height at that position
-    height = t(uv) * heightScale;
+    height = t(uv);// *heightScale;
 
     // return relative value
     return pos3d.y < height;
