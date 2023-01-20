@@ -6,6 +6,9 @@
 #include "CommonPixel.hlsl"
 #include "Lighting.hlsl"
 #include "RayMarchShared.hlsl"
+#include "noise.hlsl"
+
+//#define USE_VALUE_NOISE
 
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) Texture2D    g_diffuseTexture : register(t0);
 VK_BINDING(MaterialDescriptorSet_DiffuseTexture, DescriptorSet_Material) SamplerState g_diffuseSampler : register(s0);
@@ -30,7 +33,11 @@ static const float TerrainClipFar = 10.0f;
 
 float t(float2 uv)
 {
+#ifdef USE_VALUE_NOISE
+    return cnoise(float3(uv / uvScale, 0));
+#else
     return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
+#endif
 }
 
 bool heightField(float3 pos3d, out float height)

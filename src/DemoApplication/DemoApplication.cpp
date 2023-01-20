@@ -37,6 +37,10 @@ float ambient = 0.2f; // note: overridden by Sample
     #define ALLOW_DEFERRED_LIGHTS
 #endif
 
+#ifdef WORLD_TEST
+    #undef USE_SHADOWS // for now. tbh it's probably better without colour writes
+#endif
+
 Application* gApplication = new RenderApplication;
 
 RenderApplication::RenderApplication() 
