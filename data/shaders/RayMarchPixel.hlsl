@@ -8,7 +8,8 @@
 #include "RayMarchShared.hlsl"
 #include "noise.hlsl"
 
-#define USE_INIGO_NOISE
+#define USE_TEXTURE
+//#define USE_INIGO_NOISE
 //#define USE_VALUE_NOISE
 
 #define USE_CBUFFER_SCALES // useful, but seems to cause some glitching (also slowdown)
@@ -33,7 +34,17 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, Desc
 static const float FLT_MAX = 100000.0f;
 
 static const int TerrainInterpolate = 1;
-static const int TerrainProportionalError = 1; // causes problems for texture terrain in distance
+#ifdef USE_TEXTURE
+static const int TerrainProportionalError = 0; // causes problems for texture terrain in distance
+#else
+static const int TerrainProportionalError = 1;
+#endif
+
+#ifdef USE_TEXTURE
+static const float GlobalScale = 0.04f;
+#else
+static const float GlobalScale = 1.0f;
+#endif
 
 #ifndef USE_CBUFFER_SCALES
 static const float uvScale = 1.0f;
@@ -184,9 +195,16 @@ float t(float2 uv)
     return uvScaledNoise(uv).x;
 #elif defined(USE_VALUE_NOISE)
     return cnoise(float3(uv, sampleZ));
+#elif defined(USE_TEXTURE)
+    
+    #if 0 // try rounding to see if it helps as camera moves (not really)
+    float rounding = 10000.0f;
+    uv = floor(uv * rounding) / rounding;
+    #endif
+
+    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g;
 #else
-    // don't attempt to scale the uv further here; that scales the offsets we've applied in getTerrainNormal() :P
-    return g_diffuseTexture.SampleLevel(g_diffuseSampler, uv, 0).g; // uvScale=1 not good here ;P
+    #error no terrain function selected
 #endif
 }
 
@@ -195,7 +213,7 @@ bool heightField(float3 pos3d, out float height)
     const bool uvClamp = false;
 
     // worldspace xz is uv
-    float2 uv = pos3d.xz * uvScale;
+    float2 uv = pos3d.xz * uvScale * GlobalScale;
 
     // discard samples outside texture
     //if (uvClamp)
@@ -278,7 +296,7 @@ float4 marchTerrain(float3 start, float3 dir, out float d)
     d = marchTerrainDist(start, dir);
     if (d < FLT_MAX)
     {
-        float2 hitUV = (start.xz + (dir.xz * d)) * uvScale;
+        float2 hitUV = (start.xz + (dir.xz * d)) * uvScale * GlobalScale;
 #if 1
         float3 normalWorld = getTerrainNormal(hitUV);
         float3 normalView = mul(float4(normalWorld, 0), g_viewMatrix).xyz;
