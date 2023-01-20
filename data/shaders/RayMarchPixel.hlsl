@@ -97,9 +97,37 @@ float4 noised(in float3 x)
             k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
 }
 
+// second section of https://iquilezles.org/articles/morenoise/
+// fraction brownian noise
+static const float3x3 m3 = float3x3(
+    0.00, 0.80, 0.60,
+    -0.80, 0.36, -0.48,
+    -0.60, -0.48, 0.64);
+static const float3x3 m3i = float3x3(
+    0.00, -0.80, -0.60,
+    0.80, 0.36, -0.48,
+    0.60, -0.48, 0.64);
+
+float fbm_4(in float3 x)
+{
+    float f = 2.0;
+    float s = 0.5;
+    float a = 0.0;
+    float b = 0.5;
+    for (int i = 0; i < 4; i++)
+    {
+        float n = noised(x);
+        a += b * n;
+        b *= s;
+        x = mul(float3(f,f,f), m3) * x; // mul() result interesting both ways round
+    }
+    return a;
+}
+
 float4 uvScaledNoise(in float2 uv)
 {
-    return noised(float3(uv, sampleZ));
+    //return noised(float3(uv, sampleZ));
+    return fbm_4(float3(uv, sampleZ));
 }
 #endif
 
@@ -257,7 +285,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     if (distTerrain < FLT_MAX)
     {
         float fade = (TerrainClipFar - distTerrain) / TerrainClipFar;
-        colour *= pow(fade, 0.8);
+        colour *= pow(abs(fade), 0.8);
     }
 #endif
 
