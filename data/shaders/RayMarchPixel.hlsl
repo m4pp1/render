@@ -197,8 +197,10 @@ float t(float2 uv)
     return cnoise(float3(uv, sampleZ));
 #elif defined(USE_TEXTURE)
     
-    #if 0 // try rounding to see if it helps as camera moves (not really)
-    float rounding = 10000.0f;
+    #if 0 
+    // rounding to the texture resolution reduces error, 
+    // but we still have inconsitencies due to the accuracy of terrain stepping when the camera is not aligned to the grid
+    float rounding = 1024.0f * 8.0f;
     uv = floor(uv * rounding) / rounding;
     #endif
 
