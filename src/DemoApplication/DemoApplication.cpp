@@ -493,7 +493,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         if (!sceneHasLights)
             m_defaultGlobalLights->AddTweakables();
 
-        #if (defined(TERRAIN_TEST) || defined(WORLD_TEST)) && defined(USE_SHADOWS)
+        #if (defined(TERRAIN_TEST) || defined(WORLD_TEST)) //&& defined(USE_SHADOWS)
         m_defaultGlobalLights->SetGlobalLightVector(glm::vec3(0, -0.097, -0.161f));
         m_defaultGlobalLights->SetGlobalLightWorldSpace(true);
         m_defaultGlobalLights->HideDebugName();
