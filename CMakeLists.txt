@@ -239,8 +239,8 @@ if(WIN32)
 		target_compile_definitions(${TARGET} PUBLIC -D_CRT_SECURE_NO_WARNINGS -DUNICODE -D_UNICODE)
 	endforeach()
 
-	# hopefully we can get rid of these
-	target_include_directories(render_vulkan PUBLIC $ENV{VULKAN_SDK}/Include/vulkan)
+	# hopefully we can get rid of these (extra note: 1.3.239.0 needs the second include path for vk_video)
+	target_include_directories(render_vulkan PUBLIC $ENV{VULKAN_SDK}/Include/vulkan $ENV{VULKAN_SDK}/Include)
 	#target_include_directories(render_vulkan PUBLIC $ENV{VULKAN_SDK}/Third-Party/Include/glm) # currently this is still in contrib, confusingly
 	target_link_directories   (render_vulkan PUBLIC $ENV{VULKAN_SDK}/Lib)
 
