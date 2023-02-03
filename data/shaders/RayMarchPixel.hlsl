@@ -55,7 +55,7 @@ static const float heightScale = 0.8f;
 
 static const float TerrainClipNear = 0.01f;
 static const float TerrainClipFar = 10.0f;
-static const float TerrainStep = 0.01f; // increase this for speedups, will cause problems towards TerrainClipFar though
+static const float TerrainStep = 0.0025f; // increase this for speedups, will cause problems towards TerrainClipFar though
 
 #ifdef USE_INIGO_NOISE
 // https://iquilezles.org/articles/morenoise/
@@ -293,8 +293,32 @@ float3 getTerrainNormal(float2 hitUV)
 #endif
 }
 
+float planeIntersect(float3 start, float3 dir)
+{
+    float epsilon = 0.001f;
+    float terrainHeight = 0.1f;
+
+    float3 normal = float3(0, 1, 0);
+    float3 center = float3(0, terrainHeight, 0);
+
+    float denom = dot(normal, dir);
+    if (abs(denom) > epsilon)
+    {
+        float3 diff = center - start;
+        float t = dot(diff, normal) / denom;
+
+        if (t >= epsilon)
+            return true;
+    }
+
+    return false;
+}
+
 float4 marchTerrain(float3 start, float3 dir, out float d)
 {
+    if (!planeIntersect(start, dir))
+        return float4(1, 0, 0, 1);
+
     d = marchTerrainDist(start, dir);
     if (d < FLT_MAX)
     {
