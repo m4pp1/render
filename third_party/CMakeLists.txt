@@ -1,34 +1,38 @@
+# https://stackoverflow.com/questions/45092198/cmake-how-do-i-change-properties-on-subdirectory-project-targets <3
+set_property(GLOBAL PROPERTY USE_FOLDERS TRUE)
+
+function(get_all_targets _result _dir)
+    get_property(_subdirs DIRECTORY "${_dir}" PROPERTY SUBDIRECTORIES)
+    foreach(_subdir IN LISTS _subdirs)
+        get_all_targets(${_result} "${_subdir}")
+    endforeach()
+    get_property(_sub_targets DIRECTORY "${_dir}" PROPERTY BUILDSYSTEM_TARGETS)
+    set(${_result} ${${_result}} ${_sub_targets} PARENT_SCOPE)
+endfunction()
+
+function(add_subdirectory_with_folder _folder_name _folder)
+    add_subdirectory(${_folder} ${ARGN})
+    get_all_targets(_targets "${_folder}")
+    foreach(_target IN LISTS _targets)
+        set_target_properties(
+            ${_target}
+            PROPERTIES FOLDER "${_folder_name}"
+        )
+    endforeach()
+endfunction()
+
 # portions from https://github.com/KhronosGroup/Vulkan-Samples
 project(third_party LANGUAGES C CXX)
 
-# SPIRV-Tools needs SPIRV-Headers
-add_subdirectory(SPIRV-Headers)
-set_property(TARGET install-headers PROPERTY FOLDER "ThirdParty/SPIRV-Headers")
-set_property(TARGET SPIRV-Headers-example PROPERTY FOLDER "ThirdParty/SPIRV-Headers")
+# conditionally build these (see main CMakeLists)
+if (USE_CUSTOM_SPRIV)
+	# SPIRV-Tools needs SPIRV-Headers
+	add_subdirectory_with_folder("ThirdParty/SPIRV-Headers" SPIRV-Headers)
 
-# SPIRV-Tools: we 100% need this (and we need it before glslang) if we want glslang's ENABLE_OPT to work
-set(SPIRV_SKIP_EXECUTABLES ON)# CACHE BOOL "Skip building the executable and tests along with the library" FORCE)
-add_subdirectory(SPIRV-Tools)
-set_property(TARGET spirv-tools-build-version PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spirv-tools-header-DebugInfo PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spirv-tools-header-OpenCLDebugInfo100 PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spv-tools-cldi100 PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spv-tools-debuginfo PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spv-tools-spv-amd-gs PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spv-tools-spv-amd-sb PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spv-tools-spv-amd-sevp PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spv-tools-spv-amd-stm PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET SPIRV-Tools PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET SPIRV-Tools-link PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET SPIRV-Tools-opt PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET SPIRV-Tools-reduce PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET SPIRV-Tools-shared PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spirv-tools-vimsyntax PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET enum_string_mapping PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET extinst_tables PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET core_tables PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spirv-tools-pkg-config PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
-set_property(TARGET spirv-tools-shared-pkg-config PROPERTY FOLDER "ThirdParty/SPIRV-Tools")
+	# SPIRV-Tools: we 100% need this (and we need it before glslang) if we want glslang's ENABLE_OPT to work
+	set(SPIRV_SKIP_EXECUTABLES ON)# CACHE BOOL "Skip building the executable and tests along with the library" FORCE)
+	add_subdirectory_with_folder("ThirdParty/SPIRV-Tools" SPIRV-Tools)
+endif()
 
 # glslang
 set(ENABLE_HLSL ON) # seems more reliable than using option
@@ -42,16 +46,16 @@ set(ENABLE_GLSLANG_BINARIES OFF)
 #option(BUILD_TESTING OFF)
 #option(BUILD_EXTERNAL OFF)
 
-add_subdirectory(glslang)
+add_subdirectory_with_folder("ThirdParty/glslang" glslang)
 
 if (NOT TARGET glslang-default-resource-limits)
     add_library(glslang-default-resource-limits
                 glslang/StandAlone/ResourceLimits.cpp)
 
-    set_property(TARGET glslang-default-resource-limits PROPERTY FOLDER "ThirdParty")
+    set_property(TARGET glslang-default-resource-limits PROPERTY FOLDER "ThirdParty/glslang")
     
     target_include_directories(glslang-default-resource-limits
-                                PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/glslang/StandAlone)
+                                PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/glslang/StandAlone ${CMAKE_CURRENT_SOURCE_DIR}/glslang)
 endif()
 
 if(NOT MSVC)
@@ -63,23 +67,6 @@ if(NOT MSVC)
         "-Wno-logical-op-parentheses"
         "-Wno-unused-parameter")
 endif()
-
-# mappy tweaked folders
-set_property(TARGET glslang PROPERTY FOLDER "ThirdParty/GLSLang")
-set_property(TARGET OGLCompiler PROPERTY FOLDER "ThirdParty/GLSLang")
-set_property(TARGET OSDependent PROPERTY FOLDER "ThirdParty/GLSLang")
-set_property(TARGET SPIRV PROPERTY FOLDER "ThirdParty/GLSLang")
-# mappy: additions
-set_property(TARGET HLSL PROPERTY FOLDER "ThirdParty/GLSLang")
-set_property(TARGET glslang-default-resource-limits PROPERTY FOLDER "ThirdParty/GLSLang")
-set_property(TARGET SPVRemapper PROPERTY FOLDER "ThirdParty/GLSLang")
-#set_property(TARGET glslangValidator PROPERTY FOLDER "ThirdParty/GLSLang")
-#set_property(TARGET spirv-remap PROPERTY FOLDER "ThirdParty/GLSLang")
-# mappy: these shouldn't really even be there (surely we can disable them?)
-set_property(TARGET Continuous PROPERTY FOLDER "ThirdParty/GLSLang/Tests")
-set_property(TARGET Experimental PROPERTY FOLDER "ThirdParty/GLSLang/Tests")
-set_property(TARGET Nightly PROPERTY FOLDER "ThirdParty/GLSLang/Tests")
-set_property(TARGET NightlyMemoryCheck PROPERTY FOLDER "ThirdParty/GLSLang/Tests")
 
 # vulkan
 # without this block we will just use the ndk vulkan it seems
@@ -133,14 +120,7 @@ endif()
 if(USE_ASSIMP)
 	set(ASSIMP_BUILD_TESTS OFF)
 	set(ASSIMP_BUILD_ASSIMP_TOOLS OFF) # not sure what these are
-	add_subdirectory(assimp)
+	set(ASSIMP_BUILD_ZLIB ON) # seems new since updating assimp
 
-	set_property(TARGET assimp PROPERTY FOLDER "ThirdParty/AssImp")
-	if(WIN32)
-		set_property(TARGET UpdateAssimpLibsDebugSymbolsAndDLLs PROPERTY FOLDER "ThirdParty/AssImp")
-		set_property(TARGET zlib PROPERTY FOLDER "ThirdParty/AssImp")
-		set_property(TARGET zlibstatic PROPERTY FOLDER "ThirdParty/AssImp")
-	endif()
-	set_property(TARGET IrrXML PROPERTY FOLDER "ThirdParty/AssImp")
-	set_property(TARGET uninstall PROPERTY FOLDER "ThirdParty/AssImp")
+	add_subdirectory_with_folder("ThirdParty/AssImp" assimp)
 endif()

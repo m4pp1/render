@@ -5,7 +5,7 @@
 #include <glslang/Public/ShaderLang.h>
 #include <SPIRV/GlslangToSpv.h>
 #include "StandAlone/DirStackFileIncluder.h"
-#include "StandAlone/ResourceLimits.h" // default limits are fine
+#include "glslang/Public/ResourceLimits.h" // default limits are fine
 #include <string.h>
 #include "System/Log.h"
 #include "System/crc32.h"
@@ -294,8 +294,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     if (compileFlags & CompileFlag_MergeTextureSamplers)
         Shader.setTextureSamplerTransformMode(EShTexSampTransUpgradeTextureRemoveSampler); // not sure how portable this is to dxc yet, but this simplifies dealing with reflection
 
-    TBuiltInResource Resources;
-    Resources = glslang::DefaultTBuiltInResource;
+    TBuiltInResource* Resources = GetResources();
 #ifdef FORCE_HLSL
     EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules | EShMsgReadHlsl | EShMsgHlslLegalization);
 #else
@@ -313,7 +312,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 
     // 
     std::string PreprocessedGLSL;
-    if (!Shader.preprocess(&Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))//test:change to ECoreProfile
+    if (!Shader.preprocess(Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))//test:change to ECoreProfile
     {
         Log("GLSL Preprocessing Failed for: %s\n", filename);
         Log("%s\n", Shader.getInfoLog());
@@ -350,7 +349,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     Log("CompileGLSL Compile(%s)\n", compileOptions.filename);
 
     // Compilation
-    if (!Shader.parse(&Resources, DefaultVersion, false, messages))
+    if (!Shader.parse(Resources, DefaultVersion, false, messages))
     {
         Log("GLSL Parsing Failed for: %s\n", filename);
         Log("%s\n", Shader.getInfoLog());

@@ -25,6 +25,7 @@ message("VULKAN_PROJECTS:${VULKAN_PROJECTS}")
 
 # options
 set(USE_ASSIMP ON)
+set(USE_CUSTOM_SPRIV OFF) # VulkanSDK now contains SPIRV-Tools and SPIRV-Headers (used by glslang), it's less greif to use them directly (but i'll keep the option)
 
 # create output folder
 file(MAKE_DIRECTORY output)
