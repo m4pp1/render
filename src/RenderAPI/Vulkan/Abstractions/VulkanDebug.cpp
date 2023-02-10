@@ -36,6 +36,7 @@ namespace VulkanDebug
             //   temporarily replace the VkLayer_khronos_validation.dll in your VulkanSDK folder (ie. backup first)
             // - run
 
+            #if 0 // not getting this on 1.3.239.0 - so removing it
             // cursed error messages
             // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/pull/4519 added this error message
             // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/commit/0855e59b13aebfc94227879737fdb51d360c3322 removes it again
@@ -55,6 +56,7 @@ namespace VulkanDebug
             {
                 return VK_FALSE;
             }
+            #endif
 
             if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
             {

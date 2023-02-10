@@ -63,7 +63,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     if (srcMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, diffuseColour) == aiReturn_SUCCESS)
         hasMeshColour = true;
 
-    assert(mesh->mPrimitiveTypes == aiPrimitiveType_TRIANGLE);
+    assert( (mesh->mPrimitiveTypes & ~aiPrimitiveType_NGONEncodingFlag) == aiPrimitiveType_TRIANGLE);
 
     // remember: 
     // - we can't pre-create the shaders with the material, 
