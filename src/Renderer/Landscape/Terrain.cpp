@@ -33,6 +33,8 @@
 // i couldn't figure a way to get these as single channel (aside: the blur wouldn't have been reduced by this macro anyway)
 //#define DOWNSCALE_TEXTURE 
 
+//#define USE_ROUGHNESS_TO_DEEPEN_SEA
+
 //#define MAP_WITHOUT_STAGING // only possible in vulkan
 
 #ifdef DOWNSCALE_TEXTURE
@@ -176,9 +178,9 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #endif
     materialSetup.SetTexture(ShaderType_Vert, heightMapSetup);
 
+#ifdef USE_ROUGHNESS_TO_DEEPEN_SEA
     MaterialTextureSetup roughnessSetup(VertTextureName_Roughness);
-#if 0 // USE_ROUGHNESS_TO_DEEPEN_SEA
-    roughnessSetup.Init("terrain/seamask-blur.tga"); // clunky, should be an input
+    roughnessSetup.Init("seamask-blur.tga"); // clunky, should be an input
     roughnessSetup.m_forceLinear = true;
     roughnessSetup.m_allowMapRead = true;
     roughnessSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
@@ -238,6 +240,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
     pixelSetup.AddDefine("AMBIENT_LIGHTING", "1");
     pixelSetup.AddDefine("DIFFUSE_LIGHTING", "1");
     pixelSetup.AddDefine("SPECULAR_LIGHTING", "1");
+#endif
+
+#ifdef USE_ROUGHNESS_TO_DEEPEN_SEA
+    vertexSetup.AddDefine("USE_ROUGHNESS_TO_DEEPEN_SEA", "1");
 #endif
 
 #ifdef TERRAIN_DYNAMIC_BLENDS
