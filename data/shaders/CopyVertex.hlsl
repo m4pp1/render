@@ -4,7 +4,10 @@
 struct VS_INPUT
 {
     VK_LOCATION(EVulkanLayout_Position)     float3  pos : POSITION;
+#ifdef NO_UV_WRITE
+#else
     VK_LOCATION(EVulkanLayout_TexCoord0)    float2  uv  : TEXCOORD0;
+#endif
 };
 
 VS_TO_FS main(VS_INPUT Input)

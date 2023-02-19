@@ -33,7 +33,7 @@ float ambient = 0.2f; // note: overridden by Sample
 
 #define USE_TAA
 #define USE_POSTPROCESS
-#define USE_SHADOWS
+//#define USE_SHADOWS // causes problems with USE_CUSTOM_SPRIV
 #define ALT_DUCK_SETUP
 
 #if defined(USE_SHADOWS) || defined(ALT_DUCK_SETUP)

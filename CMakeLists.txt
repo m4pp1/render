@@ -1,5 +1,5 @@
-# jank: zsdzazd
-cmake_minimum_required(VERSION 3.10)
+# jank: zsdzazdz
+cmake_minimum_required(VERSION 3.16)
 
 # create app project
 # note: for some reason some of the pre-build in android studio runs
@@ -25,7 +25,10 @@ message("VULKAN_PROJECTS:${VULKAN_PROJECTS}")
 
 # options
 set(USE_ASSIMP ON)
-set(USE_CUSTOM_SPRIV OFF) # VulkanSDK now contains SPIRV-Tools and SPIRV-Headers (used by glslang), it's less greif to use them directly (but i'll keep the option)
+set(USE_CUSTOM_SPRIV ON )	# VulkanSDK now contains SPIRV-Tools and SPIRV-Headers (used by glslang), it's less greif to use them directly (but i'll keep the option)
+							# however, without SPIRV-Tools, glslang will disable the optimizer (see "if(NOT TARGET SPIRV-Tools-opt)" in its CMakeLists.txt).
+							# regardless ENABLE_OPT isn't defined in our source
+set(DEBUG_LOG_SOURCE OFF)
 
 # create output folder
 file(MAKE_DIRECTORY output)
@@ -173,7 +176,9 @@ if(ANDROID)
     message("calling add_library({${PROJECT_NAME},${PROJECT_FILES})")
     add_library(${PROJECT_NAME} SHARED ${PROJECT_FILES})
 else()
-	message("mappy building ${PROJECT_NAME} with ${PROJECT_FILES}")
+	if (DEBUG_LOG_SOURCE)
+		message("mappy building ${PROJECT_NAME} with ${PROJECT_FILES}")
+	endif()
 
 	list(REMOVE_ITEM PROJECT_FILES ${ANDROID_FILES})
 
@@ -268,6 +273,7 @@ endif()
 
 # add vulkan third_party components
 foreach(TARGET IN ITEMS ${VULKAN_PROJECTS})
+	message("plap " ${TARGET})
 	target_include_directories(${TARGET} PUBLIC third_party/glslang) # qualifying path is a hack for now
 	target_link_libraries(${TARGET}
         glslang

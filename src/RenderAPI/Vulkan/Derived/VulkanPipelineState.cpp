@@ -269,7 +269,7 @@ VulkanPipelineStateVariantData VulkanPipelineState::Create(
                 uint32_t semanticIndex;
                 const char* semanticName = VulkanVertexLayout::GetName(findAttr.location, semanticIndex);
 
-                assertm(false, "vertex layout contains data for %s%d which is not consumed by vertex shader", semanticName, semanticIndex);
+                assertm(false, "%s: vertex layout contains data for %s%d which is not consumed by vertex shader", m_name.NameOrNull(), semanticName, semanticIndex);
             }
         }
     }

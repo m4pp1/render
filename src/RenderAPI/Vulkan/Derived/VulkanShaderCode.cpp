@@ -5,6 +5,7 @@
 #include "System/Log.h"
 
 //#define DEBUG_DUMP_BINDINGS
+//#define DEBUG_DUMP_INPUT_OUTPUT
 
 VulkanShaderCode* VulkanShaderCode::Create(
     VkDevice vkLogicalDevice,
@@ -97,23 +98,51 @@ VulkanShaderCode::VulkanShaderCode(
     ValidateEntryPoint();
 #endif
 
-    // gather bindings
-    std::vector<SpvReflectDescriptorBinding*> spvBindings;
     SpvReflectResult result;
-    uint32_t numBindings;
 
-    result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, nullptr);
-    assert(result == SPV_REFLECT_RESULT_SUCCESS);
-
-    spvBindings.resize(numBindings);
-    if (numBindings)
-        result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &spvBindings[0]);
-
-    for (SpvReflectDescriptorBinding* spvBinding : spvBindings)
+    // gather bindings
     {
-        Binding binding(spvBinding);
-        m_bindings.push_back(binding);
+        std::vector<SpvReflectDescriptorBinding*> spvBindings;
+        uint32_t numBindings;
+
+        result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, nullptr);
+        assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
+        spvBindings.resize(numBindings);
+        if (numBindings)
+            result = spvReflectEnumerateDescriptorBindings(&m_reflection, &numBindings, &spvBindings[0]);
+
+        for (SpvReflectDescriptorBinding* spvBinding : spvBindings)
+        {
+            Binding binding(spvBinding);
+            m_bindings.push_back(binding);
+        }
     }
+
+#ifdef DEBUG_DUMP_INPUT_OUTPUT // don't have any legit reasons to store this, so far - just for debugging
+    // gather inputs
+    std::vector<SpvReflectInterfaceVariable*> spvInputs;
+    uint32_t numInputs;
+    result = spvReflectEnumerateInputVariables(&m_reflection, &numInputs, nullptr);
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+    spvInputs.resize(numInputs);
+    if (numInputs)
+        result = spvReflectEnumerateInputVariables(&m_reflection, &numInputs, &spvInputs[0]);
+
+    // gather outputs
+    std::vector<SpvReflectInterfaceVariable*> spvOutputs;
+    uint32_t numOutputs;
+    result = spvReflectEnumerateOutputVariables(&m_reflection, &numOutputs, nullptr);
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+    spvOutputs.resize(numOutputs);
+    if (numOutputs)
+        result = spvReflectEnumerateOutputVariables(&m_reflection, &numOutputs, &spvOutputs[0]);
+
+    for (uint32_t i = 0; i < numInputs; ++i)
+        Log("IN  %2d:%s\n", spvInputs[i]->location, spvInputs[i]->name);
+    for (uint32_t i = 0; i < numOutputs; ++i)
+        Log("OUT %2d:%s\n", spvOutputs[i]->location, spvOutputs[i]->name);
+#endif
 }
 
 VulkanShaderCode::~VulkanShaderCode()

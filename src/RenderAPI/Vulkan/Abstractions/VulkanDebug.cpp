@@ -58,6 +58,10 @@ namespace VulkanDebug
             }
             #endif
 
+            // performancce warning, should be disabled by VK_KHR_maintenance4, but doesn't seem to work
+            if (pCallbackData->messageIdNumber == 0x0609a13b) // UNASSIGNED-CoreValidation-Shader-OutputNotConsumed
+                return VK_FALSE;
+
             if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
             {
                 Log("%s\n", pCallbackData->pMessage);

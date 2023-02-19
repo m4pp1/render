@@ -90,19 +90,13 @@ void SubPass::Attach(Device* device)
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3); // we actually only use Float2, but this is suitable for water
-        if (!strcmp(m_shaderData[ShaderType_Vert].GetBaseName(), "DeferredLightingVertex.hlsl")) // DEFERRED_HACK
-            layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2);
+        if ((!strcmp(m_shaderData[ShaderType_Vert].GetBaseName(), "DeferredLightingVertex.hlsl")) || // DEFERRED_HACK
+            (!strcmp(m_shaderData[ShaderType_Vert].GetBaseName(), "CopyVertex.hlsl") && m_shaderData[ShaderType_Vert].HasDefine("NO_UV_WRITE")) )
+            layoutSetup.Add(VertexLayoutSetup::Semantic_Padding, 0, VertexLayoutSetup::Format_Float2); // simpler to add some padding, rather than deal with multiple formats
         else
             layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 0, VertexLayoutSetup::Format_Float2);
 
         // vertex buffer
-
-        struct Vertex
-        {
-            glm::vec3 pos; // as above
-            glm::vec2 uv;
-        };
-
         char vbName[256];
         sprintf(vbName, "%s-vb", m_name.c_str());
         Pass::Vertex* vertexData = s_quadVertexBuffer;
@@ -111,7 +105,7 @@ void SubPass::Attach(Device* device)
             vertexData = m_constVertexData;
         if (m_dynamicVertexData)
             vertexData = m_dynamicVertexData->m_data;
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (uint)sizeof(Vertex), (uint)NumVertex, layoutSetup, isDynamic);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (uint)sizeof(Pass::Vertex), (uint)NumVertex, layoutSetup, isDynamic);
 
         // pipeline
 

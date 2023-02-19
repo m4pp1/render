@@ -25,6 +25,11 @@ endfunction()
 project(third_party LANGUAGES C CXX)
 
 # conditionally build these (see main CMakeLists)
+# when updating SPIRV-Tools: 
+# - use git tag and pick a version, generally based on the sdk you are installing
+# - it'll update DEPS file, git checkout SPIRV-Headers to this version
+# - if in doubt clean these subdirs from SPIRV-Tools adn SPIRV-Headers: 
+#   CMakeFiles/ generated/ *.vcxproj;*.vcxproj.filters;*.sln;*.inc;*.h;*.cmake;*.pc cmake_install.cmake
 if (USE_CUSTOM_SPRIV)
 	# SPIRV-Tools needs SPIRV-Headers
 	add_subdirectory_with_folder("ThirdParty/SPIRV-Headers" SPIRV-Headers)
@@ -68,7 +73,7 @@ if(NOT MSVC)
         "-Wno-unused-parameter")
 endif()
 
-# vulkan
+# vulkan (really doesn't feel like this should be here)
 # without this block we will just use the ndk vulkan it seems
 if (ANDROID) # for now, keep this android only and i'll use stock sdk for windows
 	add_library(vulkan INTERFACE)
@@ -118,9 +123,9 @@ endif()
 # again, you'd think you use option, but set seems better
 # also derp: you need to actually target_link_libraries...assimp in the root makefile
 if(USE_ASSIMP)
-	set(ASSIMP_BUILD_TESTS OFF)
-	set(ASSIMP_BUILD_ASSIMP_TOOLS OFF) # not sure what these are
-	set(ASSIMP_BUILD_ZLIB ON) # seems new since updating assimp
+	set(ASSIMP_BUILD_TESTS        OFF  CACHE BOOL "" FORCE)
+	set(ASSIMP_BUILD_ASSIMP_TOOLS OFF  CACHE BOOL "" FORCE) # not sure what these are
+    set(ASSIMP_BUILD_ZLIB         TRUE CACHE BOOL "" FORCE) # seems new since updating assimp
 
 	add_subdirectory_with_folder("ThirdParty/AssImp" assimp)
 endif()

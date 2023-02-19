@@ -220,6 +220,28 @@ namespace ShaderCache
 int gNumCompile = 0;
 #endif
 
+void LogHLSL(const char* PreprocessedCStr)
+{
+    char* c = const_cast<char*>(PreprocessedCStr);
+    while(1)
+    {
+        char* end = strchr(c, '\n');
+
+        if (end) 
+            *end = 0;
+
+        if (end != c)
+            Log("%s\n", c);
+
+        if (end)
+            *end = '\n';
+        else
+            break;
+
+        c = end + 1;
+    }
+}
+
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 {
 #ifdef DEBUG_LOG_GLSL
@@ -372,6 +394,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
         Log("GLSL Linking Failed for: %s\n", filename);
         Log("%s\n", Shader.getInfoLog());
         Log("%s\n", Shader.getInfoDebugLog());
+        LogHLSL(PreprocessedCStr);
 
         assert(false);
 #ifdef USE_SHADER_CACHE
@@ -391,6 +414,12 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     spvOptions.generateDebugInfo = true;
     spvOptions.validate = true;
 
+#if 0// things to test (requires VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME in LogicalDevice.cpp, but we don't have a caps check for it yet)
+    spvOptions.emitNonSemanticShaderDebugInfo = true;
+    spvOptions.emitNonSemanticShaderDebugSource = true;
+    spvOptions.disassemble = true; // see ENABLE_OPT comment below
+#endif
+
 #if 0 // 1.1.130.0 with stock spirv-tools fails, build your own
     // TODO: what's going on here
     // seems to be https://github.com/KhronosGroup/SPIRV-Tools/issues/1402 but my code is newer than that
@@ -405,8 +434,19 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     if (conversionVessages.length())
     {
         Log("%s\n", conversionVessages.c_str());
+
+        LogHLSL(PreprocessedCStr);
+
         assertm(false, "%s: compile failed", filename);
     }
+
+#if ENABLE_OPT 
+    // - we'd have to manaully propogate this from glslang to our project for it to work
+    // - we'd need <iostream>, though this isn't redirected as we aren't a console app. 
+    //   possible workaround: https://stackoverflow.com/questions/16703835/how-can-i-see-cout-output-in-a-non-console-application
+    // - note that if we set 'spvOptions.disassemble' (as set above) it will output to std::cout anyway
+    glslang::SpirvToolsDisassemble(std::cout, SpirV);
+#endif
 
     // copy out to c buffer
     size = SpirV.size() * sizeof(unsigned int);
