@@ -6,5 +6,5 @@
 
 ShaderCode* Device::InternalCompile(const ShaderCodeSetup& setup, const ShaderDefineVector& engineDefines, bool assertOnError, bool optimise)
 {
-    return VulkanShaderCode::Create(gVulkan.GetVkDevice(), setup, engineDefines, optimise);
+    return VulkanShaderCode::Create(gVulkan.m_logicalDevice, setup, engineDefines, optimise);
 }

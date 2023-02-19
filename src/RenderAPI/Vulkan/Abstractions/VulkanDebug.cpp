@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "VulkanDebug.h"
+#include "Instance.h"
 #include "System/Log.h"
 
 #ifdef USE_VOLK
@@ -249,11 +250,8 @@ namespace VulkanDebug
 
     bool SupportsValidationLayers()
     {
-        uint32_t numLayers = 0;
-        vkEnumerateInstanceLayerProperties(&numLayers, nullptr);
-
-        std::vector<VkLayerProperties> availableLayers(numLayers);
-        vkEnumerateInstanceLayerProperties(&numLayers, availableLayers.data());
+        std::vector<VkLayerProperties> availableLayers;
+        Instance::GatherLayerProperties(availableLayers);
 
         bool found = false;
 
@@ -264,33 +262,27 @@ namespace VulkanDebug
             const char* layerName =  layer.layerName; // passing 'nullptr' instead gets global ones
             Log("Layer: %s\n", layer.layerName);
 
-            uint32_t numExtensionProperties;
-            vkEnumerateInstanceExtensionProperties(layerName, &numExtensionProperties, nullptr);
+            std::vector<VkExtensionProperties> availableExtensions;
+            Instance::GatherExtensionProperties(layerName, availableExtensions);
 
-            std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
-            vkEnumerateInstanceExtensionProperties(layerName, &numExtensionProperties, availableExtensionProperties.data());
-
-            for (uint32_t i = 0; i < numExtensionProperties; ++i)
-                Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+            for(const VkExtensionProperties& extension : availableExtensions)
+                Log("- %s#%d\n", extension.extensionName, extension.specVersion);
             #endif
 
             if (!strcmp(layerName, ValidationLayerName))
                 found = true;
         }
 
-        #if 0 // on android i didn't get anything extra here, but it's what vulkan-samples appeared to use
+        #if 1 // on android i didn't get anything extra here, but it's what vulkan-samples appeared to use
         {
             Log("Checking in null layer\n");
 
-            uint32_t numExtensionProperties;
-            vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, nullptr);
-
-            std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
-            vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, availableExtensionProperties.data());
+            std::vector<VkExtensionProperties> availableExtensions;
+            Instance::GatherExtensionProperties(nullptr, availableExtensions);
 
             #ifdef DEBUG_LOG_EXTENSIONS
-            for (uint32_t i = 0; i < numExtensionProperties; ++i)
-                Log("- %s#%d\n", availableExtensionProperties[i].extensionName, availableExtensionProperties[i].specVersion);
+            for (const VkExtensionProperties& extension : availableExtensions)
+                Log("- %s#%d\n", extension.extensionName, extension.specVersion);
             #endif
         }
         #endif
@@ -302,11 +294,8 @@ namespace VulkanDebug
 
     void InstanceProbe(std::vector<const char*>& extensions)
     {
-        uint32_t numExtensionProperties;
-        vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, nullptr);
-
-        std::vector<VkExtensionProperties> availableExtensionProperties(numExtensionProperties);
-        vkEnumerateInstanceExtensionProperties(nullptr, &numExtensionProperties, availableExtensionProperties.data());
+        std::vector<VkExtensionProperties> availableExtensionProperties;
+        Instance::GatherExtensionProperties(nullptr, availableExtensionProperties);
 
         g_loggingType = LoggingType_None;
 

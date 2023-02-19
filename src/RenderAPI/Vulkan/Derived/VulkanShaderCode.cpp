@@ -8,7 +8,7 @@
 //#define DEBUG_DUMP_INPUT_OUTPUT
 
 VulkanShaderCode* VulkanShaderCode::Create(
-    VkDevice vkLogicalDevice,
+    const LogicalDevice& logicalDevice,
     const ShaderCodeSetup& shaderCodeSetup,
     const ShaderDefineVector& engineDefines,
     bool optimise)
@@ -37,6 +37,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
     compileOptions.definesString = ShaderDefineVectorToString(allDefines);
     compileOptions.entryPoint = shaderCodeSetup.m_entryPoint;
     compileOptions.optimise = optimise;
+    compileOptions.debug = ( (logicalDevice.GetEnabledExtensions() & LogicalDevice::EnabledExtensions_ShaderNonSemanticInfo) != 0);
 
     size_t size;
     const char* buffer = CompileGLSL(compileOptions, size);
@@ -73,7 +74,7 @@ VulkanShaderCode* VulkanShaderCode::Create(
     createInfo.codeSize = size;
     createInfo.pCode = reinterpret_cast<const uint32_t*>(buffer);
 
-    VkResult result = vkCreateShaderModule(vkLogicalDevice, &createInfo, nullptr, &shaderCode->m_vkShaderModule);
+    VkResult result = vkCreateShaderModule(logicalDevice.GetDevice(), &createInfo, nullptr, &shaderCode->m_vkShaderModule);
     assert(result == VK_SUCCESS);
 
     delete[] compileOptions.definesString;

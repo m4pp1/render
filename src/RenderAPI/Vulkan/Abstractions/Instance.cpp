@@ -24,7 +24,7 @@
 Instance::Instance()
     : m_validationLayersEnabled(false)
 {
-    std::vector<const char*> requiredExtensions;
+    std::vector<const char*> requiredExtensions; // *instance* extensions
     std::vector<const char*> requiredLayers;
 
     requiredExtensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
@@ -72,4 +72,37 @@ Instance::~Instance()
     VulkanDebug::InstanceDone(m_vkInstance);
 
     vkDestroyInstance(m_vkInstance, nullptr);
+}
+
+void Instance::GatherLayerProperties(std::vector<VkLayerProperties>& layerProperties)
+{
+    uint32_t numLayers = 0;
+    vkEnumerateInstanceLayerProperties(&numLayers, nullptr);
+
+    layerProperties.resize(numLayers);
+    vkEnumerateInstanceLayerProperties(&numLayers, layerProperties.data());
+}
+
+void Instance::GatherExtensionProperties(const char* layerNameOrNull, std::vector<VkExtensionProperties>& extensionProperties)
+{
+    uint32_t numExtensionProperties;
+    vkEnumerateInstanceExtensionProperties(layerNameOrNull, &numExtensionProperties, nullptr);
+
+    extensionProperties.resize(numExtensionProperties);
+    vkEnumerateInstanceExtensionProperties(layerNameOrNull, &numExtensionProperties, extensionProperties.data());
+}
+
+void Instance::GatherAllLayersExtensionProperties(std::vector<VkExtensionProperties>& extensionProperties)
+{
+    std::vector<VkLayerProperties> availableLayers;
+    GatherLayerProperties(availableLayers);
+
+    for (const VkLayerProperties& layer : availableLayers)
+    {
+        std::vector<VkExtensionProperties> layerExtensionProperties;
+        GatherExtensionProperties(layer.layerName, extensionProperties);
+
+        for (const VkExtensionProperties& extension : layerExtensionProperties)
+            extensionProperties.push_back(extension);
+    }
 }

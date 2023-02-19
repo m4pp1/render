@@ -9,6 +9,7 @@ struct CompileOptions
     const char* definesString;
     const char* entryPoint;
     bool optimise;
+    bool debug;
 };
 
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size);

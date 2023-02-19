@@ -6,6 +6,24 @@
 //#define DEBUG_DUMP_INSTANCE_EXTENSIONS
 //#define DEBUG_DUMP_DEVICE_EXTENSIONS
 
+void PhysicalDevice::GatherLayerProperties(VkPhysicalDevice vkPhysicalDevice, std::vector<VkLayerProperties>& layerProperties)
+{
+    uint32_t layerPropertyCount;
+    vkEnumerateDeviceLayerProperties(vkPhysicalDevice, &layerPropertyCount, nullptr);
+
+    layerProperties.resize(layerPropertyCount);
+    vkEnumerateDeviceLayerProperties(vkPhysicalDevice, &layerPropertyCount, layerProperties.data());
+}
+
+void PhysicalDevice::GatherExtensionProperties(VkPhysicalDevice vkPhysicalDevice, const char* layerNameOrNull, std::vector<VkExtensionProperties>& extensionProperties)
+{
+    uint32_t propertyCount;
+    vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, nullptr);
+
+    extensionProperties.resize(propertyCount);
+    vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, extensionProperties.data());
+}
+
 VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurface)
 {
 #ifdef DEBUG_DUMP_INSTANCE_EXTENSIONS
@@ -69,31 +87,24 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         // global device extensions (ie. not connected to a layer)
         Log("- Global physical device extensions:\n");
 
-        uint32_t propertyCount;
-        vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, nullptr);
-        std::vector<VkExtensionProperties> extensions(propertyCount);
-        vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &propertyCount, extensions.data());
+        std::vector<VkExtensionProperties> extensions;
+        GatherExtensionProperties(vkPhysicalDevice, nullptr, extensions);
 
-        for (uint32_t j = 0; j < propertyCount; ++j)
-            Log("-- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
+        for (const VkExtensionProperties& extension : extensions)
+            Log("-- %s#%d\n", extension.extensionName, extension.specVersion);
 
         // vkEnumerateDeviceLayerProperties for given layer
-        uint32_t layerPropertyCount;
-        vkEnumerateDeviceLayerProperties(vkPhysicalDevice, &layerPropertyCount, nullptr);
-        std::vector<VkLayerProperties> layerProperties(layerPropertyCount);
-        vkEnumerateDeviceLayerProperties(vkPhysicalDevice, &layerPropertyCount, layerProperties.data());
-        for (uint32_t i = 0; i < layerPropertyCount; ++i)
+        std::vector<VkLayerProperties> layerProperties;
+        GatherLayerProperties(vkPhysicalDevice, layerProperties);
+        for (const VkLayerProperties& properties : layerProperties)
         {
-            const char* layerName = layerProperties[i].layerName;
+            const char* layerName = properties.layerName;
             Log("- Physical Device extensions for layer: %s\n", layerName);
 
-            uint32_t propertyCount;
-            vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, layerName, &propertyCount, nullptr);
-            std::vector<VkExtensionProperties> extensions(propertyCount);
-            vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, layerName, &propertyCount, extensions.data());
+            GatherExtensionProperties(vkPhysicalDevice, layerName, extensions);
 
-            for (uint32_t j = 0; j < propertyCount; ++j)
-                Log("-- %s#%d\n", extensions[j].extensionName, extensions[j].specVersion);
+            for (const VkExtensionProperties& extension : extensions)
+                Log("-- %s#%d\n", extension.extensionName, extension.specVersion);
         }
         #endif
 

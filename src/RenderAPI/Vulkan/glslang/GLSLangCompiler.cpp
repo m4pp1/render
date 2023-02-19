@@ -160,6 +160,7 @@ namespace ShaderCache
         crc.Add(compileOptions.definesString);
         crc.Add(compileOptions.entryPoint);
         crc.Add(compileOptions.optimise);
+        crc.Add(compileOptions.debug);
         return crc.Get();
     }
 
@@ -414,11 +415,12 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     spvOptions.generateDebugInfo = true;
     spvOptions.validate = true;
 
-#if 0// things to test (requires VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME in LogicalDevice.cpp, but we don't have a caps check for it yet)
-    spvOptions.emitNonSemanticShaderDebugInfo = true;
-    spvOptions.emitNonSemanticShaderDebugSource = true;
-    spvOptions.disassemble = true; // see ENABLE_OPT comment below
-#endif
+    if (compileOptions.debug) // requires VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME in LogicalDevice.cpp
+    {
+        spvOptions.emitNonSemanticShaderDebugInfo = true;
+        spvOptions.emitNonSemanticShaderDebugSource = true;
+        //spvOptions.disassemble = true; // see ENABLE_OPT comment below
+    }
 
 #if 0 // 1.1.130.0 with stock spirv-tools fails, build your own
     // TODO: what's going on here

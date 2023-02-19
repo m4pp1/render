@@ -66,6 +66,7 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
     m_properties.GatherFromDeviceQuery(vkPhysicalDevice);
 
     m_vkPhysicalDevice = vkPhysicalDevice;
+    m_enabledExtensions = 0;
 
     {
         QueueFamilyIndices queueFamilyIndices(vkPhysicalDevice, windowSurface->Get());
@@ -80,6 +81,19 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
 
         VkPhysicalDeviceFeatures deviceFeatures = {};
         m_properties.SetDeviceFeatures(deviceFeatures);
+
+        // query device extensions (nb. doesn't check global ones)
+        std::vector<VkLayerProperties> availableLayers;
+        PhysicalDevice::GatherLayerProperties(vkPhysicalDevice, availableLayers);
+        for (const VkLayerProperties& properties : availableLayers)
+        {
+            std::vector<VkExtensionProperties> layerExtensions;
+            PhysicalDevice::GatherExtensionProperties(vkPhysicalDevice, properties.layerName, layerExtensions);
+
+            for(const VkExtensionProperties& extension : layerExtensions)
+                if (!strcmp(extension.extensionName, VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME))
+                    m_enabledExtensions |= EnabledExtensions_ShaderNonSemanticInfo;
+        }
 
         // note: this duplicates the layer setup in InitInstance()
         // we could share the struct instead?
@@ -98,7 +112,10 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
         }
         requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
         requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-        //requiredExtensions.push_back(VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME); // required for spvOptions.emitNonSemanticShaderDebugInfo, will handle later
+
+        if (m_enabledExtensions & EnabledExtensions_ShaderNonSemanticInfo)
+            requiredExtensions.push_back(VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME); // required for spvOptions.emitNonSemanticShaderDebugInfo, will handle later
+
         //requiredExtensions.push_back(VK_KHR_MAINTENANCE_4_EXTENSION_NAME); // shim for "vertex shader writes to output location 2.0 which is not consumed by fragment shader"
 
         VkDeviceCreateInfo deviceCreateInfo = {};

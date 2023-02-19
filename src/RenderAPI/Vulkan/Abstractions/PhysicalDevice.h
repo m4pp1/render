@@ -14,6 +14,9 @@
 
 namespace PhysicalDevice
 {
+    void GatherLayerProperties(VkPhysicalDevice vkPhysicalDevice, std::vector<VkLayerProperties>& layerProperties);
+    void GatherExtensionProperties(VkPhysicalDevice vkPhysicalDevice, const char* layerNameOrNull, std::vector<VkExtensionProperties>& extensionProperties);
+
     VkPhysicalDevice Find(VkInstance vkInstance, VkSurfaceKHR vkSurface);
 
     struct Properties
@@ -31,5 +34,3 @@ namespace PhysicalDevice
         size_t m_uniformBufferAlignment;
     };
 }
-
-

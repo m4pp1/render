@@ -18,6 +18,8 @@ public:
         bool    m_present;
     };
 
+    static const uint32_t EnabledExtensions_ShaderNonSemanticInfo = 0x0001;
+
     void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const SRGBFlags& srgbFlags, const bool enableValidationLayers);
     void Done();
 
@@ -33,13 +35,14 @@ public:
     uint32_t GetTimestampValidBits() const { return m_timestampValidBits; }
 
     const PhysicalDevice::Properties& GetProperties() const { return m_properties; }
+    const uint32_t GetEnabledExtensions() const { return m_enabledExtensions; }
 
 private:
     VkPhysicalDevice m_vkPhysicalDevice;
 
     SRGBFlags m_srgbFlags;
     PhysicalDevice::Properties m_properties;
-
+    uint32_t m_enabledExtensions;
     Allocator m_allocator;
 
     VkDevice m_vkDevice;
