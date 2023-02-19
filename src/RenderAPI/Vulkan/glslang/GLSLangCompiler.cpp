@@ -10,6 +10,8 @@
 #include "System/Log.h"
 #include "System/crc32.h"
 #include "System/FileSystem.h"
+#include <iostream>
+#include <sstream>
 
 // use the cache
 // note: unless FORCE_SHADER_CACHE is defined, we'll still run the preprocessor and check the results match,
@@ -221,7 +223,7 @@ namespace ShaderCache
 int gNumCompile = 0;
 #endif
 
-void LogHLSL(const char* PreprocessedCStr)
+void LogHLSL(const char* PreprocessedCStr, const bool skipBlankLines = true)
 {
     char* c = const_cast<char*>(PreprocessedCStr);
     while(1)
@@ -231,7 +233,7 @@ void LogHLSL(const char* PreprocessedCStr)
         if (end) 
             *end = 0;
 
-        if (end != c)
+        if (end != c || !skipBlankLines)
             Log("%s\n", c);
 
         if (end)
@@ -241,6 +243,21 @@ void LogHLSL(const char* PreprocessedCStr)
 
         c = end + 1;
     }
+}
+
+void LogDisassembly(const std::vector<unsigned int>& SpirV)
+{
+#ifdef ENABLE_OPT // request and dump disassembly
+    #if defined(WIN32) && 1 // std::cout isn't visible in non-console win32 apps unless you also create a console window (see WindowsApplication.cpp)
+        // write to a memory buffer
+        std::stringstream membuf;
+        glslang::SpirvToolsDisassemble(membuf, SpirV);
+        // dump it, using the HLSL dumper above (which avoids Log() and OutputDebugStringA() string length limitations)
+        LogHLSL(membuf.str().c_str(), false);
+    #else
+        glslang::SpirvToolsDisassemble(std::cout, SpirV);
+    #endif
+#endif
 }
 
 char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
@@ -419,7 +436,6 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     {
         spvOptions.emitNonSemanticShaderDebugInfo = true;
         spvOptions.emitNonSemanticShaderDebugSource = true;
-        //spvOptions.disassemble = true; // see ENABLE_OPT comment below
     }
 
 #if 0 // 1.1.130.0 with stock spirv-tools fails, build your own
@@ -439,16 +455,10 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 
         LogHLSL(PreprocessedCStr);
 
+        LogDisassembly(SpirV);
+
         assertm(false, "%s: compile failed", filename);
     }
-
-#if ENABLE_OPT 
-    // - we'd have to manaully propogate this from glslang to our project for it to work
-    // - we'd need <iostream>, though this isn't redirected as we aren't a console app. 
-    //   possible workaround: https://stackoverflow.com/questions/16703835/how-can-i-see-cout-output-in-a-non-console-application
-    // - note that if we set 'spvOptions.disassemble' (as set above) it will output to std::cout anyway
-    glslang::SpirvToolsDisassemble(std::cout, SpirV);
-#endif
 
     // copy out to c buffer
     size = SpirV.size() * sizeof(unsigned int);

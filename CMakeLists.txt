@@ -220,6 +220,15 @@ if(USE_ASSIMP)
 	endforeach()
 endif()
 
+if(USE_CUSTOM_SPRIV)
+	foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+		# replicate the define
+		target_compile_definitions(${TARGET} PUBLIC ENABLE_OPT)
+		# then shim in an include so Spvtools.h's #include "spirv-tools/libspirv.h" doesn't fail'
+		target_include_directories(render_vulkan PUBLIC third_party/SPIRV-Tools/include)
+	endforeach()
+endif()
+
 # windows
 if(WIN32)
 	# taken from Vulkan-Samples

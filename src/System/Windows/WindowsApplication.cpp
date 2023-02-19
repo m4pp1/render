@@ -3,6 +3,8 @@
 #include "System/Windows/WindowsApplicationInitData.h"
 #include "System/Windows/WindowsInput.h"
 #include "../resource.h"
+#include <iostream>
+#include <sstream>
 
 // probably these are a bit dubious
 #include "Tweak/TweakWindow/TweakWindow.h"
@@ -177,6 +179,42 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, HWND& hWnd)
     return TRUE;
 }
 
+// https://stackoverflow.com/questions/16703835/how-can-i-see-cout-output-in-a-non-console-application
+#if 0 // literally open a console window: cute, but a bit messy
+void RedirectConsole()
+{
+    
+    AllocConsole();
+    freopen("CONOUT$", "w", stdout);
+    freopen("CONOUT$", "w", stderr);
+}
+#elif 0 // redirects to a buffer, but you have to manually flush it with sync()
+class dbg_stream_for_cout
+    : public std::stringbuf
+{
+public:
+    ~dbg_stream_for_cout() { sync(); }
+    int sync()
+    {
+        ::OutputDebugStringA(str().c_str());
+        str(std::string()); // Clear the string buffer
+        return 0;
+    }
+};
+dbg_stream_for_cout g_DebugStreamFor_cout;
+
+void RedirectConsole()
+{
+    std::cout.rdbuf(&g_DebugStreamFor_cout); // Redirect std::cout to OutputDebugString!
+    std::cout.rdbuf()->pubsetbuf(nullptr, 0);
+}
+#else
+void RedirectConsole()
+{
+    // noop
+}
+#endif
+
 int APIENTRY wWinMain(
     _In_ HINSTANCE      hInstance,
     _In_opt_ HINSTANCE  hPrevInstance,
@@ -185,6 +223,8 @@ int APIENTRY wWinMain(
 {
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(lpCmdLine);
+
+    RedirectConsole();
 
     // Initialize global strings
     int ok;
