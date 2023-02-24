@@ -9,6 +9,8 @@ android {
 		applicationId "com.mappy.render"
 		@MIN_SDK_VERSION@
 		targetSdk 32
+		ndkVersion "25.1.8937393"
+
 		versionCode 1
 		versionName "1.0"
 

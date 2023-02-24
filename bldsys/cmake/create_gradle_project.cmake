@@ -167,6 +167,12 @@ if(NOT ${JNI_LIBS_DIR_LIST})
 	set(JNI_LIBS_SRC_DIRS "jniLibs.srcDirs += [ '${JNI_LIBS_DIR_LIST}' ]")
 endif()
 
+# mappy: ndk wants >3.1.8, atow android studio ships with 3.1.8 and 3.22.1
+# - this requires ninja.exe, despite this being in the sdk folder alongside cmake
+#  -if you have cmake installed (likely you do for windows builds), 
+#   then download ninja and copy it's exe into the cmake dir so it's pathed
+set(CMAKE_VERSION_TEXT "version \"3.22.1\"")
+
 # cmake.path
 if(NOT IS_ABSOLUTE ${NATIVE_SCRIPT})
 	set(NATIVE_SCRIPT ${CMAKE_SOURCE_DIR}/${NATIVE_SCRIPT})
@@ -175,7 +181,7 @@ endif()
 if(EXISTS ${NATIVE_SCRIPT})
 	file(RELATIVE_PATH NATIVE_SCRIPT_TMP ${OUTPUT_DIR}/app ${NATIVE_SCRIPT})
 
-	set(CMAKE_PATH "cmake {\n\t\t\tpath '${NATIVE_SCRIPT_TMP}'\n\t\t\tbuildStagingDirectory \'build-native\'\n\t\t} ")
+	set(CMAKE_PATH "cmake {\n\t\t\tpath '${NATIVE_SCRIPT_TMP}'\n\t\t\t${CMAKE_VERSION_TEXT}\n\t\t\tbuildStagingDirectory \'build-native\'\n\t\t} ")
 endif()
 
 # cmake.arguments

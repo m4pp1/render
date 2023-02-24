@@ -221,11 +221,11 @@ if(USE_ASSIMP)
 endif()
 
 if(USE_CUSTOM_SPRIV)
-	foreach(TARGET IN ITEMS ${ALL_PROJECTS})
+	foreach(TARGET IN ITEMS ${VULKAN_PROJECTS})
 		# replicate the define
 		target_compile_definitions(${TARGET} PUBLIC ENABLE_OPT)
 		# then shim in an include so Spvtools.h's #include "spirv-tools/libspirv.h" doesn't fail'
-		target_include_directories(render_vulkan PUBLIC third_party/SPIRV-Tools/include)
+		target_include_directories(${TARGET} PUBLIC third_party/SPIRV-Tools/include)
 	endforeach()
 endif()
 
