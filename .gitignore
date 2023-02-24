@@ -241,21 +241,23 @@ ModelManifest.xml
 # FAKE - F# Make
 .fake/
 
+# ====================
+# mappy
+# ====================
+
 # generated psk normals files
 *.psk.normals
 TweakOpenGroups.txt
 
-# mappy
 *.spv
-# quite large
-src/contrib/glslang/bin/*
-src/contrib/glslang/include/*
-src/contrib/glslang/lib/*
-src/contrib/glslang/Standalone/*
-data/assimp*.dll
 *.zip
+
 # exclusion for .obj model files
 !data/**/*.obj
+
+# renderodc
+*.rdc
+*.cap
 
 # mappy: cmake has gone a bit mad?
 CMakefiles/*
@@ -267,11 +269,10 @@ third_party/glslang/**/*.vcxproj
 third_party/glslang/**/*.vcxproj.filters
 third_party/glslang/**/*.sln
 third_party/glslang/**/*.tcl
-ALL_BUILD.vcxproj*
-INSTALL.vcxproj*
 third_party/SPIRV-Headers/**
 third_party/SPIRV-Tools/**
 third_party/third_party.sln
+# files which are at least in third_party now, though ideally would be in build/ instead
+ALL_BUILD.vcxproj*
+INSTALL.vcxproj*
 ZERO_CHECK.vcxproj*
-render_dx11.*
-render_vulkan.*
