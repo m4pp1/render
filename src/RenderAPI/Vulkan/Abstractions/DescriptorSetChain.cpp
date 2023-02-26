@@ -2,6 +2,8 @@
 #include "DescriptorSetChain.h"
 #include "DeferredDestroy.h"
 
+//#define DEBUG_INDIVIDUALLY_ALLOCATE_DESCRIPTOR_SETS
+
 void DescriptorSetChain::Init(LogicalDevice* logicalDevice, VkDescriptorSetLayout vkDescriptorSetLayout, VkDescriptorPool vkDescriptorPool, uint32_t setID, size_t numSwapIndex, const char* name)
 {
 #ifdef VK_DESCRIPTOR_SET_DEBUG_INFO
@@ -13,6 +15,17 @@ void DescriptorSetChain::Init(LogicalDevice* logicalDevice, VkDescriptorSetLayou
     VkDescriptorSetAllocateInfo allocInfo = {};
     allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     allocInfo.descriptorPool = vkDescriptorPool;
+#ifdef DEBUG_INDIVIDUALLY_ALLOCATE_DESCRIPTOR_SETS
+    allocInfo.descriptorSetCount = 1;
+    allocInfo.pSetLayouts = layouts.data();
+
+    m_descriptorSets.resize(numSwapIndex);
+    for(int i = 0; i < numSwapIndex; ++i)
+    {
+        VkResult result = vkAllocateDescriptorSets(logicalDevice->GetDevice(), &allocInfo, m_descriptorSets.data() + i);
+        assert(result == VK_SUCCESS);
+    }
+#else
     allocInfo.descriptorSetCount = static_cast<uint32_t>(numSwapIndex);
     allocInfo.pSetLayouts = layouts.data();
 
@@ -20,6 +33,7 @@ void DescriptorSetChain::Init(LogicalDevice* logicalDevice, VkDescriptorSetLayou
     m_descriptorSets.resize(numSwapIndex);
     VkResult result = vkAllocateDescriptorSets(logicalDevice->GetDevice(), &allocInfo, m_descriptorSets.data());
     assert(result == VK_SUCCESS);
+#endif
 
     // set debug name on each
     for (VkDescriptorSet vkDescriptorSet : m_descriptorSets)

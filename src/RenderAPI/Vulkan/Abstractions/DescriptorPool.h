@@ -71,10 +71,17 @@ struct DescriptorPool
         }
         #endif
 
+        // poolSizes defines the requirements of a single descriptor set, so it needs scaling
+        // TODO: actualMaxSets
+        // TODO: probably move this into cpp
+        DescriptorPool::PoolSizes actualPoolSizes = poolSizes;
+        for (VkDescriptorPoolSize& poolSize : actualPoolSizes.m_poolSizes)
+            poolSize.descriptorCount *= maxSets * chainSize;
+
         VkDescriptorPoolCreateInfo poolInfo = {}; // note: to be able to free individual descriptor sets, set VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT in flags
         poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
         poolInfo.poolSizeCount = (uint32_t)poolSizes.m_poolSizes.size();
-        poolInfo.pPoolSizes = poolSizes.m_poolSizes.data();
+        poolInfo.pPoolSizes = actualPoolSizes.m_poolSizes.data();
         poolInfo.maxSets = (uint32_t)maxSets * (uint32_t)chainSize;
         poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
 
