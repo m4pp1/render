@@ -31,12 +31,24 @@ set(ADB_COMMAND ${ADB_EXECUTABLE} shell mkdir -p ${DEVICE_DIR})
 
 execute_process(
      COMMAND
-     ${ADB_COMMAND})
+     ${ADB_COMMAND}
+     RESULT_VARIABLE
+     ret_var
+     OUTPUT_VARIABLE
+     ret_msg)
+
+#message(STATUS "Running ${ADB_COMMAND}")
+if(NOT "${ret_var}" STREQUAL "0")
+    message(WARNING "Failed to create directory ${DEVICE_DIR}:\n${ret_msg}")
+else()
+    message(STATUS "Created directory ${DEVICE_DIR}:\n${ret_msg}")
+endif()
 
 # Sync files
 
 set(ADB_COMMAND ${ADB_EXECUTABLE} push --sync ${FOLDER_DIR} ${DEVICE_DIR})
 
+#message(STATUS "Running ${ADB_COMMAND}")
 execute_process(
      COMMAND
      ${ADB_COMMAND}

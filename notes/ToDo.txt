@@ -961,3 +961,10 @@ shader edit seems to break the shader
 tweak: ranged int support
 
 proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
+
+
+- fix android build
+  - fixes for "android: fix descriptor pool issues" commit
+- fix vulkan source view & shader debugging in renderdoc
+- fix so source appears in android studio
+- third_party/CMakeLists.txt isn't in the vs sln

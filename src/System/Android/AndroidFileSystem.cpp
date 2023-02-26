@@ -17,6 +17,12 @@ namespace FileSystem
 
         int status = chdir(externalPath);
         assertm(!status, "chdir(%s) failed", externalPath);
+
+        FILE* fin = fopen("ibmcgafont.tga", "rb");
+        if (fin != nullptr)
+            fclose(fin);
+        else
+            status = errno;
     }
 
     void Init()

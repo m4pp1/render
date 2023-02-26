@@ -21,6 +21,8 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import com.google.android.material.tabs.TabLayout; // was moved to views/SampleListView.java
@@ -29,6 +31,9 @@ import androidx.core.content.ContextCompat; // was moved to model/Permissions.ja
 import androidx.core.content.ContextCompat; // was moved to model/Permissions.java
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+
+import android.os.Environment;
+import android.provider.Settings;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -43,6 +48,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public class SampleLauncherActivity extends AppCompatActivity
 {
@@ -84,6 +90,15 @@ public class SampleLauncherActivity extends AppCompatActivity
             // set paths
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
+
+            // updated from Vulkan-Samples
+            if (external_files_dir != null && temp_files_dir != null) {
+                // User no longer has permissions to access applications' storage, save files in
+                // top level (shared) external storage directory
+                String shared_storage = external_files_dir.getPath().split(Pattern.quote("Android"))[0];
+                external_files_dir = new File(shared_storage, getPackageName() + "/files");
+            }
+
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
 
             Toolbar toolbar = findViewById(R.id.toolbar);
@@ -176,8 +191,22 @@ public class SampleLauncherActivity extends AppCompatActivity
         {
             ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, RC_READ_EXTERNAL_STORAGE);
         }
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager())
+        {
+            // Prompt the user to "Allow access to all files"
+            Intent intent = new Intent();
+            intent.setAction(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+            Uri uri = Uri.fromParts("package", this.getPackageName(), null);
+            intent.setData(uri);
+            startActivity(intent);
+
+            // the sequencing of this is wrong, but it'll do for now
+            // we should hook something like onResume() to call checkPermissions() again, but i'm this is causing reentrancy hell
+            showSamples();
+        }
         else
         {
+            // we're done!
             showSamples();
         }
     }
@@ -185,6 +214,8 @@ public class SampleLauncherActivity extends AppCompatActivity
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults)
     {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
         switch (requestCode)
         {
             case RC_WRITE_EXTERNAL_STORAGE:
@@ -195,6 +226,7 @@ public class SampleLauncherActivity extends AppCompatActivity
                     showPermissionsMessage();
                     break;
                 }
+                // falls through, i've forgotten if this is intentional or not ;P
             }
             case RC_READ_EXTERNAL_STORAGE:
             {
@@ -203,9 +235,12 @@ public class SampleLauncherActivity extends AppCompatActivity
                     showPermissionsMessage();
                     break;
                 }
+                // falls through, i've forgotten if this is intentional or not ;P
             }
             default:
-                showSamples();
+                // we need several permissions, so rely on checkPermissions() to check they
+                // are all satisfied before showSamples() is called
+                checkPermissions();
         }
     }
 
