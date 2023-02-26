@@ -33,6 +33,15 @@ Instance::Instance()
     VulkanDebug::Init();
 
 #ifdef VULKAN_ALLOW_VALIDATION
+    std::vector<VkValidationFeatureEnableEXT> enabledFeatures;
+    enabledFeatures.push_back(VK_VALIDATION_FEATURE_ENABLE_BEST_PRACTICES_EXT);
+    //enabledFeatures.push_back(VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT); << not defined under android, and i don't need it yet - so removing
+
+    VkValidationFeaturesEXT validationFeatures = {};
+    validationFeatures.sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
+    validationFeatures.enabledValidationFeatureCount = enabledFeatures.size();
+    validationFeatures.pEnabledValidationFeatures = enabledFeatures.data();
+
     if (VulkanDebug::SupportsValidationLayers())
     {
         VulkanDebug::InstanceProbe(requiredExtensions);
@@ -53,6 +62,11 @@ Instance::Instance()
     // - bumping to 1.1 works around the issue, 
     //   see callum's post here https://vulkan-tutorial.com/Drawing_a_triangle/Setup/Logical_device_and_queues
     appInfo.apiVersion = VK_API_VERSION_1_1;
+
+#ifdef VULKAN_ALLOW_VALIDATION
+    if (m_validationLayersEnabled)
+        appInfo.pNext = &enabledFeatures;
+#endif
 
     VkInstanceCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
