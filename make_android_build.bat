@@ -1,9 +1,30 @@
 @echo off
-echo chunk of android stuff was based on vulkan-samples, periodically may need to pull in some of their changes
-echo prior to this, to clean: delete build\android_gradle (possibly leave local.properties)
-echo may need some env, see https://github.com/KhronosGroup/Vulkan-Samples/blob/master/docs/build.md#android
+
+echo Note: Majority of Android stuff was based on Vulkan-Samples, periodically may need to pull in some of their changes
+echo May need some env, see https://github.com/KhronosGroup/Vulkan-Samples/blob/master/docs/build.md#android
+echo.
+echo Quit Android Studio if running (or close project)
+pause
+
+rem delete everything in build\android_gradle except local.properties
+rem Note: local.properties only needs to contain sdk.dir, eg. sdk.dir=C\:\\Users\\mappy\\AppData\\Local\\Android\\Sdk
+rem ndk path is now configured in gradle file, should not be manually set in editor
+rmdir /q /s build\android_gradle\.gradle 2> NUL
+rmdir /q /s build\android_gradle\.idea 2> NUL
+rmdir /q /s build\android_gradle\app 2> NUL
+rmdir /q /s build\android_gradle\gradle 2> NUL
+del /q build\android_gradle\build.gradle
+del /q build\android_gradle\gradle.properties
+del /q build\android_gradle\gradlew
+del /q build\android_gradle\gradlew.bat
+del /q build\android_gradle\settings.gradle
+
+rem generate gradle
+echo.
 call bldsys\scripts\generate_android_gradle.bat
-echo now in android studio, 
-echo - open [root]\build\android_gradle
-echo - file-project structure-sdk location-set ndk path
-echo - build
+
+rem notes
+echo.
+echo Open project in Android Studio and build
+echo Note: Some Ninja-based CMake output won't appear in build log, 
+echo Check build\android_gradle\app\build-native\Debug\4t431un2\arm64-v8a\android_gradle_build_stdout_targets.txt
