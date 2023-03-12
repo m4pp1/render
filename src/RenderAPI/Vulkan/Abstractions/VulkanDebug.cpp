@@ -327,6 +327,9 @@ namespace VulkanDebug
             break;
         case LoggingType_DebugUtils:
             extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            // 1.3.239.0 fix: has started failing during creating physical device because we didn't request this during instance creation
+            if (supportsDebugReport)
+                extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
             break;
         case LoggingType_DebugReport:
             extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
