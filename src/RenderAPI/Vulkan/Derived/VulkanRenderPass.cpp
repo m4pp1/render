@@ -345,6 +345,10 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         renderPassInfo.clearValueCount = (uint32_t)m_clearValues.size();
         renderPassInfo.pClearValues = m_clearValues.data(); // values for VK_ATTACHMENT_LOAD_OP_CLEAR
 
+        // hack for UNASSIGNED-BestPractices-vkCmdBeginRenderPass-ClearValueWithoutLoadOpClear (TODO: improve this, using the first output isn't great anyway)
+        if (firstOutput.m_loadOp != VK_ATTACHMENT_LOAD_OP_CLEAR)
+            renderPassInfo.clearValueCount = 0;
+
         commandBuffer->BeginPass(renderPassInfo);
 
         commandBuffer->SetViewport(renderPassInfo.renderArea.offset.x, renderPassInfo.renderArea.offset.y, renderPassInfo.renderArea.extent.width, renderPassInfo.renderArea.extent.height);

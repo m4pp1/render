@@ -63,11 +63,6 @@ Instance::Instance()
     //   see callum's post here https://vulkan-tutorial.com/Drawing_a_triangle/Setup/Logical_device_and_queues
     appInfo.apiVersion = VK_API_VERSION_1_1;
 
-#ifdef VULKAN_ALLOW_VALIDATION
-    if (m_validationLayersEnabled)
-        appInfo.pNext = &enabledFeatures;
-#endif
-
     VkInstanceCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     createInfo.pApplicationInfo = &appInfo;
@@ -75,6 +70,11 @@ Instance::Instance()
     createInfo.ppEnabledExtensionNames = requiredExtensions.data();
     createInfo.enabledLayerCount = (uint32_t)requiredLayers.size();
     createInfo.ppEnabledLayerNames = requiredLayers.data();
+
+#ifdef VULKAN_ALLOW_VALIDATION
+    if (m_validationLayersEnabled)
+        createInfo.pNext = &validationFeatures;
+#endif
 
     VK_CHECK(vkCreateInstance(&createInfo, nullptr, &m_vkInstance));
 

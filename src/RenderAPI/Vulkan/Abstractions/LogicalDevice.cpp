@@ -116,8 +116,10 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
 
             VulkanDebug::DeviceProbe(vkPhysicalDevice, requiredExtensions); // this is a *device* extension
         }
+        #if 0 // shouldn't be specified if using VK_API_VERSION_1_1 (UNASSIGNED-BestPractices-vkCreateDevice-deprecated-extension)
         requiredExtensions.push_back(VK_KHR_MAINTENANCE1_EXTENSION_NAME); // allow negative heights in viewport to avoid position negate and 1-v
         requiredExtensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME); // support VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL_KHR, see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
+        #endif
 
         #ifdef SDK_HAS_NON_SEMANTIC_DEBUG
         if (m_enabledExtensions & EnabledExtensions_ShaderNonSemanticInfo)

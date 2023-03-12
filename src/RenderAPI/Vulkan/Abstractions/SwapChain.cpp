@@ -116,7 +116,8 @@ VkResult SwapChain::Submit(uint32_t imageIndex)
         VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
 #else
         VkSemaphore waitSemaphores[] = { copyCompletedSemaphore };
-        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_ALL_COMMANDS_BIT }; // we just want to wait for the semaphore. is this valid?
+        //VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_ALL_COMMANDS_BIT }; // we just want to wait for the semaphore. is this valid?
+        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT }; // made UNASSIGNED-BestPractices-pipeline-stage-flags happier (TODO: de-hack)
 #endif
         submitInfo.waitSemaphoreCount = 1;
         submitInfo.pWaitSemaphores = waitSemaphores;

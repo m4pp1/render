@@ -42,6 +42,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         // vkEnumerateDeviceLayerProperties for given layer
         uint32_t layerPropertyCount;
         vkEnumerateInstanceLayerProperties(&layerPropertyCount, nullptr);
+        Log("Found %d instance layers\n", layerPropertyCount);
         std::vector<VkLayerProperties> layerProperties(layerPropertyCount);
         vkEnumerateInstanceLayerProperties(&layerPropertyCount, layerProperties.data());
         for (uint32_t i = 0; i < layerPropertyCount; ++i)
@@ -96,6 +97,7 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
         // vkEnumerateDeviceLayerProperties for given layer
         std::vector<VkLayerProperties> layerProperties;
         GatherLayerProperties(vkPhysicalDevice, layerProperties);
+        Log("Found %d device layers\n", layerProperties.size());
         for (const VkLayerProperties& properties : layerProperties)
         {
             const char* layerName = properties.layerName;

@@ -8,6 +8,9 @@
     #include "third_party/volk/volk.h"
 #endif
 
+//#define ALLOW_DEBUG_UTILS // seems DEBUG_REPORT is better in some cases
+#define DEBUG_REPORT_DEBUG_BIT // if using DebugReport (instead of DebugUtils), add extreme debug bit (couldn't see an equivalent in DebugUtils)
+
 #define DEBUG_LOG_EXTENSIONS
 
 #define ASSERT_ON_VALIDATION_ERROR
@@ -162,6 +165,9 @@ namespace VulkanDebug
                     VK_DEBUG_REPORT_INFORMATION_BIT_EXT |
                     VK_DEBUG_REPORT_WARNING_BIT_EXT |
                     VK_DEBUG_REPORT_ERROR_BIT_EXT;
+            #ifdef DEBUG_REPORT_DEBUG_BIT
+            createInfo.flags |= VK_DEBUG_REPORT_DEBUG_BIT_EXT; // extreme debug!
+            #endif
             createInfo.pfnCallback = StaticDebugReportCallback;
 
             PFN_vkCreateDebugReportCallbackEXT func;
@@ -309,9 +315,11 @@ namespace VulkanDebug
             Log("- %s#%d\n", extension.extensionName, extension.specVersion);
             #endif
 
+            #ifdef ALLOW_DEBUG_UTILS
             // check for primary support
             if (!strcmp(extension.extensionName, VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
                 g_loggingType = LoggingType_DebugUtils;
+            #endif
 
             // fallback support
             if (!strcmp(extension.extensionName, VK_EXT_DEBUG_REPORT_EXTENSION_NAME))
@@ -404,7 +412,10 @@ namespace VulkanDebug
 #endif
 
         g_device = vkDevice;
-        DebugUtils::DeviceInit(vkDevice);
+
+        if (g_loggingType == LoggingType_DebugUtils)
+            DebugUtils::DeviceInit(vkDevice);
+
         DebugMarker::DeviceInit(vkDevice);
     }
 
