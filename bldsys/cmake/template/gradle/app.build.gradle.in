@@ -3,12 +3,12 @@ plugins {
 }
 
 android {
-	compileSdk 32
+	compileSdk 29
 
 	defaultConfig {
 		applicationId "com.mappy.render"
 		@MIN_SDK_VERSION@
-		targetSdk 32
+		targetSdk 29
 		ndkVersion "25.1.8937393"
 
 		versionCode 1

@@ -30,7 +30,7 @@ if [%1] == [] (
 rem original version was: -DARCH_ABI="arm64-v8a;armeabi-v7a"
 rem definitely need to list architectures you are using, or it won't build native libraries (ie. librender.so) for them
 call cmake.exe -DPROJECT_NAME="render"^
-			   -DANDROID_API=30^
+			   -DANDROID_API=29^
 			   -DARCH_ABI="arm64-v8a;x86_64"^
 			   -DANDROID_MANIFEST="%ROOT_DIR%\app\android\AndroidManifest.xml"^
 			   -DJAVA_DIRS="%ROOT_DIR%\app\android\java"^

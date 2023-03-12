@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// search ANDROID_30 for code to enable if running with SDK > 29
 
 package com.mappy.render;
 
@@ -91,12 +92,15 @@ public class SampleLauncherActivity extends AppCompatActivity
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
 
-            // updated from Vulkan-Samples
-            if (external_files_dir != null && temp_files_dir != null) {
-                // User no longer has permissions to access applications' storage, save files in
-                // top level (shared) external storage directory
-                String shared_storage = external_files_dir.getPath().split(Pattern.quote("Android"))[0];
-                external_files_dir = new File(shared_storage, getPackageName() + "/files");
+            // ANDROID_30: butcher externalFilesDir
+            // also requires android_package.cmake path changed from /sdcard/ to /sdcard/Android/data/
+            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
+                if (external_files_dir != null && temp_files_dir != null) {
+                    // User no longer has permissions to access applications' storage, save files in
+                    // top level (shared) external storage directory
+                    String shared_storage = external_files_dir.getPath().split(Pattern.quote("Android"))[0];
+                    external_files_dir = new File(shared_storage, getPackageName() + "/files");
+                }
             }
 
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
@@ -191,6 +195,7 @@ public class SampleLauncherActivity extends AppCompatActivity
         {
             ActivityCompat.requestPermissions(SampleLauncherActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, RC_READ_EXTERNAL_STORAGE);
         }
+        /* ANDROID_30: request additional 'external storage' permission
         else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager())
         {
             // Prompt the user to "Allow access to all files"
@@ -204,6 +209,7 @@ public class SampleLauncherActivity extends AppCompatActivity
             // we should hook something like onResume() to call checkPermissions() again, but i'm this is causing reentrancy hell
             showSamples();
         }
+        */
         else
         {
             // we're done!

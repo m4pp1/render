@@ -37,7 +37,7 @@ execute_process(
      OUTPUT_VARIABLE
      ret_msg)
 
-#message(STATUS "Running ${ADB_COMMAND}")
+message(STATUS "Sync: Running ADB: ${ADB_COMMAND}")
 if(NOT "${ret_var}" STREQUAL "0")
     message(WARNING "Failed to create directory ${DEVICE_DIR}:\n${ret_msg}")
 else()
@@ -48,7 +48,7 @@ endif()
 
 set(ADB_COMMAND ${ADB_EXECUTABLE} push --sync ${FOLDER_DIR} ${DEVICE_DIR})
 
-#message(STATUS "Running ${ADB_COMMAND}")
+message(STATUS "Sync: Running ADB ${ADB_COMMAND}")
 execute_process(
      COMMAND
      ${ADB_COMMAND}

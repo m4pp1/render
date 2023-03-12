@@ -34,7 +34,7 @@ set(VALID_ABI "armeabi" "armeabi-v7a" "arm64-v8a" "x86" "x86_64")
 include(${SCRIPT_DIR}/utils.cmake)
 
 # script parameters
-set(ANDROID_API 30 CACHE STRING "")
+set(ANDROID_API 30 CACHE STRING "") # overridden in generate_android_gradle.sh/bat
 set(ANDROID_MANIFEST "AndroidManifest.xml" CACHE STRING "")
 set(ARCH_ABI "arm64-v8a;armeabi-v7a" CACHE STRING "")
 set(ASSET_DIRS "assets" CACHE STRING "")
