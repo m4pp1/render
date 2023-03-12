@@ -3,8 +3,8 @@
 #include "SwapChainSupport.h"
 #include "System/Log.h"
 
-//#define DEBUG_DUMP_INSTANCE_EXTENSIONS
-//#define DEBUG_DUMP_DEVICE_EXTENSIONS
+#define DEBUG_DUMP_INSTANCE_EXTENSIONS
+#define DEBUG_DUMP_DEVICE_EXTENSIONS
 
 void PhysicalDevice::GatherLayerProperties(VkPhysicalDevice vkPhysicalDevice, std::vector<VkLayerProperties>& layerProperties)
 {
