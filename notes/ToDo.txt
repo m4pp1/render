@@ -964,7 +964,15 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
 
 
 - fix android build
-  - fixes for "android: fix descriptor pool issues" commit
+  x fixes for "android: fix descriptor pool issues" commit
+  - fix android virtual device issues
+  - fix validation layers (i had a vcxproj for these at some point?)
+    i doubt this bit is relevant, but from android studio build output
+      C/C++: debug|x86_64 :CMake Warning:
+      C/C++: debug|x86_64 :  Manually-specified variables were not used by the project:
+      C/C++: debug|x86_64 :    VKB_VALIDATION_LAYERS    
+  - renderdoc working (on phone and avd)
 - fix vulkan source view & shader debugging in renderdoc
-- fix so source appears in android studio
+x fix so c source appears in android studio
 - third_party/CMakeLists.txt isn't in the vs sln
+- use directories for hlsl
