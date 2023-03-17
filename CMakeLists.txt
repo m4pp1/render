@@ -148,6 +148,11 @@ else()
 	set_source_files_properties(${SHADER_SOURCE} PROPERTIES LANGUAGE "NONE")
 endif()
 
+# add third_party/CMakeLists.txt
+# ideally this would be in ThirdParty, but that requires creating a (non-source) library afaics
+list(APPEND ALL_SRC third_party/CMakeLists.txt)
+#set_target_properties("third_party/CMakeLists.txt" PROPERTIES FOLDER "ThirdParty")
+
 # create list of project files (header + source)
 set(PROJECT_FILES ${ALL_SRC})
 
