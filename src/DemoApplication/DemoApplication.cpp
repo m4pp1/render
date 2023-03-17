@@ -33,7 +33,7 @@ float ambient = 0.2f; // note: overridden by Sample
 
 #define USE_TAA
 #define USE_POSTPROCESS
-//#define USE_SHADOWS // causes problems with USE_CUSTOM_SPRIV
+#define USE_SHADOWS // causes problems with USE_CUSTOM_SPRIV, workaround: #NonSemanticShaderDebugDodgySpirv
 #ifdef USE_SHADOWS
     #define ALT_DUCK_SETUP
 #endif

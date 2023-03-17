@@ -150,8 +150,16 @@ namespace VulkanDebug
             Log("%s\n", message);
 
             #ifdef ASSERT_ON_VALIDATION_ERROR
-            if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT|VK_DEBUG_REPORT_WARNING_BIT_EXT))
-                assertm(false, "validation error, see above");
+            if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT | VK_DEBUG_REPORT_WARNING_BIT_EXT))
+            {
+                if (strstr(message, "SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block") ||
+                    strstr(message, "SPIR-V module not valid: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter"))
+                {
+                    // #NonSemanticShaderDebugDodgySpirv
+                }
+                else
+                    assertm(false, "validation error, see above");
+            }
             #endif
 
             return VK_FALSE;

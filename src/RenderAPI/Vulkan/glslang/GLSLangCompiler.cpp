@@ -448,16 +448,55 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 
     glslang::GlslangToSpv(*Program.getIntermediate(ShaderType), SpirV, &logger, &spvOptions);
 
-    std::string conversionVessages = logger.getAllMessages();
-    if (conversionVessages.length())
+    std::string conversionMessages = logger.getAllMessages();
+    if (conversionMessages.length())
     {
-        Log("%s\n", conversionVessages.c_str());
+        bool warn = true;
 
-        LogHLSL(PreprocessedCStr);
+        /*
+         * #NonSemanticShaderDebugDodgySpirv (remember to turn off USE_SHADER_CACHE while testing)
+         * 
+         * when non-semantic debug info enabled (renderdoc can make use of this for stepping) [and we build with ENABLE_OPT?],
+         * it inserts the OpExtInst and OpLabel before the OpVariable which voilates the rule
+         * "All OpVariable instructions in a function must be the first instructions in the first block.".
+         * 
+         * % main = OpFunction % void None % 14
+         * % 5379 = OpExtInst % void% 11 DebugNoLine
+         * % 16 = OpLabel
+         * OpLine % 8 84 1
+         * % 3109 = OpVariable % _ptr_Function__arr_mat4v4float_uint_4 Function  # problem is here
+         * % 2574 = OpVariable % _ptr_Function__arr_float_uint_4 Function
+         * % 5380 = OpExtInst % void% 11 DebugScope % 136 % 2568
+         * 
+         * the generated code seems fine, so ignore this
+         */
+        if (spvOptions.emitNonSemanticShaderDebugInfo)
+        {
+            const char* dodgySpirV[] =
+            {
+                "error: SPIRV-Tools Validation Errors\nerror: All OpVariable instructions in a function must be the first instructions in the first block.\n",
+                "error: SPIRV-Tools Validation Errors\nerror: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter\n"
+            };
+            for (int i = 0; i < ARRAY_SIZE(dodgySpirV); ++i)
+            {
+                if (!strncmp(conversionMessages.c_str(), dodgySpirV[i], strlen(dodgySpirV[i])))
+                {
+                    warn = false;
+                    break;
+                }
+            }
+        }
 
-        LogDisassembly(SpirV);
+        if (warn)
+        {
+            Log("%s\n", conversionMessages.c_str());
 
-        assertm(false, "%s: compile failed", filename);
+            LogHLSL(PreprocessedCStr);
+
+            LogDisassembly(SpirV);
+
+            assertm(false, "%s: compile failed", filename);
+        }
     }
 
     // copy out to c buffer
