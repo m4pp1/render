@@ -12,6 +12,7 @@
 #include "System/FileSystem.h"
 #include <iostream>
 #include <sstream>
+#include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 
 // use the cache
 // note: unless FORCE_SHADER_CACHE is defined, we'll still run the preprocessor and check the results match,
@@ -472,19 +473,8 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
          */
         if (spvOptions.emitNonSemanticShaderDebugInfo)
         {
-            const char* dodgySpirV[] =
-            {
-                "error: SPIRV-Tools Validation Errors\nerror: All OpVariable instructions in a function must be the first instructions in the first block.\n",
-                "error: SPIRV-Tools Validation Errors\nerror: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter\n"
-            };
-            for (int i = 0; i < ARRAY_SIZE(dodgySpirV); ++i)
-            {
-                if (!strncmp(conversionMessages.c_str(), dodgySpirV[i], strlen(dodgySpirV[i])))
-                {
-                    warn = false;
-                    break;
-                }
-            }
+            if (VulkanDebug::WhitelistContains(conversionMessages.c_str()))
+                warn = false;
         }
 
         if (warn)

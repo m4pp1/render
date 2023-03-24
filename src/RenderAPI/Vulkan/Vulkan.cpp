@@ -87,10 +87,11 @@ void Vulkan::WhitelistValidationErrors()
     VulkanDebug::WhitelistValidationError(0x8728e724, "UNASSIGNED-BestPractices-vkCreateCommandPool-command-buffer-reset");
 
     // SPIRV code generation errors #NonSemanticShaderDebugDodgySpirv
-    // - SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block
-    // - SPIR-V module not valid: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter
-    // - SPIR-V module not valid: [VUID-StandaloneSpirv-Offset-04663]")
-    VulkanDebug::WhitelistValidationError(0x006bbb14, "UNASSIGNED-CoreValidation-Shader-InconsistentSpirv");
+    // - technically, the error text for all of these is UNASSIGNED-CoreValidation-Shader-InconsistentSpirv
+    //   but by defining them with the individual we can 1/ catch new variants 2/ catch them in GLSLangCompiler.cpp too (more details there)
+    VulkanDebug::WhitelistValidationError(0x006bbb14, "All OpVariable instructions in a function must be the first instructions in the first block");
+    VulkanDebug::WhitelistValidationError(0x006bbb14, "NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter");
+    VulkanDebug::WhitelistValidationError(0x006bbb14, "[VUID-StandaloneSpirv-Offset-04663]");
 
     // Best practices: presumably they'd rather i manage the allocation myself, or use VMA
     VulkanDebug::WhitelistValidationError(0x58781063, "UNASSIGNED-BestPractices-vkAllocateMemory-too-many-objects");

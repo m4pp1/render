@@ -440,6 +440,11 @@ namespace VulkanDebug
         Whitelist::Add(messageIdNumber, searchString);
     }
 
+    bool WhitelistContains(const char* searchString)
+    {
+        return Whitelist::Found(searchString);
+    }
+
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name)
     {
         char buf[512];

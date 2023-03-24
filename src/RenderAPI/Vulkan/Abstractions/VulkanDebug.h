@@ -17,6 +17,7 @@ namespace VulkanDebug
     void DeviceInit(VkDevice vkDevice);
 
     void WhitelistValidationError(int32_t messageIdNumber, const char* searchString);
+    bool WhitelistContains(const char* searchString);
 
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
     void MarkerBegin(const char* text, VkCommandBuffer vkCommandBuffer);
