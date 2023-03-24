@@ -116,8 +116,10 @@ void Vulkan::WhitelistValidationErrors()
     VulkanDebug::WhitelistValidationError(0x6b4ef9a3, "VUID-vkCmdDraw-magFilter-04553");
 #endif
 
-    // [FIXME] tbh this looks like a legit bug in my code
+#if 0
+    // [FIXME] afaics i got the oneShot logic round the wrong way in CommandBuffer::Begin(); reversed
     VulkanDebug::WhitelistValidationError(0xe879dad4, "UNASSIGNED-BestPractices-vkBeginCommandBuffer-simultaneous-use");
+#endif
 }
 
 void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SRGBFlags srgbFlags)
@@ -700,7 +702,7 @@ void Vulkan::BeginFrame()
 
 void Vulkan::BeginCopyCommandBuffer()
 {
-    m_copyCommandBuffer->Begin(false);
+    m_copyCommandBuffer->Begin(true);
     MarkerBegin("copy", m_copyCommandBuffer);
 
     m_perFrameBuffer.BeginFrame(m_acquiredImageIndex, m_copyCommandBuffer);
@@ -722,7 +724,7 @@ void Vulkan::BeginCopyCommandBuffer()
 void Vulkan::BeginMainCommandBuffer()
 {
     m_isRecording = true;
-    m_currCommandBuffer->Begin(false);
+    m_currCommandBuffer->Begin(true);
     MarkerBegin("render");
 
     ResetQueryPool();

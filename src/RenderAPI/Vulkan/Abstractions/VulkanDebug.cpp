@@ -180,6 +180,7 @@ namespace VulkanDebug
             createInfo.flags =
                     VK_DEBUG_REPORT_INFORMATION_BIT_EXT |
                     VK_DEBUG_REPORT_WARNING_BIT_EXT |
+                    VK_DEBUG_REPORT_PERFORMANCE_WARNING_BIT_EXT | // doesn't seem as good as VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT, but worth having
                     VK_DEBUG_REPORT_ERROR_BIT_EXT;
             #ifdef DEBUG_REPORT_DEBUG_BIT
             createInfo.flags |= VK_DEBUG_REPORT_DEBUG_BIT_EXT; // extreme debug!
