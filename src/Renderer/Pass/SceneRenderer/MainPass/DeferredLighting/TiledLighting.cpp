@@ -66,11 +66,20 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
     {
         sprintf(passName, "%s-applyLight", sceneName);
 
+        // (kinda) vulkan hack for VUID-vkCmdDraw-magFilter-04553
+        // - explicitly disable interpolation
+        // - tiles texture is format DeviceRenderTargetFormat_RG_U16_Linear
+        // - reading with (default) interpolation will use magFilter==VK_FILTER_LINEAR 
+        //   this complains, as the 'format features' of that format don't support VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
+        // possibly we could catch this before validation, but strictly samplers don't need to know about their texture
+        TextureSamplerSetup noInterpolateSamplerSetup;
+        noInterpolateSamplerSetup.m_interpolate = false;
+
         Pass::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
         passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
-        passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str());
+        passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str(), -1U, 0, &noInterpolateSamplerSetup);
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         if (data.m_shadowCallback)

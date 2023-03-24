@@ -104,6 +104,7 @@ void Vulkan::WhitelistValidationErrors()
     // (https://vulkan.lunarg.com/doc/view/1.3.239.0/windows/1.3-extensions/vkspec.html#VUID-VkFramebufferCreateInfo-flags-04113)
     VulkanDebug::WhitelistValidationError(0xd78d2a74, "VUID-VkFramebufferCreateInfo-flags-04113");
 
+#if 0 // search for error string for fix
     // [FIXME] vkCmdDraw: Descriptor set VkDescriptorSet 0xed385f0000000325[00000325 1a59cdec pass-mainScene-applyLight-ac866335 DescriptorSet] 
     // Sampler (VkSampler 0xc5ee210000000323[]) is set to use VK_FILTER_LINEAR with compareEnable is set to VK_FALSE, 
     // but image view's (VkImageView 0xede7ca0000000328[00000328 mainScene-tiles-SRV]) format (VK_FORMAT_R16G16_UINT) 
@@ -113,6 +114,7 @@ void Vulkan::WhitelistValidationErrors()
     // then the image view's format features must contain VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT 
     // (https://vulkan.lunarg.com/doc/view/1.3.239.0/windows/1.3-extensions/vkspec.html#VUID-vkCmdDraw-magFilter-04553)
     VulkanDebug::WhitelistValidationError(0x6b4ef9a3, "VUID-vkCmdDraw-magFilter-04553");
+#endif
 
     // [FIXME] tbh this looks like a legit bug in my code
     VulkanDebug::WhitelistValidationError(0xe879dad4, "UNASSIGNED-BestPractices-vkBeginCommandBuffer-simultaneous-use");
