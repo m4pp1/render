@@ -44,6 +44,79 @@ const size_t PerFrameBufferSize = 4 * 1024 * 1024;
 
 Vulkan gVulkan;
 
+Vulkan::Vulkan()
+    : m_setupParam(nullptr)
+    , m_frameBufferResized(false)
+    , m_currCommandBuffer(nullptr)
+{
+    WhitelistValidationErrors();
+}
+
+// BestPractices errors only seem to occur with ALLOW_DEBUG_UTILS defined, others seem to occur with debug report
+void Vulkan::WhitelistValidationErrors()
+{
+#if 0 // not getting this on 1.3.239.0 - so removing it
+    // cursed error messages
+    // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/pull/4519 added this error message
+    // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/commit/0855e59b13aebfc94227879737fdb51d360c3322 removes it again
+    // it's found in vulkansdk relase 1.3.236
+    // - the code is enforcing that any renderpass input has a descriptor bound with the same image (which i abide by)
+    //   but it only checks VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, while i just use generic VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER/VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+    // - it's not super hard to fix my references to these
+    //   - LightingDescriptorSetBinding_ShadowMapTexture needs to be declared as Input and then written as such in its chain write
+    //   - VulkanMaterial needs to write VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT (however, this seriously complicates 'combined image sampler' handling)
+    // - VulkanRenderPass uses GetRTV() instead of SRV as a filthy workaround to make sure both depth and stencil aspects are changed.
+    //   we can plumb this through by adding TextureViewData::Flag_DepthRead (and Flag_Combined)
+    //   and make sure we avoid aspect filtering in this case in VulkanTexture::CreateTextureViewResource()
+    //   which we'd do to make sure both aspects are transitioned, 
+    //   but the validation layers then complain that you can't set both aspects for either of the depthstencil layouts
+    VulkanDebug::WhitelistValidationError(0x242cb6b8, "VUID-vkCmdDraw-None-02686");
+    VulkanDebug::WhitelistValidationError(0xe91b58a0, "VUID-vkCmdDrawIndexed-None-02686");
+#endif
+
+    // Performance warning, should be disabled by VK_KHR_maintenance4, but doesn't seem to work
+    VulkanDebug::WhitelistValidationError(0x0609a13b, "UNASSIGNED-CoreValidation-Shader-OutputNotConsumed");
+
+    // Performance warning due to VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT use
+    // - we create few command pools (With above flag), then allocate command buffers from these.
+    // - the flag adds an implicit vkBeginCommandBuffer()
+    // - the recommendation is that you instead create multiple pools, then reset the entire pool rather than just the command buffer.
+    // - see also: https://www.reddit.com/r/vulkan/comments/5zwfot/whats_your_command_buffer_allocation_strategy/
+    // - i don't think i churn enough for this to be a problem, but it's worth remembering
+    // vkCreateCommandPool(): VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT is set. Consider resetting entire pool instead.
+    VulkanDebug::WhitelistValidationError(0x8728e724, "UNASSIGNED-BestPractices-vkCreateCommandPool-command-buffer-reset");
+
+    // SPIRV code generation errors #NonSemanticShaderDebugDodgySpirv
+    // - SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block
+    // - SPIR-V module not valid: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter
+    // - SPIR-V module not valid: [VUID-StandaloneSpirv-Offset-04663]")
+    VulkanDebug::WhitelistValidationError(0x006bbb14, "UNASSIGNED-CoreValidation-Shader-InconsistentSpirv");
+
+    // Best practices: presumably they'd rather i manage the allocation myself, or use VMA
+    VulkanDebug::WhitelistValidationError(0x58781063, "UNASSIGNED-BestPractices-vkAllocateMemory-too-many-objects");
+    VulkanDebug::WhitelistValidationError(0xdc18ad6b, "UNASSIGNED-BestPractices-vkAllocateMemory-small-allocation");
+    VulkanDebug::WhitelistValidationError(0xb3d4346b, "UNASSIGNED-BestPractices-vkBindMemory-small-dedicated-allocation");
+
+    // [FIXME] vkCreateFramebuffer(): VkFramebufferCreateInfo attachment #0 has an image view type of VK_IMAGE_VIEW_TYPE_3D The Vulkan spec states:
+    // If flags does not include VK_FRAMEBUFFER_CREATE_IMAGELESS_BIT,
+    // each element of pAttachments must have been created with VkImageViewCreateInfo::viewType not equal to VK_IMAGE_VIEW_TYPE_3D
+    // (https://vulkan.lunarg.com/doc/view/1.3.239.0/windows/1.3-extensions/vkspec.html#VUID-VkFramebufferCreateInfo-flags-04113)
+    VulkanDebug::WhitelistValidationError(0xd78d2a74, "VUID-VkFramebufferCreateInfo-flags-04113");
+
+    // [FIXME] vkCmdDraw: Descriptor set VkDescriptorSet 0xed385f0000000325[00000325 1a59cdec pass-mainScene-applyLight-ac866335 DescriptorSet] 
+    // Sampler (VkSampler 0xc5ee210000000323[]) is set to use VK_FILTER_LINEAR with compareEnable is set to VK_FALSE, 
+    // but image view's (VkImageView 0xede7ca0000000328[00000328 mainScene-tiles-SRV]) format (VK_FORMAT_R16G16_UINT) 
+    // does not contain VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT in its format features. 
+    // The Vulkan spec states: If a VkSampler created with magFilter or minFilter equal to VK_FILTER_LINEAR and compareEnable equal to VK_FALSE 
+    // is used to sample a VkImageView as a result of this command, 
+    // then the image view's format features must contain VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT 
+    // (https://vulkan.lunarg.com/doc/view/1.3.239.0/windows/1.3-extensions/vkspec.html#VUID-vkCmdDraw-magFilter-04553)
+    VulkanDebug::WhitelistValidationError(0x6b4ef9a3, "VUID-vkCmdDraw-magFilter-04553");
+
+    // [FIXME] tbh this looks like a legit bug in my code
+    VulkanDebug::WhitelistValidationError(0xe879dad4, "UNASSIGNED-BestPractices-vkBeginCommandBuffer-simultaneous-use");
+}
+
 void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SRGBFlags srgbFlags)
 {
     m_setupParam = setupParam;

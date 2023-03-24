@@ -17,6 +17,38 @@
 
 namespace VulkanDebug
 {
+    namespace Whitelist
+    {
+        struct Entry
+        {
+            int32_t messageIdNumber;
+            const char* searchString;
+        };
+        std::vector<Entry> gList;
+
+        void Add(int32_t messageIdNumber, const char* searchString)
+        {
+            Entry entry = { messageIdNumber, searchString };
+            gList.push_back(entry);
+        }
+
+        bool Found(int32_t messageIdNumber)
+        {
+            for (const Entry& entry : gList)
+                if (entry.messageIdNumber == messageIdNumber)
+                    return true;
+            return false;
+        }
+
+        bool Found(const char* text)
+        {
+            for (const Entry& entry : gList)
+                if (strstr(text, entry.searchString))
+                    return true;
+            return false;
+        }
+    }
+
     namespace DebugUtils
     {
         VkDebugUtilsMessengerEXT g_callback;
@@ -40,55 +72,7 @@ namespace VulkanDebug
             //   temporarily replace the VkLayer_khronos_validation.dll in your VulkanSDK folder (ie. backup first)
             // - run
 
-            #if 0 // not getting this on 1.3.239.0 - so removing it
-            // cursed error messages
-            // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/pull/4519 added this error message
-            // - https://github.com/KhronosGroup/Vulkan-ValidationLayers/commit/0855e59b13aebfc94227879737fdb51d360c3322 removes it again
-            // it's found in vulkansdk relase 1.3.236
-            // - the code is enforcing that any renderpass input has a descriptor bound with the same image (which i abide by)
-            //   but it only checks VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, while i just use generic VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER/VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
-            // - it's not super hard to fix my references to these
-            //   - LightingDescriptorSetBinding_ShadowMapTexture needs to be declared as Input and then written as such in its chain write
-            //   - VulkanMaterial needs to write VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT (however, this seriously complicates 'combined image sampler' handling)
-            // - VulkanRenderPass uses GetRTV() instead of SRV as a filthy workaround to make sure both depth and stencil aspects are changed.
-            //   we can plumb this through by adding TextureViewData::Flag_DepthRead (and Flag_Combined)
-            //   and make sure we avoid aspect filtering in this case in VulkanTexture::CreateTextureViewResource()
-            //   which we'd do to make sure both aspects are transitioned, 
-            //   but the validation layers then complain that you can't set both aspects for either of the depthstencil layouts
-            if (pCallbackData->messageIdNumber == 0x242cb6b8 || // VUID-vkCmdDraw-None-02686
-                pCallbackData->messageIdNumber == 0xe91b58a0)   // VUID-vkCmdDrawIndexed-None-02686
-            {
-                return VK_FALSE;
-            }
-            #endif
-
-            // performance warning, should be disabled by VK_KHR_maintenance4, but doesn't seem to work
-            if (pCallbackData->messageIdNumber == 0x0609a13b) // UNASSIGNED-CoreValidation-Shader-OutputNotConsumed
-                return VK_FALSE;
-
-            // performance warning due to VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT use
-            // - we create few command pools (With above flag), then allocate command buffers from these.
-            // - the flag adds an implicit vkBeginCommandBuffer()
-            // - the recommendation is that you instead create multiple pools, then reset the entire pool rather than just the command buffer.
-            // - see also: https://www.reddit.com/r/vulkan/comments/5zwfot/whats_your_command_buffer_allocation_strategy/
-            // - i don't think i churn enough for this to be a problem, but it's worth remembering
-            // vkCreateCommandPool(): VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT is set. Consider resetting entire pool instead.
-            if (pCallbackData->messageIdNumber == 0x8728e724) // UNASSIGNED-BestPractices-vkCreateCommandPool-command-buffer-reset
-                return VK_FALSE;
-
-            // UNASSIGNED-BestPractices-vkAllocateMemory-small-allocation
-            // UNASSIGNED-BestPractices-vkBindMemory-small-dedicated-allocation
-            // presumably they'd rather i manage the allocation myself, or use VMA
-            if (pCallbackData->messageIdNumber == 0xdc18ad6b || pCallbackData->messageIdNumber == 0xb3d4346b)
-                return VK_FALSE;
-
-            // UNASSIGNED-BestPractices-vkBeginCommandBuffer-simultaneous-use
-            // tbh this looks like a legit bug in my code
-            if (pCallbackData->messageIdNumber == 0xe879dad4)
-                return VK_FALSE;
-
-            // UNASSIGNED-CoreValidation-Shader-InconsistentSpirv: SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block
-            if (pCallbackData->messageIdNumber == 0x006bbb14)
+            if (Whitelist::Found(pCallbackData->messageIdNumber))
                 return VK_FALSE;
 
             if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
@@ -177,14 +161,9 @@ namespace VulkanDebug
             #ifdef ASSERT_ON_VALIDATION_ERROR
             if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT | VK_DEBUG_REPORT_WARNING_BIT_EXT))
             {
-                if (strstr(message, "SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block") ||
-                    strstr(message, "SPIR-V module not valid: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter") ||
-                    strstr(message, "SPIR-V module not valid: [VUID-StandaloneSpirv-Offset-04663]") ||
-                    strstr(message, "VUID-VkFramebufferCreateInfo-flags-04113")/* ||
-                    strstr(message, "VUID-vkCmdDraw-magFilter-04553")*/
-                )
+                if (Whitelist::Found(message))
                 {
-                    // #NonSemanticShaderDebugDodgySpirv
+                    // ignore whitelisted error
                 }
                 else
                     assertm(false, "validation error, see above");
@@ -454,6 +433,11 @@ namespace VulkanDebug
             DebugUtils::DeviceInit(vkDevice);
 
         DebugMarker::DeviceInit(vkDevice);
+    }
+
+    void WhitelistValidationError(int32_t messageIdNumber, const char* searchString)
+    {
+        Whitelist::Add(messageIdNumber, searchString);
     }
 
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name)

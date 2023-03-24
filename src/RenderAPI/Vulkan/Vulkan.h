@@ -41,13 +41,8 @@ class DescriptorPoolManager;
 
 struct Vulkan
 {
-    Vulkan()
-        : m_setupParam(nullptr)
-        , m_frameBufferResized(false)
-        , m_currCommandBuffer(nullptr)
-    {
-
-    }
+    Vulkan();
+    void WhitelistValidationErrors();
 
     void Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SRGBFlags srgbFlags);
     void PostInit();

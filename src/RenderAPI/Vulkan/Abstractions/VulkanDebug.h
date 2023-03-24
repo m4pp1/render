@@ -16,6 +16,8 @@ namespace VulkanDebug
     void DeviceProbe(VkPhysicalDevice vkPhysicalDevice, std::vector<const char*>& extensions);
     void DeviceInit(VkDevice vkDevice);
 
+    void WhitelistValidationError(int32_t messageIdNumber, const char* searchString);
+
     void SetObjectName(VkObjectType objectType, uint64_t object, const char* name);
     void MarkerBegin(const char* text, VkCommandBuffer vkCommandBuffer);
     void MarkerEnd(VkCommandBuffer vkCommandBuffer);
