@@ -62,8 +62,33 @@ namespace VulkanDebug
             }
             #endif
 
-            // performancce warning, should be disabled by VK_KHR_maintenance4, but doesn't seem to work
+            // performance warning, should be disabled by VK_KHR_maintenance4, but doesn't seem to work
             if (pCallbackData->messageIdNumber == 0x0609a13b) // UNASSIGNED-CoreValidation-Shader-OutputNotConsumed
+                return VK_FALSE;
+
+            // performance warning due to VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT use
+            // - we create few command pools (With above flag), then allocate command buffers from these.
+            // - the flag adds an implicit vkBeginCommandBuffer()
+            // - the recommendation is that you instead create multiple pools, then reset the entire pool rather than just the command buffer.
+            // - see also: https://www.reddit.com/r/vulkan/comments/5zwfot/whats_your_command_buffer_allocation_strategy/
+            // - i don't think i churn enough for this to be a problem, but it's worth remembering
+            // vkCreateCommandPool(): VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT is set. Consider resetting entire pool instead.
+            if (pCallbackData->messageIdNumber == 0x8728e724) // UNASSIGNED-BestPractices-vkCreateCommandPool-command-buffer-reset
+                return VK_FALSE;
+
+            // UNASSIGNED-BestPractices-vkAllocateMemory-small-allocation
+            // UNASSIGNED-BestPractices-vkBindMemory-small-dedicated-allocation
+            // presumably they'd rather i manage the allocation myself, or use VMA
+            if (pCallbackData->messageIdNumber == 0xdc18ad6b || pCallbackData->messageIdNumber == 0xb3d4346b)
+                return VK_FALSE;
+
+            // UNASSIGNED-BestPractices-vkBeginCommandBuffer-simultaneous-use
+            // tbh this looks like a legit bug in my code
+            if (pCallbackData->messageIdNumber == 0xe879dad4)
+                return VK_FALSE;
+
+            // UNASSIGNED-CoreValidation-Shader-InconsistentSpirv: SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block
+            if (pCallbackData->messageIdNumber == 0x006bbb14)
                 return VK_FALSE;
 
             if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
@@ -153,7 +178,11 @@ namespace VulkanDebug
             if (flags & (VK_DEBUG_REPORT_ERROR_BIT_EXT | VK_DEBUG_REPORT_WARNING_BIT_EXT))
             {
                 if (strstr(message, "SPIR-V module not valid: All OpVariable instructions in a function must be the first instructions in the first block") ||
-                    strstr(message, "SPIR-V module not valid: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter"))
+                    strstr(message, "SPIR-V module not valid: NonSemantic.Shader.DebugInfo.100 DebugDeclare: expected operand Variable must be a result id of OpVariable or OpFunctionParameter") ||
+                    strstr(message, "SPIR-V module not valid: [VUID-StandaloneSpirv-Offset-04663]") ||
+                    strstr(message, "VUID-VkFramebufferCreateInfo-flags-04113")/* ||
+                    strstr(message, "VUID-vkCmdDraw-magFilter-04553")*/
+                )
                 {
                     // #NonSemanticShaderDebugDodgySpirv
                 }

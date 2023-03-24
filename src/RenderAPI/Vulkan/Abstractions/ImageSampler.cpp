@@ -11,7 +11,7 @@ void ImageSampler::Init(LogicalDevice* logicalDevice,
 {
     VkSamplerCreateInfo samplerInfo = {};
     samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    samplerInfo.magFilter = interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate magnified texels (more fragments than textures), ie. by oversampling (alt: VK_FILTER_NEAREST)
+    samplerInfo.magFilter = interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate magnified texels (more fragments than texels), ie. by oversampling (alt: VK_FILTER_NEAREST)
     samplerInfo.minFilter = interpolate ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;  // how to interpolate minified texels, ie. by undersampling
 
     samplerInfo.addressModeU = uAddressing;
