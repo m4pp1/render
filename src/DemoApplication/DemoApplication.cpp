@@ -57,6 +57,7 @@ RenderApplication::RenderApplication()
     m_options.m_tiledLighting = false;
     m_options.m_postProc = false; // needs debugging ;P
     m_options.m_halfRes = true;
+    m_options.m_shadows = false;
 #endif
 
     m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
@@ -64,6 +65,7 @@ RenderApplication::RenderApplication()
     m_applicationOptions.push_back(ApplicationOption("--tiled_lighting", "Tiled lighting", m_options.m_tiledLighting));
     m_applicationOptions.push_back(ApplicationOption("--halfres", "Half-resolution", m_options.m_halfRes));
     m_applicationOptions.push_back(ApplicationOption("--postproc", "Post-process", m_options.m_postProc));
+    m_applicationOptions.push_back(ApplicationOption("--shadows", "Shadows", m_options.m_shadows));
 
 #if !defined(USE_DEFERRED_RENDERER)
     m_options.m_deferred = false;
@@ -85,12 +87,8 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 #ifdef USE_ASSIMP
     {
         Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
-#ifdef ALT_DUCK_SETUP
-        sample.m_orbitCamera = false;
-#else
         sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
         //sample.m_zoom = 1.56f; << looks better without it
-#endif
         sample.m_ambient = 0.01f;
         m_samples.push_back(sample);
     }
@@ -248,6 +246,10 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
 
 void RenderApplication::InitScene(const ApplicationInitData& initData)
 {
+    assert((uint)m_chosenSample < (uint)m_samples.size());
+    const Sample& sample = m_samples[m_chosenSample];
+    const bool altDuckSetup = m_options.m_shadows && 1;
+
     LightingConfig lightingConfig;
     #ifdef GLOBAL_POS_LIGHT
     lightingConfig.AddPointLight();
@@ -281,31 +283,32 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->Attach();
 #else
         ShadowCallback* shadowCallback = nullptr;
+        const char* shadowDepthName = nullptr;
 
     #ifdef USE_SHADOWS
-        const char* shadowDepthName = "mainShadowDepth";
-        m_shadowCasterSceneRenderPass = new ShadowCasterSceneRendererPass(
-            "mainShadow",
-            DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
-            1,                                      // TODO: no downscale support?
-            shadowDepthName,
-            0);
-        m_passChain->Setup_AddPass(m_shadowCasterSceneRenderPass);
+        if (m_options.m_shadows)
+        {
+            shadowDepthName = "mainShadowDepth";
+            m_shadowCasterSceneRenderPass = new ShadowCasterSceneRendererPass(
+                "mainShadow",
+                DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
+                1,                                      // TODO: no downscale support?
+                shadowDepthName,
+                0);
+            m_passChain->Setup_AddPass(m_shadowCasterSceneRenderPass);
 
-        ShadowConstants& shadowConstants = m_shadowCasterSceneRenderPass->GetShadowConstants();
-        #ifdef TERRAIN_TEST
-        bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
-        m_shadowCasterSceneRenderPass->InitShadowParams(false, dynamicFrustum);
-        shadowConstants.m_cpp.distanceOverride = 20.0f;
-        #else
-        // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
-        m_shadowCasterSceneRenderPass->InitShadowParams(true, false);
-        #endif
+            ShadowConstants& shadowConstants = m_shadowCasterSceneRenderPass->GetShadowConstants();
+            #ifdef TERRAIN_TEST
+            bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
+            m_shadowCasterSceneRenderPass->InitShadowParams(false, dynamicFrustum);
+            shadowConstants.m_cpp.distanceOverride = 20.0f;
+            #else
+            // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
+            m_shadowCasterSceneRenderPass->InitShadowParams(true, false);
+            #endif
 
-        shadowCallback = &(m_shadowCasterSceneRenderPass->GetShadowCallback());
-
-    #else
-        const char* shadowDepthName = nullptr;
+            shadowCallback = &(m_shadowCasterSceneRenderPass->GetShadowCallback());
+        }
     #endif
 
         int allPassSceneRendererFlags = 0;
@@ -351,7 +354,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterInitable(m_debugPass);
 
         #ifdef USE_SHADOWS
-        m_shadowCasterSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
+        if (m_options.m_shadows)
+            m_shadowCasterSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
         #endif
 
         if (m_options.m_postProc)
@@ -425,20 +429,23 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
     #if defined(USE_SHADOWS) && !defined(WORLD_TEST) //&& !defined(TERRAIN_TEST)
+        if (m_options.m_shadows)
         {
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
             //SceneObject* obj = m_scene->Import("models/cube/normal/cube.fbx", params);
             SceneObject* obj = m_scene->Import("models/cube.dae", params);
 
+            glm::vec3 pos;
             float scaleMul = 1.0f;
             #if defined(TERRAIN_TEST)
-            glm::vec3 pos = glm::vec3(0, 1, 0);
+            pos = glm::vec3(0, 1, 0);
             scaleMul = 0.1f;
-            #elif defined(ALT_DUCK_SETUP)
-            glm::vec3 pos = glm::vec3(0, 0, 10);
             #else
-            glm::vec3 pos = glm::vec3(0, 0, -10);
+            if (altDuckSetup)
+                pos = glm::vec3(0, 0, 10);
+            else
+                pos = glm::vec3(0, 0, -10);
             #endif
             glm::matrix scale = glm::scale(glm::vec3(0.1f * scaleMul));
             glm::matrix matrix = glm::mul(scale, glm::translate(pos));
@@ -475,9 +482,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         ambient = 0.2f;
 
         // import scene for chosen sample
-        assert((uint)m_chosenSample < (uint)m_samples.size());
-        const Sample& sample = m_samples[m_chosenSample];
-
         ResourceParams params;
         params.SetFlags(sample.m_loadFlags);
         params.SetScale(sample.m_scale);
@@ -489,9 +493,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         CameraInput::SetZoom(sample.m_zoom);
         CameraInput::SetPos(glm::vec3(0, 0, 0));
-        CameraInput::SetRot(sample.m_rot);
+        CameraInput::SetRot(altDuckSetup ? glm::vec3(0,0,0) : sample.m_rot);
 
-        bool orbitCamera = sample.m_orbitCamera;
+        bool orbitCamera = sample.m_orbitCamera && !altDuckSetup;
         CameraInput::SetOrbitCamera(orbitCamera);
     #endif
 
@@ -606,6 +610,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
     #ifdef ALLOW_DEFERRED_LIGHTS
+    // TODO: fix this path once deferred works again
     #else
     m_dummy->m_debugDeferredLights = false;
     #endif
@@ -652,31 +657,34 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
 #ifdef USE_SHADOWS
-    bool hitPlane = false;
-    glm::vec3 hitPos;
-
-    #ifdef TERRAIN_TEST
+    if (m_options.m_shadows)
     {
-        float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
+        bool hitPlane = false;
+        glm::vec3 hitPos;
 
-        if (maxDist)
+        #ifdef TERRAIN_TEST
         {
-            //Log("hit at dist %.02f\n", maxDist);
-            m_shadowCasterSceneRenderPass->OverrideZFar(maxDist);
-            hitPlane = true;
+            float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
+
+            if (maxDist)
+            {
+                //Log("hit at dist %.02f\n", maxDist);
+                m_shadowCasterSceneRenderPass->OverrideZFar(maxDist);
+                hitPlane = true;
+            }
         }
-    }
-    #endif
+        #endif
 
-    if (!hitPlane)
-    {
-        // TODO: set hit pos to be some arbitrary far distance from the camera (eg. far clip) along the camera ray
-        //m_shadowCasterSceneRenderPass->SetHitPos(hitPos);
-    }
+        if (!hitPlane)
+        {
+            // TODO: set hit pos to be some arbitrary far distance from the camera (eg. far clip) along the camera ray
+            //m_shadowCasterSceneRenderPass->SetHitPos(hitPos);
+        }
 
-    const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
-    m_shadowCasterSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
-    m_shadowCasterSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
+        const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
+        m_shadowCasterSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
+        m_shadowCasterSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
+    }
 #endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);

@@ -122,6 +122,7 @@ private:
         bool m_tiledLighting = true;
         bool m_postProc = true;
         bool m_halfRes = false;
+        bool m_shadows = true;
     } m_options;
 
     byte* m_initData;

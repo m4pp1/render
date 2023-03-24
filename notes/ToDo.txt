@@ -972,7 +972,22 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
       C/C++: debug|x86_64 :  Manually-specified variables were not used by the project:
       C/C++: debug|x86_64 :    VKB_VALIDATION_LAYERS    
   - renderdoc working (on phone and avd)
+  - don't run the native code (causing an assert) until we've picked something (or at least, until the auth has been accepted)
+  - lol changing debug texture on ladybug crashes
+  - fix terrain demo: doesn't support bc3?
 - fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio
-- third_party/CMakeLists.txt isn't in the vs sln
+x third_party/CMakeLists.txt isn't in the vs sln # it's not in a great place, but it's in there now
 - use directories for hlsl
+- fix god rays on windows
+> shadows should be a flag
+- lower priority
+  - TODO: made UNASSIGNED-BestPractices-pipeline-stage-flags happier (TODO: de-hack)
+  - TODO: change DeviceProbe to use same enum method
+    aka
+    - change debug probe to use the query mechanisms, rather than copy/pasting the code
+  - ideally redirect build output so make_android_build.bat doesn't contain
+    Check build\android_gradle\app\build-native\Debug\4t431un2\arm64-v8a\android_gradle_build_stdout_targets.txt
+- deferred broken. also
+  TODO: fix this path once deferred works again
+
