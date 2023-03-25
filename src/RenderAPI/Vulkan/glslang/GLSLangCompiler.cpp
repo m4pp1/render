@@ -1,4 +1,4 @@
-// largely taken from https://forestsharp.com/glslang-cpp/ and c-ified
+// largely taken from https://forestsharp.com/glslang-cpp/ and c-ified << now deceased :(
 
 #include "stdafx.h"
 #include "GLSLangCompiler.h"
@@ -18,6 +18,33 @@
 // note: unless FORCE_SHADER_CACHE is defined, we'll still run the preprocessor and check the results match,
 //       so you don't need to delete the cache if you change hlsl
 #define USE_SHADER_CACHE
+
+/* - manually preprocessing seems to break the compilation process and seems to be the cause of duplicated copies of the code in my shaders
+ * - the comment by TShader::preprocess() actually hints there might be problems
+ *      // NOTE: Doing just preprocessing to obtain a correct preprocessed shader string
+ *      // is not an officially supported or fully working path.
+ * - i was able to find an alternate .parse() which lets you pass in the 'includer' (thereby skipping the preprocess step)
+ * - however, my shader cache relies on the preprocessed output to build it's hash, so i still need to run preprocessing,
+ *   so i instead created a duplicated TShader to do that in
+ * 
+ * reference
+ * - a functional reference version of hlsl in vulkan under renderdoc is referenced here
+ *   https://www.khronos.org/assets/uploads/developers/presentations/Source-level_Shader_Debugging_in_Vulkan_with_RenderDoc_VULOCT2022.pdf
+ * - these use sascha's code
+ *   https://github.com/SaschaWillems/Vulkan/tree/master/examples/deferredshadows
+ * - the hlsl versions were created by a google engineer, they work fine
+ *   https://github.com/SaschaWillems/Vulkan/blob/master/data/shaders/hlsl/deferredshadows/deferred.frag
+ * - run the sample with --shaders hlsl
+ * 
+ * sanity check
+ * - i initially tried loading hand-compiled .spv files, using both
+ *      dxc -spirv -Tvs_6_1 -Emain -Zi data\shaders\TEST_CopyVertex.hlsl -Fo data\shaders\TEST_CopyVertex.hlsl.spv
+ *      glslangvalidator -D -g --client vulkan100 --target-env vulkan1.0 -e main --target-env vulkan1.0 -S vert -o data\shaders\TEST_CopyVertex.hlsl.spv data\shaders\TEST_CopyVertex.hlsl
+ * - support can easily be patched in here, this gave working debug information in renderdoc
+ * - we can pass my temp/ShaderCache/.cache files to spirv-dis (provided the header is removed), 
+ *   which further proved i had problems with the embedded source (either missing, or duped)
+ */
+#define WORKAROUND_PREPROCESS_USING_SEPARATE_SHADER
 
 // force use of cache, eg. release builds might not want to link the shader compiler
 //#define FORCE_SHADER_CACHE
@@ -341,7 +368,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 #else
     EShMessages messages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules);
 #endif
-    //test:messages = (EShMessages) (messages | EShMsgDebugInfo);
+    messages = (EShMessages) (messages | EShMsgDebugInfo); // we don't get any source without this. if we strip the header and spirv-dis the cache files we can prove this
 
     const int DefaultVersion = 100;
 
@@ -352,7 +379,7 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     Includer.pushExternalLocalDirectory(Path);
 
     // 
-    std::string PreprocessedGLSL;
+#if !defined WORKAROUND_PREPROCESS_USING_SEPARATE_SHADER
     if (!Shader.preprocess(Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))//test:change to ECoreProfile
     {
         Log("GLSL Preprocessing Failed for: %s\n", filename);
@@ -365,6 +392,30 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
 
     const char* PreprocessedCStr = PreprocessedGLSL.c_str();
     Shader.setStrings(&PreprocessedCStr, 1);
+#else
+    std::string PreprocessedGLSL;
+    const char* PreprocessedCStr = "";
+    {
+        glslang::TShader DummyShader(ShaderType);
+        DummyShader.setStringsWithLengths(&bytes, (int*)&fileSize, 1); // setStringsWithLengths() would avoid
+        DummyShader.setPreamble(compileOptions.definesString);
+        #ifdef FORCE_HLSL
+        DummyShader.setEntryPoint(compileOptions.entryPoint);
+        #endif
+
+        if (!DummyShader.preprocess(Resources, DefaultVersion, ENoProfile, false, false, messages, &PreprocessedGLSL, Includer))//test:change to ECoreProfile
+        {
+            Log("GLSL Preprocessing Failed for: %s\n", filename);
+            Log("%s\n", DummyShader.getInfoLog());
+            Log("%s\n", DummyShader.getInfoDebugLog());
+            assert(false);
+
+            // TODO: somehow return invalid
+        }
+
+        PreprocessedCStr = PreprocessedGLSL.c_str();
+    }
+#endif
 
 #ifdef USE_SHADER_CACHE
     {
@@ -390,7 +441,11 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     Log("CompileGLSL Compile(%s)\n", compileOptions.filename);
 
     // Compilation
+#ifdef WORKAROUND_PREPROCESS_USING_SEPARATE_SHADER
+    if (!Shader.parse(Resources, DefaultVersion, false, messages, Includer))
+#else
     if (!Shader.parse(Resources, DefaultVersion, false, messages))
+#endif
     {
         Log("GLSL Parsing Failed for: %s\n", filename);
         Log("%s\n", Shader.getInfoLog());
@@ -433,11 +488,13 @@ char* CompileGLSL(const CompileOptions& compileOptions, size_t& size)
     spvOptions.generateDebugInfo = true;
     spvOptions.validate = true;
 
+#if 0
     if (compileOptions.debug) // requires VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME in LogicalDevice.cpp
     {
         spvOptions.emitNonSemanticShaderDebugInfo = true;
         spvOptions.emitNonSemanticShaderDebugSource = true;
     }
+#endif
 
 #if 0 // 1.1.130.0 with stock spirv-tools fails, build your own
     // TODO: what's going on here
