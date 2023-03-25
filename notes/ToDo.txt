@@ -980,7 +980,7 @@ x fix so c source appears in android studio
 x third_party/CMakeLists.txt isn't in the vs sln # it's not in a great place, but it's in there now
 - use directories for hlsl
 - fix god rays on windows
-> shadows should be a flag
+x shadows should be a flag
 - lower priority
   - TODO: made UNASSIGNED-BestPractices-pipeline-stage-flags happier (TODO: de-hack)
   - TODO: change DeviceProbe to use same enum method

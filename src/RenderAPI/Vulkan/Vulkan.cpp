@@ -98,11 +98,14 @@ void Vulkan::WhitelistValidationErrors()
     VulkanDebug::WhitelistValidationError(0xdc18ad6b, "UNASSIGNED-BestPractices-vkAllocateMemory-small-allocation");
     VulkanDebug::WhitelistValidationError(0xb3d4346b, "UNASSIGNED-BestPractices-vkBindMemory-small-dedicated-allocation");
 
+#if 1 // deferred-only bug using tiles texture (which is 3d, ie. has Texutre->GetDepth() > 1, possibly could view as a 2d array)
     // [FIXME] vkCreateFramebuffer(): VkFramebufferCreateInfo attachment #0 has an image view type of VK_IMAGE_VIEW_TYPE_3D The Vulkan spec states:
-    // If flags does not include VK_FRAMEBUFFER_CREATE_IMAGELESS_BIT,
-    // each element of pAttachments must have been created with VkImageViewCreateInfo::viewType not equal to VK_IMAGE_VIEW_TYPE_3D
-    // (https://vulkan.lunarg.com/doc/view/1.3.239.0/windows/1.3-extensions/vkspec.html#VUID-VkFramebufferCreateInfo-flags-04113)
+    //   If flags does not include VK_FRAMEBUFFER_CREATE_IMAGELESS_BIT,
+    //   each element of pAttachments must have been created with VkImageViewCreateInfo::viewType not equal to VK_IMAGE_VIEW_TYPE_3D
+    //   (https://vulkan.lunarg.com/doc/view/1.3.239.0/windows/1.3-extensions/vkspec.html#VUID-VkFramebufferCreateInfo-flags-04113)
+    // - imageless seems a peculiar direction and requires a 'pNext' on both the device & framebuffer
     VulkanDebug::WhitelistValidationError(0xd78d2a74, "VUID-VkFramebufferCreateInfo-flags-04113");
+#endif
 
 #if 0 // search for error string for fix
     // [FIXME] vkCmdDraw: Descriptor set VkDescriptorSet 0xed385f0000000325[00000325 1a59cdec pass-mainScene-applyLight-ac866335 DescriptorSet] 
