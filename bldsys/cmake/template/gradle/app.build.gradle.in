@@ -33,11 +33,11 @@ android {
 		}
 		applicationVariants.all{variant ->
 			variant.outputs.each{output->
-                def tempName = output.outputFile.name
-                tempName = tempName.replace("app-", "render-")
-                output.outputFileName  = tempName
+				def tempName = output.outputFile.name
+				tempName = tempName.replace("app-", "render-")
+				output.outputFileName  = tempName
 			}
-        }
+		}
 	}
 
 	compileOptions {
@@ -53,7 +53,32 @@ android {
 			@JNI_LIBS_SRC_DIRS@
 			@MANIFEST_FILE@
 
-			jniLibs.srcDirs += ["$ndkDirectory/sources/third_party/vulkan/src/build-android/jniLibs"]
+			// add vulkan validation layers
+			// you can check these were copied with
+			// 	 jar -tf build\android_gradle\app\build\intermediates\apk\debug\render-debug.apk | find /i "libVkLayer"
+			// mentioned in https://developer.android.com/ndk/guides/graphics/validation-layer
+			//
+			// scattergun approach on these till i found one which worked for sdk 29
+			// 1/ Vulkan-Samples used to have this
+			//   jniLibs.srcDirs += ["$ndkDirectory/sources/third_party/vulkan/src/build-android/jniLibs"]
+			//
+			// 2/
+			// here, https://stackoverflow.com/questions/50395928/how-to-link-validation-layers
+			// sascha suggested the following
+			//	 jniLibs.srcDirs += ["$android.ndkDirectory/sources/third_party/vulkan/src/build-android/jniLibs"]
+			// this is also in *one* example, weirdly
+			//   https://github.com/SaschaWillems/Vulkan/blob/3d7f4477d8b605c701698ad16dbfd24b1376e99e/android/examples/inputattachments/build.gradle
+			//
+			// 3/ this was my fallback
+			// copy C:\Users\mappy\AppData\Local\Android\Sdk\ndk-bundle\sources\third_party\vulkan\src\build-android\jniLibs
+			// to app/android/jniLibs
+			// and add
+			//	 jniLibs.srcDirs += ["../../../app/android/jniLibs"]
+			//
+			// however, this works for me with sdk 29
+			jniLibs.srcDirs += ["$android.sdkDirectory/ndk-bundle/sources/third_party/vulkan/src/build-android/jniLibs"]
+			// nb. build.gradle can debug log like this
+			// project.logger.lifecycle("$android.sdkDirectory")
 		}
 	}
 

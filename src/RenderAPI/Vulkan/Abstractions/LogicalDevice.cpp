@@ -109,7 +109,16 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
         requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
         if (enableValidationLayers)
         {
+            #ifdef ANDROID
+            // On Android (only) adding validation as a device layer (matching what we do for instance layers)
+            // generates "Device layers disagree with instance layers and are overridden by instance layers".
+            // The following suggests device layers are deprecated
+            // https://stackoverflow.com/questions/47635276/device-validation-layer-vulkan
+            // For now, keeping this as an Android only fix
+            #else
             requiredLayers.push_back(VulkanDebug::ValidationLayerName);
+            #endif
+
             #if 0 // my mediapad m5 doesn't support this :(
             //requiredExtensions.push_back(VK_KHR_RELAXED_BLOCK_LAYOUT_EXTENSION_NAME); // allow weird layouts, eg. "float then float3"
             #endif

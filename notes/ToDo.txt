@@ -966,12 +966,12 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
 - fix android build
   x fixes for "android: fix descriptor pool issues" commit
   - fix android virtual device issues
-  - fix validation layers (i had a vcxproj for these at some point?)
+  x fix validation layers (i had a vcxproj for these at some point?)
     i doubt this bit is relevant, but from android studio build output
       C/C++: debug|x86_64 :CMake Warning:
       C/C++: debug|x86_64 :  Manually-specified variables were not used by the project:
       C/C++: debug|x86_64 :    VKB_VALIDATION_LAYERS    
-  - renderdoc working (on phone and avd)
+  x renderdoc working (on phone and avd) # this was fine before validation (just be a bit careful about having android studio running?)
   - don't run the native code (causing an assert) until we've picked something (or at least, until the auth has been accepted)
   - lol changing debug texture on ladybug crashes
   - fix terrain demo: doesn't support bc3?
