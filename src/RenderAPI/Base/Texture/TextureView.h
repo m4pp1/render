@@ -37,6 +37,7 @@ struct TextureViewData
     static const int8_t AllLayers = -1;
 
     static const int8_t Flag_StencilRead = 0x01;
+    static const int8_t Flag_Force2D     = 0x02;
 
     union
     {

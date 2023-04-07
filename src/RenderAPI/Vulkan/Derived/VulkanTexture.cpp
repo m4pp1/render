@@ -288,7 +288,9 @@ void VulkanTexture::InitImageView(
 
     VkImageViewType vkImageViewType;
 
-    if (GetDepth() > 1)
+    if (viewData.m_flags & TextureViewData::Flag_Force2D)
+        vkImageViewType = VK_IMAGE_VIEW_TYPE_2D;
+    else if (GetDepth() > 1)
     {
         assert(GetNumLayers() == 1);
         vkImageViewType = VK_IMAGE_VIEW_TYPE_3D;

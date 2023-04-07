@@ -104,6 +104,7 @@ namespace DebugQuad
             GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
             texSetup.m_viewData.m_layerIndex = quad.layer;
             texSetup.m_viewData.m_mipIndex = 0;
+            texSetup.m_viewData.m_flags |= TextureViewData::Flag_Force2D;
             texSetup.m_existingTexture = quad.texture;
             GenericMaterialSetup matSetup;
             matSetup.m_name = "DebugQuad";
