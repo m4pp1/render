@@ -31,7 +31,8 @@ extern "C"
     Java_com_mappy_render_SampleLauncherActivity_getSamples(JNIEnv *env, jobject thiz)
     {
         std::vector<std::string> samples;
-        gApplication->GatherSamples(samples);
+        int ignoredDefaultSample = 0; // since we boot to a menu, this isn't as meaningful as on Windows
+        gApplication->GatherSamples(samples, ignoredDefaultSample);
 
         jclass       c             = env->FindClass("com/mappy/render/Sample");
         jmethodID    constructor   = env->GetMethodID(c, "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");

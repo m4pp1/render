@@ -41,7 +41,7 @@ public:
     // remaining functions will be called by main
     // clearly the models thing is pretty awful
     virtual std::vector<ApplicationOption>& GetOptions() = 0;
-    virtual void GatherSamples(std::vector<std::string>& samples) = 0;
+    virtual void GatherSamples(std::vector<std::string>& samples, int& defaultSample) = 0;
     virtual void SetArguments(const std::vector<std::string>& arguments) = 0;
 
     virtual bool Init(const ApplicationInitData& initData, const size_t initDataSize) = 0;

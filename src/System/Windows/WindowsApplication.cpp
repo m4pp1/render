@@ -257,7 +257,8 @@ int APIENTRY wWinMain(
     initData.m_nCmdShow = nCmdShow;
 
     // populate menu
-    gApplication->GatherSamples(g_samples);
+    g_sampleToRun = 0;
+    gApplication->GatherSamples(g_samples, g_sampleToRun);
 
     HMENU hMainMenu = GetMenu(hWnd);
     g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
@@ -268,8 +269,6 @@ int APIENTRY wWinMain(
         AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, model.c_str());
         i++;
     }
-
-    g_sampleToRun = 0;
 
     // outer loop
     int ret = 0;

@@ -981,8 +981,8 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
       - [TODO] ASTC support, caps check
     - find a way to get water working without depth clip
     - // TODO: replace with 'caps' abstraction
-
-
+  - validation could be an option
+- persistent options (android and windows)
 - fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio
 x third_party/CMakeLists.txt isn't in the vs sln # it's not in a great place, but it's in there now

@@ -22,6 +22,11 @@ float ambient = 0.2f; // note: overridden by Sample
 //#define DEBUG_RENDER_UNIT_CUBE
 //#define WORLD_TEST
 
+#ifndef ANDROID
+    //#define DEFAULT_SAMPLE "terrain"
+    //#define DEFAULT_SAMPLE "duck"
+#endif
+
 #if defined(TERRAIN_TEST) && defined(WORLD_TEST)
     #error don't be silly
 #endif
@@ -76,7 +81,7 @@ RenderApplication::RenderApplication()
 #endif
 }
 
-void RenderApplication::GatherSamples(std::vector<std::string>& samples)
+void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& defaultSample)
 {
     m_samples.clear();
 
@@ -209,6 +214,12 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 
     for (const Sample& sample : m_samples)
         samples.push_back(sample.m_description);
+
+    #ifdef DEFAULT_SAMPLE
+    for (int i = 0; i < m_samples.size(); ++i)
+        if (!strcmp(m_samples[i].m_description, DEFAULT_SAMPLE))
+            defaultSample = i;
+    #endif
 }
 
 void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
