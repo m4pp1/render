@@ -134,7 +134,12 @@ Device::~Device()
 
 bool Device::SupportsWireframe() const
 {
-    return true;
+    return true; // tbh: lazy
+}
+
+bool Device::SupportsClipDistance() const
+{
+    return true; // tbh: lazy
 }
 
 Texture* Device::CreateTexture(const TextureSetup& setup)

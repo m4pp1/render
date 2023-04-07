@@ -277,9 +277,12 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
 
 void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVector)
 {
+    float seaLevel = m_water ? GetSeaLevel() : 0;
+
     m_matrix = glm::scale(glm::vec3(m_scale, m_heightScale, m_scale)); // y is weird, surely this would be more useful as: m_scale * m_heightScale
 #ifdef USE_WATER
-    ReflectionView::Landscape_SetVars(GetSeaLevel(), m_matrix);
+    if (m_water)
+        ReflectionView::Landscape_SetVars(seaLevel, m_matrix);
 #endif
 
     float xzHalf = m_scale / 2.0f;
@@ -288,9 +291,10 @@ void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVe
         glm::vec3(-xzHalf, -yHalf, -xzHalf),
         glm::vec3(+xzHalf, +yHalf, +xzHalf));
 
-    m_terrain->LandscapeUpdate(GetSeaLevel());
+    m_terrain->LandscapeUpdate(seaLevel);
 #ifdef USE_WATER
-    m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
+    if (m_water)
+        m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
 #endif
 
     glm::vec3 pos(globalLightVector);
@@ -336,7 +340,8 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
 
 void LandscapeSceneObject::RenderSky(Device* device) const
 {
-    m_godRaysPass->SetSunVars(m_sunPosition, m_sunScale);
+    if (m_godRaysPass) // null on ANDROID
+        m_godRaysPass->SetSunVars(m_sunPosition, m_sunScale);
 
     //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 

@@ -973,8 +973,16 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
       C/C++: debug|x86_64 :    VKB_VALIDATION_LAYERS    
   x renderdoc working (on phone and avd) # this was fine before validation (just be a bit careful about having android studio running?)
   - don't run the native code (causing an assert) until we've picked something (or at least, until the auth has been accepted)
-  - lol changing debug texture on ladybug crashes
-  - fix terrain demo: doesn't support bc3?
+  x lol changing debug texture on ladybug crashes
+  - fix terrain demo
+    - some way to trigger terrain without setting TERRAIN_TEST
+    - no bc3 support
+      x stopgap: remove compressed texture
+      - [TODO] ASTC support, caps check
+    - find a way to get water working without depth clip
+    - // TODO: replace with 'caps' abstraction
+
+
 - fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio
 x third_party/CMakeLists.txt isn't in the vs sln # it's not in a great place, but it's in there now
@@ -988,6 +996,6 @@ x shadows should be a flag
     - change debug probe to use the query mechanisms, rather than copy/pasting the code
   - ideally redirect build output so make_android_build.bat doesn't contain
     Check build\android_gradle\app\build-native\Debug\4t431un2\arm64-v8a\android_gradle_build_stdout_targets.txt
-- deferred broken. also
-  TODO: fix this path once deferred works again
+x deferred broken. also
+  - TODO: fix this path once deferred works again
 

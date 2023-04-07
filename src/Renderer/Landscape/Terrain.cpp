@@ -116,7 +116,14 @@ const char* FragTextureName_DiffuseArray =  "g_colourTexture";
 const char* FragTextureName_NormalArray =   "g_normalTexture";
 const char* FragTextureName_Noise =         "g_colourTextureNoise";
 
-#define USE_COMPRESSED_TEXTURES
+#ifdef ANDROID
+    // - .dds files will set VK_FORMAT_BC3_UNORM_BLOCK which won't work on mobile.
+    // - going by https://aras-p.info/blog/2020/12/08/Texture-Compression-in-2020/
+    //   it looks like ASTC would be the equivalent, will come back to that
+    // - possibly test m_textureCompressionBC instead of this ifdef?
+#else
+    #define USE_COMPRESSED_TEXTURES
+#endif
 
 #ifdef USE_COMPRESSED_TEXTURES
     #define TERRAIN_TEXTURE_SUFFIX ".dds"

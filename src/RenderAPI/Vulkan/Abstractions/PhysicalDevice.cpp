@@ -6,6 +6,8 @@
 #define DEBUG_DUMP_INSTANCE_EXTENSIONS
 #define DEBUG_DUMP_DEVICE_EXTENSIONS
 
+//#define DEBUG_HACK_DISABLE_SHADER_CLIP_DISTANCE // as per my phone
+
 void PhysicalDevice::GatherLayerProperties(VkPhysicalDevice vkPhysicalDevice, std::vector<VkLayerProperties>& layerProperties)
 {
     uint32_t layerPropertyCount;
@@ -144,7 +146,11 @@ void PhysicalDevice::Properties::GatherFromDeviceQuery(VkPhysicalDevice vkPhysic
     vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &features);
 
     m_support.m_samplerAnisotropy = features.samplerAnisotropy;
+#ifdef DEBUG_HACK_DISABLE_SHADER_CLIP_DISTANCE
+    m_support.m_shaderClipDistance = VK_FALSE;
+#else
     m_support.m_shaderClipDistance = features.shaderClipDistance;
+#endif
     m_support.m_textureCompressionBC = features.textureCompressionBC;
     m_support.fillModeNonSolid = features.fillModeNonSolid;
     assert(features.shaderImageGatherExtended);

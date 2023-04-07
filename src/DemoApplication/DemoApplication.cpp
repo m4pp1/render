@@ -263,6 +263,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     //redo:
     m_device = new Device(initData, lightingConfig, &m_resourcesWrapper); // additional scope block to ensure device is destructed last
     {
+        bool deviceSupportsClipDistance = m_device->SupportsClipDistance();
+
         m_camera = new Camera;
         UpdateCameraAspectRatio();
 
@@ -319,9 +321,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         allPassSceneRendererFlags |= SceneRendererFlags_HasSkyBox; // HasSkyBox() checks elsewhere will mean this can use LoadOp_DontCare, not LoadOp_Clear (but will look bad in wireframe)
         #endif
 
-        const int reflectionDownsample = 1;//2;
-        m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
-        m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
+        if (deviceSupportsClipDistance)
+        {
+            const int reflectionDownsample = 1;//2;
+            m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
+            m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
+        }
+        else
+            m_reflectionSceneRenderPass = nullptr;
     #endif
 
         const int mainPassSceneRendererFlags = allPassSceneRendererFlags | SceneRendererFlags_RunInitables;
@@ -345,8 +352,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
     #ifdef TERRAIN_TEST
-        WaterPass* waterPass = new WaterPass(m_device);
-        m_passChain->Setup_AddPass(waterPass);
+        WaterPass* waterPass = nullptr;
+        if (deviceSupportsClipDistance)
+        {
+            waterPass = new WaterPass(m_device);
+            m_passChain->Setup_AddPass(waterPass);
+        }
         GodRaysPass* godRaysPass = nullptr;
     #endif
 
@@ -463,7 +474,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         #else
         m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
         #endif
-        m_reflectionView = new ReflectionView(m_device, lightingConfig);
+        if (deviceSupportsClipDistance)
+            m_reflectionView = new ReflectionView(m_device, lightingConfig);
+        else
+            m_reflectionView = nullptr;
 
         m_scene->AddObject(m_landscapeSceneObject);
 
@@ -606,7 +620,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // (confusingly?) this will call WaterPass::LandscapeUpdate()
     // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
     // so we need to update ReflectionView's camera before Scene::Update()
-    m_reflectionView->UpdateCameraFrom(m_camera);
+    if (m_reflectionView)
+        m_reflectionView->UpdateCameraFrom(m_camera);
     #endif
 
     #ifdef ALLOW_DEFERRED_LIGHTS
@@ -653,7 +668,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
     #ifdef TERRAIN_TEST
-    m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
+    if (m_reflectionSceneRenderPass)
+        m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
     #endif
 
 #ifdef USE_SHADOWS

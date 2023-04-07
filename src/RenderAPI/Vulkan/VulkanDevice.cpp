@@ -131,6 +131,11 @@ bool Device::SupportsWireframe() const
     return gVulkan.m_logicalDevice.GetProperties().m_support.fillModeNonSolid;
 }
 
+bool Device::SupportsClipDistance() const
+{
+    return gVulkan.m_logicalDevice.GetProperties().m_support.m_shaderClipDistance;
+}
+
 //
 //
 //
