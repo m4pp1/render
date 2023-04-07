@@ -92,6 +92,8 @@ private:
             , m_loadFlags(loadFlags)
             , m_rot(0, 0, 0)
             , m_ambient(0.2f)
+            , m_terrainTest(false)
+            , m_worldTest(false)
         {
             if (firstFilename)
                 m_filenames.push_back(firstFilename);
@@ -103,6 +105,8 @@ private:
         }
 
         const char* m_description;
+        bool m_terrainTest; // TODO: ideally we'd have smoe kind of sample hierarchy instead, eg. MeshSample
+        bool m_worldTest;   // 
         std::vector<const char*> m_filenames;
         float m_scale;
         int m_loadFlags;

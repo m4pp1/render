@@ -15,7 +15,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-//#define TERRAIN_TEST
+#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
 //#define TERRAIN_TEST_CLEAR_BACKGROUND // generally we can avoid the clear as we'll write all pixels, but clearing is good if using wireframe. ideally we could adjust passes
@@ -83,6 +83,12 @@ RenderApplication::RenderApplication()
 void RenderApplication::GatherSamples(std::vector<std::string>& samples)
 {
     m_samples.clear();
+
+    {
+        Sample sample("terrain");
+        sample.m_terrainTest = true;
+        m_samples.push_back(sample);
+    }
 
 #ifdef USE_ASSIMP
     {
@@ -300,14 +306,17 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_passChain->Setup_AddPass(m_shadowCasterSceneRenderPass);
 
             ShadowConstants& shadowConstants = m_shadowCasterSceneRenderPass->GetShadowConstants();
-            #ifdef TERRAIN_TEST
-            bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
-            m_shadowCasterSceneRenderPass->InitShadowParams(false, dynamicFrustum);
-            shadowConstants.m_cpp.distanceOverride = 20.0f;
-            #else
-            // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
-            m_shadowCasterSceneRenderPass->InitShadowParams(true, false);
-            #endif
+            if (sample.m_terrainTest)
+            {
+                bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
+                m_shadowCasterSceneRenderPass->InitShadowParams(false, dynamicFrustum);
+                shadowConstants.m_cpp.distanceOverride = 20.0f;
+            }
+            else
+            {
+                // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
+                m_shadowCasterSceneRenderPass->InitShadowParams(true, false);
+            }
 
             shadowCallback = &(m_shadowCasterSceneRenderPass->GetShadowCallback());
         }
@@ -315,21 +324,22 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         int allPassSceneRendererFlags = 0;
 
-    #ifdef TERRAIN_TEST
-        #ifdef TERRAIN_TEST_CLEAR_BACKGROUND
-        #else
-        allPassSceneRendererFlags |= SceneRendererFlags_HasSkyBox; // HasSkyBox() checks elsewhere will mean this can use LoadOp_DontCare, not LoadOp_Clear (but will look bad in wireframe)
-        #endif
-
-        if (deviceSupportsClipDistance)
+        if (sample.m_terrainTest)
         {
-            const int reflectionDownsample = 1;//2;
-            m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
-            m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
+            #ifdef TERRAIN_TEST_CLEAR_BACKGROUND
+            #else
+            allPassSceneRendererFlags |= SceneRendererFlags_HasSkyBox; // HasSkyBox() checks elsewhere will mean this can use LoadOp_DontCare, not LoadOp_Clear (but will look bad in wireframe)
+            #endif
+
+            if (deviceSupportsClipDistance)
+            {
+                const int reflectionDownsample = 1;//2;
+                m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
+                m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
+            }
+            else
+                m_reflectionSceneRenderPass = nullptr;
         }
-        else
-            m_reflectionSceneRenderPass = nullptr;
-    #endif
 
         const int mainPassSceneRendererFlags = allPassSceneRendererFlags | SceneRendererFlags_RunInitables;
         if (m_options.m_deferred)
@@ -351,15 +361,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         m_passChain->Setup_AddPass(m_mainSceneRenderPass);
 
-    #ifdef TERRAIN_TEST
+        GodRaysPass* godRaysPass = nullptr;
         WaterPass* waterPass = nullptr;
-        if (deviceSupportsClipDistance)
+        if (sample.m_terrainTest && deviceSupportsClipDistance)
         {
             waterPass = new WaterPass(m_device);
             m_passChain->Setup_AddPass(waterPass);
         }
-        GodRaysPass* godRaysPass = nullptr;
-    #endif
 
         m_debugPass = new DebugPass;
         m_device->RegisterInitable(m_debugPass);
@@ -395,10 +403,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
             m_passChain->Setup_AddPass(new BloomPass);
 
-            #ifdef TERRAIN_TEST
-            godRaysPass = new GodRaysPass;
-            m_passChain->Setup_AddPass(godRaysPass);
-            #endif
+            if (sample.m_terrainTest)
+            {
+                godRaysPass = new GodRaysPass;
+                m_passChain->Setup_AddPass(godRaysPass);
+            }
 
             m_passChain->Setup_AddPass(new ChromaticShiftPass);
 
@@ -449,15 +458,16 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
             glm::vec3 pos;
             float scaleMul = 1.0f;
-            #if defined(TERRAIN_TEST)
-            pos = glm::vec3(0, 1, 0);
-            scaleMul = 0.1f;
-            #else
-            if (altDuckSetup)
+            if (sample.m_terrainTest)
+            {
+                pos = glm::vec3(0, 1, 0);
+                scaleMul = 0.1f;
+            }
+            else if (altDuckSetup)
                 pos = glm::vec3(0, 0, 10);
             else
                 pos = glm::vec3(0, 0, -10);
-            #endif
+
             glm::matrix scale = glm::scale(glm::vec3(0.1f * scaleMul));
             glm::matrix matrix = glm::mul(scale, glm::translate(pos));
             obj->SetLocalMatrix(matrix);
@@ -468,60 +478,68 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
     #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models/box.ms3d"); g_cameraZoom = 20.0f;
-    #elif defined(TERRAIN_TEST)
-        #if 0 // debug texture to compare normals output vs a reference cube
-        m_landscapeSceneObject = new LandscapeSceneObject(m_device, "flat.png", "seamask-blur-reduced.tga", waterPass, godRaysPass);
-        #else
-        m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
-        #endif
-        if (deviceSupportsClipDistance)
-            m_reflectionView = new ReflectionView(m_device, lightingConfig);
-        else
-            m_reflectionView = nullptr;
-
-        m_scene->AddObject(m_landscapeSceneObject);
-
-        m_cullables = new PlaceholderCullableObjects(*m_scene);
-    #elif defined(WORLD_TEST)
-        m_world = new World(m_device);
-        m_scene->AddObject(m_world);
-
-        bool orbitCamera = false;
-        m_sceneCentre = glm::vec3(0);
-        m_sceneRadius = 10.0f;
-
-        CameraInput::SetOrbitCamera(false);
-        CameraInput::SetPos(glm::vec3(0, 2, -20));
     #else
-        ambient = 0.2f;
+        bool orbitCamera = false;
+        if (sample.m_terrainTest)
+        {
+            #if 0 // debug texture to compare normals output vs a reference cube
+            m_landscapeSceneObject = new LandscapeSceneObject(m_device, "flat.png", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+            #else
+            m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+            #endif
+            if (deviceSupportsClipDistance)
+                m_reflectionView = new ReflectionView(m_device, lightingConfig);
+            else
+                m_reflectionView = nullptr;
 
-        // import scene for chosen sample
-        ResourceParams params;
-        params.SetFlags(sample.m_loadFlags);
-        params.SetScale(sample.m_scale);
-        for (const char* filename : sample.m_filenames)
-            m_scene->Import(filename, params);
+            m_scene->AddObject(m_landscapeSceneObject);
 
-        sceneHasLights = sample.m_sceneHasLights;
-        ambient = sample.m_ambient;
+            m_cullables = new PlaceholderCullableObjects(*m_scene);
+        }
+        else if (sample.m_worldTest)
+        {
+            m_world = new World(m_device);
+            m_scene->AddObject(m_world);
 
-        CameraInput::SetZoom(sample.m_zoom);
-        CameraInput::SetPos(glm::vec3(0, 0, 0));
-        CameraInput::SetRot(altDuckSetup ? glm::vec3(0,0,0) : sample.m_rot);
+            m_sceneCentre = glm::vec3(0);
+            m_sceneRadius = 10.0f;
 
-        bool orbitCamera = sample.m_orbitCamera && !altDuckSetup;
-        CameraInput::SetOrbitCamera(orbitCamera);
+            CameraInput::SetOrbitCamera(false);
+            CameraInput::SetPos(glm::vec3(0, 2, -20));
+        }
+        else
+        {
+            ambient = 0.2f;
+
+            // import scene for chosen sample
+            ResourceParams params;
+            params.SetFlags(sample.m_loadFlags);
+            params.SetScale(sample.m_scale);
+            for (const char* filename : sample.m_filenames)
+                m_scene->Import(filename, params);
+
+            sceneHasLights = sample.m_sceneHasLights;
+            ambient = sample.m_ambient;
+
+            CameraInput::SetZoom(sample.m_zoom);
+            CameraInput::SetPos(glm::vec3(0, 0, 0));
+            CameraInput::SetRot(altDuckSetup ? glm::vec3(0, 0, 0) : sample.m_rot);
+
+            orbitCamera = sample.m_orbitCamera && !altDuckSetup;
+            CameraInput::SetOrbitCamera(orbitCamera);
+        }
     #endif
 
         m_defaultGlobalLights = new DefaultGlobalLights(ambient);
         if (!sceneHasLights)
             m_defaultGlobalLights->AddTweakables();
 
-        #if (defined(TERRAIN_TEST) || defined(WORLD_TEST)) //&& defined(USE_SHADOWS)
-        m_defaultGlobalLights->SetGlobalLightVector(glm::vec3(0, -0.097, -0.161f));
-        m_defaultGlobalLights->SetGlobalLightWorldSpace(true);
-        m_defaultGlobalLights->HideDebugName();
-        #endif
+        if (sample.m_terrainTest || sample.m_worldTest) // && defined(USE_SHADOWS)
+        {
+            m_defaultGlobalLights->SetGlobalLightVector(glm::vec3(0, -0.097, -0.161f));
+            m_defaultGlobalLights->SetGlobalLightWorldSpace(true);
+            m_defaultGlobalLights->HideDebugName();
+        }
 
         Bounds sceneBounds = m_scene->CalcBounds();
 
@@ -536,50 +554,53 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_sceneRadius = 10.0f;
         }
 
-    #if !defined(TERRAIN_TEST)
-        SkySphere* skySphere = new SkySphere(m_device);
-        skySphere->SetPos(m_sceneCentre);
-        m_scene->AddObject(skySphere);
-    #endif
+        if (!sample.m_terrainTest)
+        {
+            SkySphere* skySphere = new SkySphere(m_device);
+            skySphere->SetPos(m_sceneCentre);
+            m_scene->AddObject(skySphere);
+        }
 
     #ifdef DEBUG_RENDER_UNIT_CUBE
         SceneObject* unitCube = new UnitCube();
         m_scene->AddObject(unitCube);
     #endif
 
-    #if !defined(TERRAIN_TEST) && !defined(WORLD_TEST)
-        if (orbitCamera) // otherwise we just muck up the position we set
-            CameraInput::InitForScene(m_sceneCentre, m_sceneRadius);
-    #endif
+        if (!sample.m_terrainTest && !sample.m_worldTest)
+        {
+            if (orbitCamera) // otherwise we just muck up the position we set
+                CameraInput::InitForScene(m_sceneCentre, m_sceneRadius);
+        }
 
-    #ifdef TERRAIN_TEST
-        #ifdef TERRAIN_TEST_GOD_RAYS
-        CameraInput::SetPos(glm::vec3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
-        #else
-        CameraInput::SetPos(glm::vec3(0, 1.0f, 0));
-        #endif
-
-        #ifdef TERRAIN_TEST_GOD_RAYS
-            CameraInput::SetRot(glm::vec3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
-            CameraInput::SetZoom(15.5f);
-            CameraInput::NextCamera();
-        #else
-            #ifdef TERRAIN_TEST_WATER_EDGE
-            CameraInput::SetOrbitCamera(false);
-            CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
-            CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
-            #elif 1
-            CameraInput::SetOrbitCamera(false);
-            CameraInput::SetPos(glm::vec3(0, 4.5f, 9.0f));
-            CameraInput::SetRot(glm::vec3(3.14, 0, 0.45));
+        if (sample.m_terrainTest)
+        {
+            #ifdef TERRAIN_TEST_GOD_RAYS
+            CameraInput::SetPos(glm::vec3(/*2.01f, 0.37f, 0.88f*/-5.65f, 0.38f, 1.67f));
             #else
-            CameraInput::SetRot(glm::vec3(0.06f, 0, 0.67f));
-            CameraInput::SetZoom(15.5f);
+            CameraInput::SetPos(glm::vec3(0, 1.0f, 0));
             #endif
-        #endif
 
-        CameraInput::SetupForTerrain();
-    #endif
+            #ifdef TERRAIN_TEST_GOD_RAYS
+                CameraInput::SetRot(glm::vec3(/*0.78f, 0.0f, 0.02f*/7.55f, 0.0f, 0.12f));
+                CameraInput::SetZoom(15.5f);
+                CameraInput::NextCamera();
+            #else
+                #ifdef TERRAIN_TEST_WATER_EDGE
+                CameraInput::SetOrbitCamera(false);
+                CameraInput::SetPos(glm::vec3(-9.48f, 0.57f, -0.29f));
+                CameraInput::SetRot(glm::vec3(-4.73f, 0, 0.09f));
+                #elif 1
+                CameraInput::SetOrbitCamera(false);
+                CameraInput::SetPos(glm::vec3(0, 4.5f, 9.0f));
+                CameraInput::SetRot(glm::vec3(3.14, 0, 0.45));
+                #else
+                CameraInput::SetRot(glm::vec3(0.06f, 0, 0.67f));
+                CameraInput::SetZoom(15.5f);
+                #endif
+            #endif
+
+            CameraInput::SetupForTerrain();
+        }
 #endif // USE_STUB_PASS
     }
 }
@@ -598,6 +619,7 @@ void RenderApplication::PreTick()
 
 bool RenderApplication::Tick(const ApplicationTickData& tickData)
 {
+    const Sample& sample = m_samples[m_chosenSample];
     FrameStatsHelper& frameStatsHelper = FrameStatsHelper::Get();
     FrameStats lastFrameStats;
     float dt = frameStatsHelper.BeginTick(lastFrameStats);
@@ -615,14 +637,15 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     CameraInput::Update(m_device, m_camera, dt);
 
-    #ifdef TERRAIN_TEST
-    // during scene update, we'll call LandscapeSceneObject::Update()
-    // (confusingly?) this will call WaterPass::LandscapeUpdate()
-    // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
-    // so we need to update ReflectionView's camera before Scene::Update()
-    if (m_reflectionView)
-        m_reflectionView->UpdateCameraFrom(m_camera);
-    #endif
+    if (sample.m_terrainTest)
+    {
+        // during scene update, we'll call LandscapeSceneObject::Update()
+        // (confusingly?) this will call WaterPass::LandscapeUpdate()
+        // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
+        // so we need to update ReflectionView's camera before Scene::Update()
+        if (m_reflectionView)
+            m_reflectionView->UpdateCameraFrom(m_camera);
+    }
 
     #ifdef ALLOW_DEFERRED_LIGHTS
     // TODO: fix this path once deferred works again
@@ -639,10 +662,11 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     m_scene->Update(dt);
 
-    #ifdef TERRAIN_TEST
-    m_cullables->Update();
-    m_landscapeSceneObject->Update(dt, m_defaultGlobalLights->GetGlobalLight().m_vector); // TODO: this shouldn't exist!
-    #endif
+    if (sample.m_terrainTest)
+    {
+        m_cullables->Update();
+        m_landscapeSceneObject->Update(dt, m_defaultGlobalLights->GetGlobalLight().m_vector); // TODO: this shouldn't exist!
+    }
 
     #ifdef SKINANDBONES_REF_TEST
     DirectX::XMMATRIX objRot = DirectX::XMMatrixRotationRollPitchYaw(0.5f, 0, 0.5f);
@@ -667,10 +691,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
-    #ifdef TERRAIN_TEST
-    if (m_reflectionSceneRenderPass)
+    if (sample.m_terrainTest && m_reflectionSceneRenderPass)
         m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
-    #endif
 
 #ifdef USE_SHADOWS
     if (m_options.m_shadows)
@@ -678,7 +700,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         bool hitPlane = false;
         glm::vec3 hitPos;
 
-        #ifdef TERRAIN_TEST
+        if (sample.m_terrainTest)
         {
             float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
 
@@ -689,7 +711,6 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
                 hitPlane = true;
             }
         }
-        #endif
 
         if (!hitPlane)
         {
@@ -728,9 +749,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         frameStatsHelper.SetPresentTime(presentTimer.Update());
     }
 
-    #ifdef TERRAIN_TEST
-    //device.PopDebugEvent();
-    #endif
+    //if (sample.m_terrainTest)
+    //    device.PopDebugEvent();
 
 #ifdef USE_STUB_PASS
 #else
