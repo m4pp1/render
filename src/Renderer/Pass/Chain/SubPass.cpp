@@ -479,7 +479,8 @@ void SubPass::Render(Device* device)
         {
             device->SetPipelineState(m_pipeline);
             // is it ok NOT to set a vertex buffer at this point?
-            device->SetMaterial(m_currDynamicData->m_material);
+            if (m_currDynamicData->m_material)
+                device->SetMaterial(m_currDynamicData->m_material);
         }
 
         Pass::RenderData renderData;

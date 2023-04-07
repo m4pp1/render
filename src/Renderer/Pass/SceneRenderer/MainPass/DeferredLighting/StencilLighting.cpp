@@ -308,7 +308,7 @@ void StencilLighting::RenderDeferredLights(Device* device, Material* material)
         {
             device->SetPipelineState(m_pipe[pipe][pass]);
 
-            if (!hasSetPipeline)
+            if (!hasSetPipeline && material)
             {
                 device->SetMaterial(material);
                 hasSetPipeline = true;
