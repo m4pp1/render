@@ -267,7 +267,8 @@ namespace VulkanDebug
         //     but involves downloading libVkLayer_khronos_validation.so and getting this into your apk, which sounds fiddly, 
         //     but if they can be matched might be the way to go. certainly "vkCreateInstance" exists in that .so
         //     i don't really know enough about how layers work :P
-        volkInitialize();
+        VkResult result = volkInitialize();
+        assert(result == VK_SUCCESS);
         #endif
     }
 
