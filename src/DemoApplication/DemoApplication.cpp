@@ -43,10 +43,6 @@ float ambient = 0.2f; // note: overridden by Sample
     #define ALLOW_DEFERRED_LIGHTS
 #endif
 
-#ifdef WORLD_TEST
-    #undef USE_SHADOWS // for now. tbh it's probably better without colour writes
-#endif
-
 Application* gApplication = new RenderApplication;
 
 RenderApplication::RenderApplication() 
@@ -89,6 +85,16 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples)
         sample.m_terrainTest = true;
         m_samples.push_back(sample);
     }
+
+#ifdef ANDROID
+    // it works, but is about 1 second per frame ;P
+#else
+    {
+        Sample sample("world");
+        sample.m_worldTest = true;
+        m_samples.push_back(sample);
+    }
+#endif
 
 #ifdef USE_ASSIMP
     {
@@ -448,8 +454,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
-    #if defined(USE_SHADOWS) && !defined(WORLD_TEST) //&& !defined(TERRAIN_TEST)
-        if (m_options.m_shadows)
+    #if defined(USE_SHADOWS) //&& !defined(TERRAIN_TEST)
+        if (m_options.m_shadows && !sample.m_worldTest) // worldTest is slow enough as it is without adding more passes
         {
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
@@ -727,9 +733,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
 #endif // USE_STUB_PASS
 
-#ifdef WORLD_TEST
-    m_world->PreRender(m_device, m_camera);
-#endif
+    if (sample.m_worldTest)
+        m_world->PreRender(m_device, m_camera);
 
     // we need a Pass, but if we wrap the pass inside the View
     // - you're forced to use Views, which wasn't the design i wanted
