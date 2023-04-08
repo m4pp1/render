@@ -67,7 +67,7 @@ private:
         #ifdef CPU_TERRAIN
         glm::vec3           m_normal;
         #ifdef CPU_BLEND
-        BYTE                m_blend[4];
+        u8                  m_blend[4];
         #endif
         #endif
     };

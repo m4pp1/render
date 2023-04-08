@@ -62,8 +62,8 @@ public:
         m_device->CopyTexture(texture, m_staging, true);
         #endif
 
-        UINT depthPitch;
-        m_bytes = (BYTE*)m_device->Map(m_staging, 0, true, false, &m_rowPitch, &depthPitch);
+        unsigned int depthPitch;
+        m_bytes = (u8*)m_device->Map(m_staging, 0, true, false, &m_rowPitch, &depthPitch);
 
         #if 0
         WriteTGA("plap.tga", m_bytes, texture->GetWidth(), texture->GetHeight(), 32);
@@ -96,8 +96,8 @@ private:
     int m_subDiv;
     Texture* m_source;
     Texture* m_staging;
-    BYTE* m_bytes;
-    UINT m_rowPitch;
+    u8* m_bytes;
+    unsigned int m_rowPitch;
 };
 
 static const float g_transition = 0.1f;
@@ -405,7 +405,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
             // force blend towards rock for non-upright normals (ie. sheer faces)
             float verticality;
-            DirectX::XMStoreFloat(&verticality, DirectX::XMVector3Dot(xNormal, DirectX::g_XMIdentityR1));
+            verticality = glm::dot(normal, glm::vec3(0,1,0)); // DirectX::XMStoreFloat(&verticality, DirectX::XMVector3Dot(xNormal, DirectX::g_XMIdentityR1));
             //verticality = asinf(verticality / (float)M_PI_2);
 
             float blendRockBase = 0;// blendRock;
@@ -431,10 +431,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
             blendGrass *= 1.0f - blendSnow;
             blendRock *= 1.0f - blendSnow;
 
-            v->m_blend[0] = (BYTE)(blendSand  * 255.0f);
-            v->m_blend[1] = (BYTE)(blendGrass * 255.0f);
-            v->m_blend[2] = (BYTE)(blendRock  * 255.0f);
-            v->m_blend[3] = (BYTE)(blendSnow  * 255.0f);
+            v->m_blend[0] = (u8)(blendSand  * 255.0f);
+            v->m_blend[1] = (u8)(blendGrass * 255.0f);
+            v->m_blend[2] = (u8)(blendRock  * 255.0f);
+            v->m_blend[3] = (u8)(blendSnow  * 255.0f);
 
             //v->m_normal = DirectX::XMFLOAT3(0, 1, 0);
             #endif

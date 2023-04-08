@@ -10,6 +10,7 @@ size_t VertexLayoutSetup::GetBytesForFormat(const Format format)
     case Format_Float3: size = 3 * 4; break;
     case Format_Float4: size = 4 * 4; break;
     case Format_XYZ10W2:size = 4;     break;
+    case Format_Byte4:  size = 4;     break;
     default:            assert(0);
     }
     return size;
