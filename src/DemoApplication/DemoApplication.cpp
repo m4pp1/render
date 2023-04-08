@@ -696,7 +696,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
     glm::vec2 resolution((float)oldWidth, (float)oldHeight);
-    resolution /= (m_options.m_halfRes ? 2.0f : 1.0f);
+    resolution /= ((m_options.m_deferred && m_options.m_halfRes) ? 2.0f : 1.0f);
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
     m_debugPass->SetStats(lastFrameStats, resolution); // render stats
