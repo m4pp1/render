@@ -12,7 +12,7 @@
 float ambient = 0.2f; // note: overridden by Sample
 
 //#define USE_DEFERRED_RENDERER
-#define ENABLE_SCENE_OBJECT_CULLING // TODO: strange spike when we go to zero objects. SetObjectRenderData() in SubPass was added to fix crash. relevant?
+#define ENABLE_SCENE_OBJECT_CULLING
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
 #define TERRAIN_TEST

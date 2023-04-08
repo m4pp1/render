@@ -119,6 +119,9 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
     const Bounds& localBounds = sceneObject->GetLocalBounds();
     assert(localBounds.IsInitialised());
 
+    if (localBounds.IsNull())
+        return true; // workaround for 'root' (and Resource holders), which doesn't set bounds. we could init them to full size instead
+
     Bounds worldBounds = localBounds.Transform(worldMatrix);
     bool passed;
 
