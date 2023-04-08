@@ -3,7 +3,7 @@
 #include "Lighting.hlsl"
 
 // workaround simple planar sampling by sampling in 3 axes, and weighting by normal
-#define TRI_PLANAR_TEXTURE_PROJECTION
+//#define TRI_PLANAR_TEXTURE_PROJECTION << moved to cpp
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {

@@ -6,10 +6,6 @@
 
 #define TERRAIN_DYNAMIC_BLENDS // blend values can be tweaked (debug)
 
-//#define CPU_TERRAIN // generate normal on cpu
-//#define CPU_BLEND   // generate blend values on cpu, note: is a per-vertex blend
-//#define NON_DEPENDANT_READS // slows down
-
 class Device;
 //class Texture;
 //class TextureSampler;
@@ -59,18 +55,6 @@ private:
     };
 
     static int m_subDiv;
-
-    struct Vertex
-    {
-        glm::vec3           m_pos;
-        glm::vec2           m_uv;
-        #ifdef CPU_TERRAIN
-        glm::vec3           m_normal;
-        #ifdef CPU_BLEND
-        u8                  m_blend[4];
-        #endif
-        #endif
-    };
 
     struct VertexCB
     {

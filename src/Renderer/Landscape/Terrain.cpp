@@ -22,6 +22,17 @@
 
 #include "System/FileSystem.h"
 
+#if defined(ANDROID) || 0
+    #define CPU_TERRAIN // generate normal on cpu
+    #define CPU_BLEND   // generate blend values on cpu, note: is a per-vertex blend
+    //#define NON_DEPENDANT_READS // slows down
+#endif
+
+#if defined(ANDROID) || 0
+#else
+    #define TRI_PLANAR_TEXTURE_PROJECTION
+#endif
+
 // slooooow!
 #define LANDSCAPE_NORMAL_MAPS
 
@@ -44,6 +55,18 @@ const int BytesPerPixel = 1;
 int Terrain::m_subDiv = 1024; // original image size was 2048, we're using "-reduced" version now which is 1024
 const int BytesPerPixel = 4;
 #endif
+
+struct TerrainVertex
+{
+    glm::vec3           m_pos;
+    glm::vec2           m_uv;
+    #ifdef CPU_TERRAIN
+    glm::vec3           m_normal;
+    #ifdef CPU_BLEND
+    u8                  m_blend[4];
+    #endif
+    #endif
+};
 
 #ifdef CPU_TERRAIN
 class LandscapeSampler
@@ -253,6 +276,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
     vertexSetup.AddDefine("USE_ROUGHNESS_TO_DEEPEN_SEA", "1");
 #endif
 
+#ifdef TRI_PLANAR_TEXTURE_PROJECTION
+    pixelSetup.AddDefine("TRI_PLANAR_TEXTURE_PROJECTION", "1");
+#endif
+
 #ifdef TERRAIN_DYNAMIC_BLENDS
     pixelSetup.AddDefine("TERRAIN_DYNAMIC_BLENDS", "1");
 #endif
@@ -335,8 +362,8 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #endif
 
     size_t numVertices = (m_subDiv + 1) * (m_subDiv + 1);
-    Vertex* vertices = new Vertex[numVertices];
-    Vertex* v = vertices;
+    TerrainVertex* vertices = new TerrainVertex[numVertices];
+    TerrainVertex* v = vertices;
     for (size_t z = 0; z <= m_subDiv; ++z)
     {
         for (size_t x = 0; x <= m_subDiv; ++x)
