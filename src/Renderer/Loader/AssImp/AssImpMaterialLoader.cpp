@@ -202,6 +202,11 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                         size_t index = firstPath.find("NormalMap.png");
                         if (index != -1)
                             firstPath.replace(index, 13, "NormalMap.dds");
+                        else
+                        {
+                            // didn't seem to be necessary before, but specular rgb is very low currently
+                            materialSetup.m_genericFrag.m_matSpecularColourShininess = glm::vec4(1.0, 1.0, 1.0, 50.0f);
+                        }
                     }
                     #endif
 

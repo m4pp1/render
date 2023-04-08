@@ -25,6 +25,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #ifndef ANDROID
     //#define DEFAULT_SAMPLE "terrain"
     //#define DEFAULT_SAMPLE "duck"
+    //#define DEFAULT_SAMPLE "cube: specular"
 #endif
 
 #if defined(TERRAIN_TEST) && defined(WORLD_TEST)
