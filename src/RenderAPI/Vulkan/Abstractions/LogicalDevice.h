@@ -19,6 +19,7 @@ public:
     };
 
     static const uint32_t EnabledExtensions_ShaderNonSemanticInfo = 0x0001;
+    static const uint32_t EnabledExtensions_Maintenence4          = 0x0002;
 
     void Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windowSurface, const SRGBFlags& srgbFlags, const bool enableValidationLayers);
     void Done();

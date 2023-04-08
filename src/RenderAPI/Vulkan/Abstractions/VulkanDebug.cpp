@@ -8,7 +8,7 @@
     #include "third_party/volk/volk.h"
 #endif
 
-//#define ALLOW_DEBUG_UTILS // seems DEBUG_REPORT is better in some cases
+//#define ALLOW_DEBUG_UTILS // seems DEBUG_REPORT is better in some cases (note: renderdoc uses ALLOW_DEBUG_UTILS)
 #define DEBUG_REPORT_DEBUG_BIT // if using DebugReport (instead of DebugUtils), add extreme debug bit (couldn't see an equivalent in DebugUtils)
 
 #define DEBUG_LOG_EXTENSIONS

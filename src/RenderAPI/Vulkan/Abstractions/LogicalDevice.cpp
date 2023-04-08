@@ -11,6 +11,10 @@
     #define SDK_HAS_NON_SEMANTIC_DEBUG
 #endif
 
+#ifdef VK_KHR_MAINTENANCE_4_EXTENSION_NAME
+    #define SDK_HAS_MAINTENANCE_4
+#endif
+
 //
 // QueueFamilies
 // note: 
@@ -94,11 +98,18 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
             std::vector<VkExtensionProperties> layerExtensions;
             PhysicalDevice::GatherExtensionProperties(vkPhysicalDevice, properties.layerName, layerExtensions);
 
-            #ifdef SDK_HAS_NON_SEMANTIC_DEBUG
-            for(const VkExtensionProperties& extension : layerExtensions)
+            for (const VkExtensionProperties& extension : layerExtensions)
+            {
+                #ifdef SDK_HAS_NON_SEMANTIC_DEBUG
                 if (!strcmp(extension.extensionName, VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME))
                     m_enabledExtensions |= EnabledExtensions_ShaderNonSemanticInfo;
-            #endif
+                #endif
+
+                #ifdef SDK_HAS_MAINTENANCE_4
+                if (!strcmp(extension.extensionName, VK_KHR_MAINTENANCE_4_EXTENSION_NAME))
+                    m_enabledExtensions |= EnabledExtensions_Maintenence4;
+                #endif
+            }
         }
 
         // note: this duplicates the layer setup in InitInstance()
@@ -135,6 +146,11 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
             requiredExtensions.push_back(VK_KHR_SHADER_NON_SEMANTIC_INFO_EXTENSION_NAME); // required for spvOptions.emitNonSemanticShaderDebugInfo, will handle later
         #endif
 
+        #ifdef SDK_HAS_MAINTENANCE_4
+        if (m_enabledExtensions & EnabledExtensions_Maintenence4)
+            requiredExtensions.push_back(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
+        #endif
+
         //requiredExtensions.push_back(VK_KHR_MAINTENANCE_4_EXTENSION_NAME); // shim for "vertex shader writes to output location 2.0 which is not consumed by fragment shader"
 
         VkDeviceCreateInfo deviceCreateInfo = {};
@@ -146,6 +162,26 @@ void LogicalDevice::Init(VkPhysicalDevice vkPhysicalDevice, WindowSurface* windo
         deviceCreateInfo.ppEnabledLayerNames = requiredLayers.data();
         deviceCreateInfo.enabledExtensionCount = (uint32_t)requiredExtensions.size();
         deviceCreateInfo.ppEnabledExtensionNames = requiredExtensions.data();
+
+        #ifdef SDK_HAS_MAINTENANCE_4
+        // re physicalDeviceFeatures2.features:
+        //   Vulkan 1.1 allows you to set additional flags, but you must do it via a VkPhysicalDeviceFeatures2
+        //   which bizarrely also includes an alternate way to set 'features', so null out the old ones
+        VkPhysicalDeviceFeatures2 physicalDeviceFeatures2 = {};
+        VkPhysicalDeviceMaintenance4FeaturesKHR physicalDeviceMaintenance4Features = {};
+
+        if (m_enabledExtensions & EnabledExtensions_Maintenence4)
+        {
+            physicalDeviceFeatures2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+            physicalDeviceFeatures2.features = deviceFeatures;
+            deviceCreateInfo.pEnabledFeatures = nullptr; // don't set features in two places, see note above
+            deviceCreateInfo.pNext = &physicalDeviceFeatures2;
+
+            physicalDeviceMaintenance4Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_FEATURES_KHR;
+            physicalDeviceMaintenance4Features.maintenance4 = VK_TRUE;
+            physicalDeviceFeatures2.pNext = &physicalDeviceMaintenance4Features;
+        }
+        #endif
 
         VK_CHECK(vkCreateDevice(vkPhysicalDevice, &deviceCreateInfo, nullptr, &m_vkDevice));
 

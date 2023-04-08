@@ -74,8 +74,10 @@ void Vulkan::WhitelistValidationErrors()
     VulkanDebug::WhitelistValidationError(0xe91b58a0, "VUID-vkCmdDrawIndexed-None-02686");
 #endif
 
+#if 0 // not necessary any more. as well as the extension, you need to use VkPhysicalDeviceMaintenance4FeaturesKHR
     // Performance warning, should be disabled by VK_KHR_maintenance4, but doesn't seem to work
     VulkanDebug::WhitelistValidationError(0x0609a13b, "UNASSIGNED-CoreValidation-Shader-OutputNotConsumed");
+#endif
 
     // Performance warning due to VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT use
     // - we create few command pools (With above flag), then allocate command buffers from these.

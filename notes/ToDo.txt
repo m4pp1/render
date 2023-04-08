@@ -999,7 +999,6 @@ x shadows should be a flag
 x deferred broken. also
   - TODO: fix this path once deferred works again << "ALLOW_DEFERRED_LIGHTS"
 - renderdoc warnings with deferred (don't trigger outside it, even with VK_VALIDATION_FEATURE_ENABLE_BEST_PRACTICES_EXT i get no hits in logcallback)
-  - VK_KHR_maintenence4 (probably query for this and use if available, afaik 1.1 should have enabled it)
+  x VK_KHR_maintenence4 (probably query for this and use if available, afaik 1.1 should have enabled it)
   - also several layout issues on "specular" sample
   - they don't catch in debugutils either, though debugutils was getting some 'verbose' log messages which i think i don't print
-  
