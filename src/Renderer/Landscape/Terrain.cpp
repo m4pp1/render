@@ -34,7 +34,10 @@
 #endif
 
 // slooooow!
-#define LANDSCAPE_NORMAL_MAPS
+#if /*defined(ANDROID) || */0 // doesn't actually seem to make a lot of difference on android (at least from the default view)
+#else
+    #define LANDSCAPE_NORMAL_MAPS
+#endif
 
 // there are several problems here, one is RenderFullScreenShader() doesn't exist so nothing is actually filling the texture 
 // (recreating it dupes Pass and involves resurrecting FullScreenEffect, which tbh was only ever used for legacy PostProcess,
@@ -91,6 +94,12 @@ public:
         #if 0
         WriteTGA("plap.tga", m_bytes, texture->GetWidth(), texture->GetHeight(), 32);
         #endif
+
+        // we've always been able to use m_subDiv to adjust the sampling size, 
+        // but this sampler has never compensated for it, so just sampled the top-left part of the image.
+        // this lets us at least sample the full image, though because it's effectively a point sampler
+        // it wouldn't be as good as actually downscaling the texture.
+        m_lossyScale = texture->GetWidth() / subDiv;
     }
     ~LandscapeSampler()
     {
@@ -111,7 +120,7 @@ public:
         x = std::max(0, std::min(x, m_subDiv - 1));
         y = (m_subDiv - 1) - std::max(0, std::min(y, m_subDiv - 1));
 
-        return (float)(m_bytes[(y * m_rowPitch) + (x * BytesPerPixel)]) / 255.0f;
+        return (float)(m_bytes[(y * m_rowPitch * m_lossyScale) + (x * BytesPerPixel * m_lossyScale)]) / 255.0f;
     }
 
 private:
@@ -121,6 +130,7 @@ private:
     Texture* m_staging;
     u8* m_bytes;
     unsigned int m_rowPitch;
+    int m_lossyScale;
 };
 
 static const float g_transition = 0.1f;
