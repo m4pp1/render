@@ -31,7 +31,7 @@ HMENU g_optionsMenu;
 
 std::vector<std::string> g_samples;
 int g_sampleToRun = -1;
-std::vector<ApplicationOption> g_options;
+std::vector<bool> g_options;
 
 INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -94,7 +94,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                         itemInfo.fState ^= MF_CHECKED;
                         SetMenuItemInfo(g_optionsMenu, wmId, FALSE, &itemInfo);
 
-                        g_options[wmId - IDM_FirstOption].m_state = (itemInfo.fState & MF_CHECKED);
+                        g_options[wmId - IDM_FirstOption] = (itemInfo.fState & MF_CHECKED);
                     }
                 }
             }
@@ -314,7 +314,7 @@ int APIENTRY wWinMain(
             }
             i++;
 
-            g_options.push_back(option);
+            g_options.push_back(option.m_state);
         }
     }
 
@@ -327,9 +327,12 @@ int APIENTRY wWinMain(
         std::vector<std::string> args;
         args.push_back("--sample");
         args.push_back(std::to_string(g_sampleToRun));
-        for (const ApplicationOption& option : g_options)
-            if (option.m_state)
+        for (size_t o = 0; o < options.size(); ++o)
+        {
+            const ApplicationOption& option = options[o];
+            if (g_options[o])
                 args.push_back(option.m_arg);
+        }
         gApplication->SetArguments(args);
 
         g_sampleToRun = -1;
