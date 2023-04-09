@@ -40,6 +40,7 @@ public:
 
     // remaining functions will be called by main
     // clearly the models thing is pretty awful
+    virtual void LoadConfig() = 0;
     virtual std::vector<ApplicationOption>& GetOptions() = 0;
     virtual void GatherSamples(std::vector<std::string>& samples, int& defaultSample) = 0;
     virtual void SetArguments(const std::vector<std::string>& arguments) = 0;

@@ -25,6 +25,8 @@ extern "C"
         env->ReleaseStringUTFChars(temp_dir, temp_dir_cstr);
 
         FileSystem::AndroidPreInit(externalPath.c_str(), tempPath.c_str());
+
+        gApplication->LoadConfig();
     }
 
     JNIEXPORT jobjectArray JNICALL

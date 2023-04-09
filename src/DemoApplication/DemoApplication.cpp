@@ -82,7 +82,11 @@ RenderApplication::RenderApplication()
 #if !defined(USE_POSTPROCESS)
     m_options.m_postProc = false;
 #endif
+}
 
+void RenderApplication::LoadConfig()
+{
+    FileSystem::Init();
     LoadOptions(m_chosenSample);
 }
 
@@ -90,11 +94,6 @@ void RenderApplication::LoadOptions(int& defaultSample)
 {
     m_chosenSample = 0;
 
-#ifdef _WINDOWS // construction order hell
-    // init the filesystem and immediately save the path
-    // both FileSystem::g_tempPath and gApplication are globals and we can't guarantee their construction order 
-    // (if g_tempPath is constructed after, it's value is trashed)
-    FileSystem::Init();
     m_iniFilename = (FileSystem::GetTempPath() + gIniFilename);
 
     IniRead reader(m_iniFilename.c_str());
@@ -108,12 +107,10 @@ void RenderApplication::LoadOptions(int& defaultSample)
     reader.GetBool("postProc", m_options.m_postProc);
     reader.GetBool("halfRes", m_options.m_halfRes);
     reader.GetBool("shadows", m_options.m_shadows);
-#endif
 }
 
 void RenderApplication::SaveOptions()
 {
-#ifdef _WINDOWS
     assert(m_iniFilename.size());
     FILE* fout = fopen(m_iniFilename.c_str(), "wt");
     if (fout)
@@ -131,7 +128,6 @@ void RenderApplication::SaveOptions()
 
         fclose(fout);
     }
-#endif
 }
 
 void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& defaultSample)

@@ -15,6 +15,8 @@ namespace FileSystem
         g_appDataPath = externalPath;
         g_tempPath = tempPath;
 
+        // TODO: probably move this to Init()
+        // i don't think anything should access filesystem before that
         int status = chdir(externalPath);
         assertm(!status, "chdir(%s) failed", externalPath);
 

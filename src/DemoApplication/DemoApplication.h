@@ -66,6 +66,7 @@ class RenderApplication : public Application
 public:
     RenderApplication();
 
+    void LoadConfig() override;
     std::vector<ApplicationOption>& GetOptions() override { return m_applicationOptions; }
     void GatherSamples(std::vector<std::string>& samples, int& defaultSample) override;
     void SetArguments(const std::vector<std::string>& arguments) override;

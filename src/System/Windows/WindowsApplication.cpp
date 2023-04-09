@@ -276,6 +276,9 @@ int APIENTRY wWinMain(
     HMENU hMainMenu = GetMenu(hWnd);
     int i;
 
+    //
+    gApplication->LoadConfig();
+
     // samples
     g_sampleToRun = 0;
     gApplication->GatherSamples(g_samples, g_sampleToRun);
