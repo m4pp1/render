@@ -82,6 +82,9 @@ private:
     void UpdateCameraAspectRatio();
     void SetDeferredLightsOnViewLighting(ViewLighting& viewLighting, const glm::vec3& sceneCentre, float sceneRadius, const float dt);
 
+    void LoadOptions(int& defaultSample);
+    void SaveOptions();
+
     std::vector<ApplicationOption> m_applicationOptions;
 
     struct Sample
@@ -116,6 +119,7 @@ private:
         bool m_orbitCamera = true;
         float m_ambient;
     };
+    std::string m_iniFilename;
     std::vector<Sample> m_samples;
     int m_chosenSample;
 

@@ -2,7 +2,7 @@
 #include "System/Application.h"
 #include "System/Windows/WindowsApplicationInitData.h"
 #include "System/Windows/WindowsInput.h"
-#include "../resource.h"
+#include "resource/resource.h"
 #include <iostream>
 #include <sstream>
 
@@ -25,10 +25,13 @@ WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
 
 const int IDM_FirstModel = 5000; // seems out of the way of anything we create in resource editor
+const int IDM_FirstOption = 6000;
 HMENU g_modelMenu;
+HMENU g_optionsMenu;
 
 std::vector<std::string> g_samples;
 int g_sampleToRun = -1;
+std::vector<ApplicationOption> g_options;
 
 INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -72,13 +75,27 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             DestroyWindow(hWnd);
             break;
         default:
-            if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + g_samples.size())
             {
                 MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
 
-                if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
+                if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + g_samples.size())
                 {
-                    g_sampleToRun = wmId - IDM_FirstModel;
+                    if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
+                    {
+                        g_sampleToRun = wmId - IDM_FirstModel;
+                    }
+                }
+                else if (wmId >= IDM_FirstOption && wmId < IDM_FirstOption + g_options.size())
+                {
+                    itemInfo.fMask = MIIM_STATE;
+
+                    if (GetMenuItemInfo(g_optionsMenu, wmId, FALSE, &itemInfo))
+                    {
+                        itemInfo.fState ^= MF_CHECKED;
+                        SetMenuItemInfo(g_optionsMenu, wmId, FALSE, &itemInfo);
+
+                        g_options[wmId - IDM_FirstOption].m_state = (itemInfo.fState & MF_CHECKED);
+                    }
                 }
             }
 
@@ -256,18 +273,46 @@ int APIENTRY wWinMain(
     initData.m_hInstance = hInstance;
     initData.m_nCmdShow = nCmdShow;
 
-    // populate menu
+    HMENU hMainMenu = GetMenu(hWnd);
+    int i;
+
+    // samples
     g_sampleToRun = 0;
     gApplication->GatherSamples(g_samples, g_sampleToRun);
 
-    HMENU hMainMenu = GetMenu(hWnd);
     g_modelMenu = GetSubMenu(hMainMenu, 1); // nb. it needs to have any dummy child item to be a submenu
-
-    int i = 0;
+    i = 0;
     for (const std::string& model : g_samples)
     {
-        AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, model.c_str());
+        BOOL ok = AppendMenuA(g_modelMenu, MF_ENABLED, IDM_FirstModel + i, model.c_str());
         i++;
+    }
+    DeleteMenu(g_modelMenu, 0, MF_BYPOSITION); // delete the dummy
+
+    // options
+    const std::vector<ApplicationOption>& options = gApplication->GetOptions();
+    g_optionsMenu = GetSubMenu(hMainMenu, 2);
+    if (g_optionsMenu)
+    {
+        i = 0;
+        for (const ApplicationOption& option : options)
+        {
+            BOOL ok = AppendMenuA(g_optionsMenu, MF_ENABLED, IDM_FirstOption + i, option.m_text);
+            
+            MENUITEMINFOW info;
+            info.cbSize = sizeof(info);
+            info.fMask = MIIM_STATE;
+            if (GetMenuItemInfo(g_optionsMenu, IDM_FirstOption + i, FALSE, &info))
+            {
+                if (option.m_state)
+                    info.fState |= MF_CHECKED;
+
+                SetMenuItemInfo(g_optionsMenu, IDM_FirstOption + i, FALSE, &info);
+            }
+            i++;
+
+            g_options.push_back(option);
+        }
     }
 
     // outer loop
@@ -279,6 +324,9 @@ int APIENTRY wWinMain(
         std::vector<std::string> args;
         args.push_back("--sample");
         args.push_back(std::to_string(g_sampleToRun));
+        for (const ApplicationOption& option : g_options)
+            if (option.m_state)
+                args.push_back(option.m_arg);
         gApplication->SetArguments(args);
 
         g_sampleToRun = -1;

@@ -12,7 +12,7 @@
 #include "System/FileSystem.h"
 #include "System/Log.h"
 #include "System/Windows/WindowsApplicationInitData.h" // we are tied to WINDOWS
-#include "../resource.h"
+#include "resource/resource.h"
 
 const char* TweakWindow::OpenGroupsFilename = "TweakOpenGroups.txt";
 TweakWindow* TweakWindow::m_instance = NULL;

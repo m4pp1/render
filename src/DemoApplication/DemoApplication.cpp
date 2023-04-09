@@ -8,6 +8,7 @@
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
 #include "DemoApplication/UnitCube.h"
+#include "DemoApplication/IniRead.h"
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -50,6 +51,7 @@ float ambient = 0.2f; // note: overridden by Sample
 #endif
 
 Application* gApplication = new RenderApplication;
+const char* gIniFilename = "options.ini";
 
 RenderApplication::RenderApplication() 
     : Application()
@@ -79,6 +81,56 @@ RenderApplication::RenderApplication()
 
 #if !defined(USE_POSTPROCESS)
     m_options.m_postProc = false;
+#endif
+
+    LoadOptions(m_chosenSample);
+}
+
+void RenderApplication::LoadOptions(int& defaultSample)
+{
+    m_chosenSample = 0;
+
+#ifdef _WINDOWS // construction order hell
+    // init the filesystem and immediately save the path
+    // both FileSystem::g_tempPath and gApplication are globals and we can't guarantee their construction order 
+    // (if g_tempPath is constructed after, it's value is trashed)
+    FileSystem::Init();
+    m_iniFilename = (FileSystem::GetTempPath() + gIniFilename);
+
+    IniRead reader(m_iniFilename.c_str());
+
+    if (const char* value = reader.Get("sample"))
+        m_chosenSample = atoi(value); // m_samples[] not populated yet, so don't validate now
+
+    reader.GetBool("culling", m_options.m_culling);
+    reader.GetBool("deferred", m_options.m_deferred);
+    reader.GetBool("tiledLighting", m_options.m_tiledLighting);
+    reader.GetBool("postProc", m_options.m_postProc);
+    reader.GetBool("halfRes", m_options.m_halfRes);
+    reader.GetBool("shadows", m_options.m_shadows);
+#endif
+}
+
+void RenderApplication::SaveOptions()
+{
+#ifdef _WINDOWS
+    assert(m_iniFilename.size());
+    FILE* fout = fopen(m_iniFilename.c_str(), "wt");
+    if (fout)
+    {
+        fprintf(fout, "[main]\n");
+        fprintf(fout, "sample=%d\n", m_chosenSample);
+
+        // options
+        fprintf(fout, "culling=%d\n", m_options.m_culling);
+        fprintf(fout, "deferred=%d\n", m_options.m_deferred);
+        fprintf(fout, "tiledLighting=%d\n", m_options.m_tiledLighting);
+        fprintf(fout, "postProc=%d\n", m_options.m_postProc);
+        fprintf(fout, "halfRes=%d\n", m_options.m_halfRes);
+        fprintf(fout, "shadows=%d\n", m_options.m_shadows);
+
+        fclose(fout);
+    }
 #endif
 }
 
@@ -216,6 +268,10 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
     for (const Sample& sample : m_samples)
         samples.push_back(sample.m_description);
 
+    if (m_chosenSample < 0 || m_chosenSample >= m_samples.size())
+        m_chosenSample = 0;
+    defaultSample = m_chosenSample;
+
     #ifdef DEFAULT_SAMPLE
     for (int i = 0; i < m_samples.size(); ++i)
         if (!strcmp(m_samples[i].m_description, DEFAULT_SAMPLE))
@@ -227,12 +283,8 @@ void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
 {
     m_chosenSample = -1;
 
-#ifdef _WINDOWS
-    // TODO: get WindowsApplication to set these
-#else
     for (ApplicationOption& option : m_applicationOptions)
         option.m_state = false;
-#endif
 
     for (int i = 0; i < arguments.size(); )
     {
@@ -253,6 +305,8 @@ void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
                     option.m_state = true;
         }
     }
+
+    SaveOptions();
 }
 
 bool RenderApplication::Init(const ApplicationInitData& initData, const size_t initDataSize)

@@ -248,6 +248,7 @@ ModelManifest.xml
 # generated psk normals files
 *.psk.normals
 TweakOpenGroups.txt
+temp/options.ini
 
 *.spv
 *.zip
