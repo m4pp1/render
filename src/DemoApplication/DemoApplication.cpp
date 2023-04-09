@@ -315,6 +315,9 @@ bool RenderApplication::Init(const ApplicationInitData& initData, const size_t i
     RenderDoc::Init();
 
     InitScene(initData);
+
+    FrameStatsHelper::Get().Init();
+
     return true;
 }
 
@@ -388,6 +391,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
             shadowCallback = &(m_shadowCasterSceneRenderPass->GetShadowCallback());
         }
+        else
+            m_shadowCasterSceneRenderPass = nullptr;
     #endif
 
         int allPassSceneRendererFlags = 0;

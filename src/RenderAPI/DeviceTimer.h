@@ -29,6 +29,12 @@ class FrameStatsHelper
 public:
     static FrameStatsHelper& Get();
 
+    void Init()
+    {
+        m_deltaTime.Update();
+        m_interFrameTimer.Update();
+    }
+
     float BeginTick(FrameStats& lastFrameStats)
     {
         float dt = m_deltaTime.Update();
