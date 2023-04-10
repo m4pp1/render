@@ -12,26 +12,12 @@
 
 float ambient = 0.2f; // note: overridden by Sample
 
-//#define USE_DEFERRED_RENDERER
-#define ENABLE_SCENE_OBJECT_CULLING
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
 //#define SKINANDBONES_REF_TEST
-#define TERRAIN_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
 //#define TERRAIN_TEST_CLEAR_BACKGROUND // generally we can avoid the clear as we'll write all pixels, but clearing is good if using wireframe. ideally we could adjust passes
 //#define DEBUG_RENDER_UNIT_CUBE
-//#define WORLD_TEST
-
-#ifndef ANDROID
-    //#define DEFAULT_SAMPLE "terrain"
-    //#define DEFAULT_SAMPLE "duck"
-    //#define DEFAULT_SAMPLE "cube: specular"
-#endif
-
-#if defined(TERRAIN_TEST) && defined(WORLD_TEST)
-    #error don't be silly
-#endif
 
 #define USE_INTEL_SSAO
 #ifndef USE_INTEL_SSAO
@@ -39,8 +25,6 @@ float ambient = 0.2f; // note: overridden by Sample
 #endif
 
 #define USE_TAA
-#define USE_POSTPROCESS
-#define USE_SHADOWS // causes problems with USE_CUSTOM_SPRIV, workaround: #NonSemanticShaderDebugDodgySpirv
 
 Application* gApplication = new RenderApplication;
 const char* gIniFilename = "options.ini";
@@ -63,18 +47,6 @@ RenderApplication::RenderApplication()
     m_applicationOptions.push_back(ApplicationOption("postproc", "Post-process", m_options.m_postProc));
     m_applicationOptions.push_back(ApplicationOption("shadows", "Shadows", m_options.m_shadows));
     m_applicationOptions.push_back(ApplicationOption("extraDeferredLights", "Extra deferred lights", m_options.m_extraDeferredLights));
-
-#if !defined(USE_DEFERRED_RENDERER)
-    m_options.m_deferred = false;
-#endif
-
-#if !defined(ENABLE_SCENE_OBJECT_CULLING)
-    m_options.m_culling = false;
-#endif
-
-#if !defined(USE_POSTPROCESS)
-    m_options.m_postProc = false;
-#endif
 }
 
 void RenderApplication::LoadConfig()
@@ -96,6 +68,8 @@ void RenderApplication::LoadOptions(int& defaultSample)
 
     for (ApplicationOption& option : m_applicationOptions)
         reader.GetBool(option.m_arg, option.m_state);
+
+    // for startup issues, hack options here
 }
 
 void RenderApplication::SaveOptions()
@@ -354,7 +328,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         ShadowCallback* shadowCallback = nullptr;
         const char* shadowDepthName = nullptr;
 
-    #ifdef USE_SHADOWS
         if (m_options.m_shadows)
         {
             shadowDepthName = "mainShadowDepth";
@@ -383,7 +356,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         else
             m_shadowCasterSceneRenderPass = nullptr;
-    #endif
 
         int allPassSceneRendererFlags = 0;
 
@@ -435,10 +407,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_debugPass = new DebugPass;
         m_device->RegisterInitable(m_debugPass);
 
-        #ifdef USE_SHADOWS
         if (m_options.m_shadows)
             m_shadowCasterSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
-        #endif
 
         if (m_options.m_postProc)
         {
@@ -511,7 +481,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_cameraInputViewportCallback = CameraInput::CreateInitable();
         m_device->RegisterInitable(m_cameraInputViewportCallback);
 
-    #if defined(USE_SHADOWS) //&& !defined(TERRAIN_TEST)
         if (m_options.m_shadows && !sample.m_worldTest) // worldTest is slow enough as it is without adding more passes
         {
             ResourceParams params;
@@ -537,7 +506,6 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
             //m_scene->AddObject(obj); // TODO: this crashes on shutdown as it's already imported. scene should check for an object being added multiply as this is confusing
         }
-    #endif
 
     #if defined(SKINANDBONES_REF_TEST)
         SceneObject* obj = scene.Import("models/box.ms3d"); g_cameraZoom = 20.0f;
@@ -756,7 +724,6 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     if (sample.m_terrainTest && m_reflectionSceneRenderPass)
         m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
 
-#ifdef USE_SHADOWS
     if (m_options.m_shadows)
     {
         bool hitPlane = false;
@@ -784,7 +751,6 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         m_shadowCasterSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
         m_shadowCasterSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
     }
-#endif
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
 #endif // USE_STUB_PASS
