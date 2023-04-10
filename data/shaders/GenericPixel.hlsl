@@ -242,7 +242,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     // specular colour
     Output.specularColour.rgb = 1.0f;
     #ifdef SPECULAR_TEXTURE
-    Output.specularColour.rgb *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
+    Output.specularColour.rgb *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD);// .rrr;
     #endif
     Output.specularColour.rgb *= g_vMatSpecularColour;
 

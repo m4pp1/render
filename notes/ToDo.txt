@@ -1013,8 +1013,9 @@ x deferred broken. also
 - scene bugs
   - triss lighting (same on ladybug, related to 'lights in scene'?)
   - normals scene wrong?
-  - karen has coloured specular, but this doesn't seem to work (see deferred)
+  x karen has coloured specular, but this doesn't seem to work (see deferred)
   - ladybird: only one dir light is rendered
+  - some weird ao issues on sponza, even discounting edges (see rhs wall)
 - something using bloom on android
 - leak style issues (issues which only ever happen on subsequent runs)
   - LandscapeSampler gets a bad buffer
