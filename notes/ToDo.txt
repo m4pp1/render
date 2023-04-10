@@ -972,20 +972,23 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
       C/C++: debug|x86_64 :  Manually-specified variables were not used by the project:
       C/C++: debug|x86_64 :    VKB_VALIDATION_LAYERS    
   x renderdoc working (on phone and avd) # this was fine before validation (just be a bit careful about having android studio running?)
+    - duck and ladybug now produce black screens, cubes sometimes give something (though mangled). sponza reasonably consistently renders something.
+    - deferred: teapots looks like something, caren suit: same
+    - FALLBACK_USE_LEGACY_LAYOUT doesn't seem to help
   - don't run the native code (causing an assert) until we've picked something (or at least, until the auth has been accepted)
   x lol changing debug texture on ladybug crashes
   - fix terrain demo
-    - some way to trigger terrain without setting TERRAIN_TEST
+    x some way to trigger terrain without setting TERRAIN_TEST
     - no bc3 support
       x stopgap: remove compressed texture
       - [TODO] ASTC support, caps check
     - find a way to get water working without depth clip
+      can probably fake depth clip with discard?
     - // TODO: replace with 'caps' abstraction
-    - can probably fake depth clip with discard
   - validation could be an option
   - animation
 x persistent options (android and windows)
-- fix vulkan source view & shader debugging in renderdoc
+x fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio
 x third_party/CMakeLists.txt isn't in the vs sln # it's not in a great place, but it's in there now
 - use directories for hlsl
@@ -1010,4 +1013,12 @@ x deferred broken. also
 - scene bugs
   - triss lighting (same on ladybug, related to 'lights in scene'?)
   - normals scene wrong?
+  - karen has coloured specular, but this doesn't seem to work (see deferred)
+  - ladybird: only one dir light is rendered
 - something using bloom on android
+- leak style issues (issues which only ever happen on subsequent runs)
+  - LandscapeSampler gets a bad buffer
+    [ VUID-vkCmdCopyImageToBuffer-dstBuffer-parameter ] Object: 0x79eabe6eb508 (Type = 9) | Invalid VkBuffer Object 0x79eabe6eb508. The Vulkan spec states: dstBuffer must be a valid VkBuffer handle
+- windows: would be nice if current sample was highlighted
+- debug render tiled lighting
+- #TiledMissingDirectionalSupport

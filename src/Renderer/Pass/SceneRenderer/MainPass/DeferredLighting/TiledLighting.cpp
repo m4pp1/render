@@ -309,7 +309,8 @@ void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData
     {
         const Light& srcLight = lights[i];
 
-        grid.AddLight(i, srcLight, camera);
+        if (srcLight.m_isPoint) // #TiledMissingDirectionalSupport
+            grid.AddLight(i, srcLight, camera);
 
         // setup target light and calculate screen-space scissor rect
         light[i].Init(srcLight, device->GetCamera(), viewportRect, scissorRect);

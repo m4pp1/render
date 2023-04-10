@@ -143,7 +143,7 @@ PSOutput main(VS_TO_FS Input)
             uint light = m_index[array_index].x;
 
             #if 1 // light properly
-            tiledColour += ApplyPosLight(pix, m_light[light]); // TODO: does cpp convert dir lights into pos lights?!
+            tiledColour += ApplyPosLight(pix, m_light[light]); // TODO: does cpp convert dir lights into pos lights?! #TiledMissingDirectionalSupport
             #else // just make the tile visible
             tiledColour += float3(0.01f, 0.01f, 0.01f);
             #endif
