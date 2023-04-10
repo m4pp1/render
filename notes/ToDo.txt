@@ -1006,4 +1006,10 @@ x deferred broken. also
 - raymarch pixel fails if shadows enabled, i think: can't write finalColor
   // TODO: only works in forward rendering
 - terrain: lighting differences between deferred and foward. possibly shadows and ambient term
-  
+- options
+  - validation
+  x (additional) deferred lights
+- scene bugs
+  - triss lighting (same on ladybug, related to 'lights in scene'?)
+  - normals scene wrong?
+- something using bloom on android

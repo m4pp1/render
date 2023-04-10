@@ -132,6 +132,7 @@ private:
         bool m_postProc = true;
         bool m_halfRes = false;
         bool m_shadows = true;
+        bool m_extraDeferredLights = false;
     } m_options;
 
     byte* m_initData;

@@ -41,14 +41,6 @@ float ambient = 0.2f; // note: overridden by Sample
 #define USE_TAA
 #define USE_POSTPROCESS
 #define USE_SHADOWS // causes problems with USE_CUSTOM_SPRIV, workaround: #NonSemanticShaderDebugDodgySpirv
-#ifdef USE_SHADOWS
-    #define ALT_DUCK_SETUP
-#endif
-
-#if defined(USE_SHADOWS) || defined(ALT_DUCK_SETUP)
-#else
-    #define ALLOW_DEFERRED_LIGHTS
-#endif
 
 Application* gApplication = new RenderApplication;
 const char* gIniFilename = "options.ini";
@@ -70,6 +62,7 @@ RenderApplication::RenderApplication()
     m_applicationOptions.push_back(ApplicationOption("halfres", "Half-resolution", m_options.m_halfRes));
     m_applicationOptions.push_back(ApplicationOption("postproc", "Post-process", m_options.m_postProc));
     m_applicationOptions.push_back(ApplicationOption("shadows", "Shadows", m_options.m_shadows));
+    m_applicationOptions.push_back(ApplicationOption("extraDeferredLights", "Extra deferred lights", m_options.m_extraDeferredLights));
 
 #if !defined(USE_DEFERRED_RENDERER)
     m_options.m_deferred = false;
@@ -717,11 +710,10 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
             m_reflectionView->UpdateCameraFrom(m_camera);
     }
 
-    #ifdef ALLOW_DEFERRED_LIGHTS
-    // TODO: fix this path once deferred works again
-    #else
-    m_dummy->m_debugDeferredLights = false;
-    #endif
+    if (m_options.m_extraDeferredLights && !m_options.m_shadows)
+        ;
+    else
+        m_dummy->m_debugDeferredLights = false;
 
     // setup a default set of lights
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
