@@ -174,7 +174,7 @@ float3 ApplyLighting(
     //colour.rg = shadowUV; colour.b = shadow;
     #endif
 
-    ///colour += ambient;
+    colour += ambient;
 
 #if defined(USE_SHADOWS) && 1 // prefer forward rendering. deferred uses a multiply blend (possibly this should be optional)
     if (lightData.g_debugInt)

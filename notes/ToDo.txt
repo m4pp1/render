@@ -1009,7 +1009,7 @@ x deferred broken. also
   - they don't catch in debugutils either, though debugutils was getting some 'verbose' log messages which i think i don't print
 - raymarch pixel fails if shadows enabled, i think: can't write finalColor
   // TODO: only works in forward rendering
-- terrain: lighting differences between deferred and foward. possibly shadows and ambient term
+- terrain: lighting differences between deferred and foward. possibly shadows and ambient term << ssao doesn't work in forward
 - scene bugs
   - triss lighting (same on ladybug, related to 'lights in scene'?)
   - normals scene wrong?
