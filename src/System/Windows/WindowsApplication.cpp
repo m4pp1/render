@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "System/Application.h"
+#include "System/Log.h"
 #include "System/Windows/WindowsApplicationInitData.h"
 #include "System/Windows/WindowsInput.h"
 #include "resource/resource.h"
@@ -52,6 +53,23 @@ INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
     return (INT_PTR)FALSE;
 }
 
+void SetSelectedSample(const int sample)
+{
+    MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
+
+    itemInfo.fMask = MIIM_STATE;
+    for (int i = 0; i < g_samples.size(); ++i)
+    {
+        if (i == sample)
+            itemInfo.fState |= MF_CHECKED;
+        else
+            itemInfo.fState &= ~MF_CHECKED;
+
+        BOOL ok = SetMenuItemInfo(g_modelMenu, IDM_FirstModel + i, FALSE, &itemInfo);
+        assert(ok);
+    }
+}
+
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
@@ -76,17 +94,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             break;
         default:
             {
-                MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
-
                 if (wmId >= IDM_FirstModel && wmId < IDM_FirstModel + g_samples.size())
                 {
-                    if (GetMenuItemInfo(g_modelMenu, wmId, FALSE, &itemInfo))
-                    {
-                        g_sampleToRun = wmId - IDM_FirstModel;
-                    }
+                    g_sampleToRun = wmId - IDM_FirstModel;
+                    SetSelectedSample(g_sampleToRun);
                 }
                 else if (wmId >= IDM_FirstOption && wmId < IDM_FirstOption + g_options.size())
                 {
+                    MENUITEMINFO itemInfo = { sizeof(MENUITEMINFO) };
                     itemInfo.fMask = MIIM_STATE;
 
                     if (GetMenuItemInfo(g_optionsMenu, wmId, FALSE, &itemInfo))
@@ -291,6 +306,7 @@ int APIENTRY wWinMain(
         i++;
     }
     DeleteMenu(g_modelMenu, 0, MF_BYPOSITION); // delete the dummy
+    SetSelectedSample(g_sampleToRun);
 
     // options
     const std::vector<ApplicationOption>& options = gApplication->GetOptions();
