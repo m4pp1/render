@@ -281,7 +281,7 @@ void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVe
 
     m_matrix = glm::scale(glm::vec3(m_scale, m_heightScale, m_scale)); // y is weird, surely this would be more useful as: m_scale * m_heightScale
 #ifdef USE_WATER
-    if (m_water)
+    if (m_water && m_water->HasReflectPass())
         ReflectionView::Landscape_SetVars(seaLevel, m_matrix);
 #endif
 

@@ -47,6 +47,7 @@ RenderApplication::RenderApplication()
     m_applicationOptions.push_back(ApplicationOption("postproc", "Post-process", m_options.m_postProc));
     m_applicationOptions.push_back(ApplicationOption("shadows", "Shadows", m_options.m_shadows));
     m_applicationOptions.push_back(ApplicationOption("extraDeferredLights", "Extra deferred lights", m_options.m_extraDeferredLights));
+    m_applicationOptions.push_back(ApplicationOption("terrainWater", "Terrain water", m_options.m_terrainWater));
 }
 
 void RenderApplication::LoadConfig()
@@ -304,7 +305,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     //redo:
     m_device = new Device(initData, lightingConfig, &m_resourcesWrapper); // additional scope block to ensure device is destructed last
     {
-        bool deviceSupportsClipDistance = m_device->SupportsClipDistance();
+        bool deviceSupportsClipDistance = false;// m_device->SupportsClipDistance();
 
         m_camera = new Camera;
         UpdateCameraAspectRatio();
@@ -398,10 +399,19 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         GodRaysPass* godRaysPass = nullptr;
         WaterPass* waterPass = nullptr;
-        if (sample.m_terrainTest && deviceSupportsClipDistance)
+        if (sample.m_terrainTest && m_options.m_terrainWater)
         {
-            waterPass = new WaterPass(m_device);
-            m_passChain->Setup_AddPass(waterPass);
+            if (m_options.m_deferred && m_options.m_halfRes)
+            {
+                // in this case, in refract-water pass
+                // refractTarget & g_depthTexture are full resolution
+                // depth and g_backgroundTexture are not
+            }
+            else
+            {
+                waterPass = new WaterPass(m_device, deviceSupportsClipDistance);
+                m_passChain->Setup_AddPass(waterPass);
+            }
         }
 
         m_debugPass = new DebugPass;

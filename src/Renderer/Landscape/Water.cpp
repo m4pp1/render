@@ -28,8 +28,9 @@
 
 int WaterPass::m_subDiv = 256;
 
-WaterPass::WaterPass(Device* device/*, const char* seaMask*/)
+WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass)
     : Pass("water")
+    , m_hasReflectPass(hasReflectPass)
 {
     //
     // setup constant buffers
@@ -272,11 +273,14 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Refraction);
+        if (!m_hasReflectPass)
+            setup.SetIsResult();
         subPassSetups.push_back(setup);
     }
 
     // reflection: draw water geometry with reflection shader, 
     // this will blend the refracted result of previous pass with reflection (from sampling reflected view)
+    if (m_hasReflectPass)
     {
         SubPassSetup setup(templateData, "reflect-water");
         Helper::AddWaterFileInputs(setup);
@@ -328,7 +332,8 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matri
     //   and set UniformBufferSlot::m_dirty
     // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked
     //   and we copy from UniformBufferSlot::m_hostCurrData to the live uniform buffer
-    ReflectionView::Water_GetReflectionMatrix(device, m_vertexCBCopy.m_reflectionMatrix);
+    if (m_hasReflectPass)
+        ReflectionView::Water_GetReflectionMatrix(device, m_vertexCBCopy.m_reflectionMatrix);
 
     WaterNormalFragment frag;
     frag.m_modelMatrix = landscapeMatrix;

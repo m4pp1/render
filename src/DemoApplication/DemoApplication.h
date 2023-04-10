@@ -133,6 +133,7 @@ private:
         bool m_halfRes = false;
         bool m_shadows = true;
         bool m_extraDeferredLights = false;
+        bool m_terrainWater = true;
     } m_options;
 
     byte* m_initData;

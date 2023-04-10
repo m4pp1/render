@@ -18,11 +18,12 @@ class Material;
 class WaterPass : public Pass
 {
 public:
-    WaterPass(Device* device);
+    WaterPass(Device* device, const bool hasReflectPass);
     ~WaterPass();
 
 	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
     float GetSeaLevel() const;
+    const bool HasReflectPass() const { return m_hasReflectPass; }
 
 protected:
     // Pass interface
@@ -130,4 +131,5 @@ private:
     ReflectionPixelCB         m_reflectionPixelCBCopy;
 
     glm::matrix     m_landscapeMatrix;
+    bool            m_hasReflectPass;
 };
