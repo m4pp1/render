@@ -304,7 +304,7 @@ public class SampleLauncherActivity extends AppCompatActivity
         args.add(sampleId);
         for(Option option : options)
             if (option.state)
-                args.add(option.arg);
+                args.add("--" + option.arg);
         setArguments(args);
 
         // launch activity

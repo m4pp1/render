@@ -64,12 +64,12 @@ RenderApplication::RenderApplication()
     m_options.m_shadows = false;
 #endif
 
-    m_applicationOptions.push_back(ApplicationOption("--culling", "Object culling", m_options.m_culling));
-    m_applicationOptions.push_back(ApplicationOption("--deferred", "Deferred rendering", m_options.m_deferred));
-    m_applicationOptions.push_back(ApplicationOption("--tiled_lighting", "Tiled lighting", m_options.m_tiledLighting));
-    m_applicationOptions.push_back(ApplicationOption("--halfres", "Half-resolution", m_options.m_halfRes));
-    m_applicationOptions.push_back(ApplicationOption("--postproc", "Post-process", m_options.m_postProc));
-    m_applicationOptions.push_back(ApplicationOption("--shadows", "Shadows", m_options.m_shadows));
+    m_applicationOptions.push_back(ApplicationOption("culling", "Object culling", m_options.m_culling));
+    m_applicationOptions.push_back(ApplicationOption("deferred", "Deferred rendering", m_options.m_deferred));
+    m_applicationOptions.push_back(ApplicationOption("tiled_lighting", "Tiled lighting", m_options.m_tiledLighting));
+    m_applicationOptions.push_back(ApplicationOption("halfres", "Half-resolution", m_options.m_halfRes));
+    m_applicationOptions.push_back(ApplicationOption("postproc", "Post-process", m_options.m_postProc));
+    m_applicationOptions.push_back(ApplicationOption("shadows", "Shadows", m_options.m_shadows));
 
 #if !defined(USE_DEFERRED_RENDERER)
     m_options.m_deferred = false;
@@ -101,12 +101,8 @@ void RenderApplication::LoadOptions(int& defaultSample)
     if (const char* value = reader.Get("sample"))
         m_chosenSample = atoi(value); // m_samples[] not populated yet, so don't validate now
 
-    reader.GetBool("culling", m_options.m_culling);
-    reader.GetBool("deferred", m_options.m_deferred);
-    reader.GetBool("tiledLighting", m_options.m_tiledLighting);
-    reader.GetBool("postProc", m_options.m_postProc);
-    reader.GetBool("halfRes", m_options.m_halfRes);
-    reader.GetBool("shadows", m_options.m_shadows);
+    for (ApplicationOption& option : m_applicationOptions)
+        reader.GetBool(option.m_arg, option.m_state);
 }
 
 void RenderApplication::SaveOptions()
@@ -119,12 +115,8 @@ void RenderApplication::SaveOptions()
         fprintf(fout, "sample=%d\n", m_chosenSample);
 
         // options
-        fprintf(fout, "culling=%d\n", m_options.m_culling);
-        fprintf(fout, "deferred=%d\n", m_options.m_deferred);
-        fprintf(fout, "tiledLighting=%d\n", m_options.m_tiledLighting);
-        fprintf(fout, "postProc=%d\n", m_options.m_postProc);
-        fprintf(fout, "halfRes=%d\n", m_options.m_halfRes);
-        fprintf(fout, "shadows=%d\n", m_options.m_shadows);
+        for (ApplicationOption& option : m_applicationOptions)
+            fprintf(fout, "%s=%d\n", option.m_arg, option.m_state);
 
         fclose(fout);
     }
@@ -285,20 +277,25 @@ void RenderApplication::SetArguments(const std::vector<std::string>& arguments)
     for (int i = 0; i < arguments.size(); )
     {
         const std::string& arg = arguments[i++];
+        const char* argcstr = arg.c_str();
+        if (!strncmp(argcstr, "--", 2))
+        {
+            argcstr += 2;
 
-        if (arg == "--sample")
-        {
-            if (i < arguments.size())
+            if (!strcmp(argcstr, "sample"))
             {
-                const std::string& param = arguments[i++];
-                m_chosenSample = atoi(param.c_str());
+                if (i < arguments.size())
+                {
+                    const std::string& param = arguments[i++];
+                    m_chosenSample = atoi(param.c_str());
+                }
             }
-        }
-        else
-        {
-            for (ApplicationOption& option : m_applicationOptions)
-                if (option.m_arg == arg)
-                    option.m_state = true;
+            else
+            {
+                for (ApplicationOption& option : m_applicationOptions)
+                    if (!strcmp(argcstr, option.m_arg))
+                        option.m_state = true;
+            }
         }
     }
 

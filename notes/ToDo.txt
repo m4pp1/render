@@ -981,6 +981,7 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
       - [TODO] ASTC support, caps check
     - find a way to get water working without depth clip
     - // TODO: replace with 'caps' abstraction
+    - can probably fake depth clip with discard
   - validation could be an option
 - persistent options (android and windows)
 - fix vulkan source view & shader debugging in renderdoc
@@ -1002,3 +1003,7 @@ x deferred broken. also
   x VK_KHR_maintenence4 (probably query for this and use if available, afaik 1.1 should have enabled it)
   - also several layout issues on "specular" sample
   - they don't catch in debugutils either, though debugutils was getting some 'verbose' log messages which i think i don't print
+- raymarch pixel fails if shadows enabled, i think: can't write finalColor
+  // TODO: only works in forward rendering
+- terrain: lighting differences between deferred and foward. possibly shadows and ambient term
+  

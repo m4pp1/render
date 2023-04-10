@@ -383,6 +383,6 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 
     //colour.rg = dir;
 
-    // only works in forward rendering
+    // TODO: only works in forward rendering
     Output.finalColour = colour;
 }

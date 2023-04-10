@@ -327,11 +327,17 @@ int APIENTRY wWinMain(
         std::vector<std::string> args;
         args.push_back("--sample");
         args.push_back(std::to_string(g_sampleToRun));
+
         for (size_t o = 0; o < options.size(); ++o)
         {
             const ApplicationOption& option = options[o];
             if (g_options[o])
-                args.push_back(option.m_arg);
+            {
+                char argText[256];
+                sprintf(argText, "--%s", option.m_arg);
+
+                args.push_back(argText);
+            }
         }
         gApplication->SetArguments(args);
 
