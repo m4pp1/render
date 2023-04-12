@@ -1014,6 +1014,9 @@ x deferred broken. also
   - triss lighting (same on ladybug, related to 'lights in scene'?)
   - normals scene wrong?
   x karen has coloured specular, but this doesn't seem to work (see deferred)
+  - karen has weird lighting artifacts down the centre. visible in gbuffer.normal. 
+    - is this assimp normal building (it already has normals, so seems unlikely)
+    - or something like.. i'm ignoring winding order specified somewhere
   - ladybird: only one dir light is rendered
   - some weird ao issues on sponza, even discounting edges (see rhs wall)
 - something using bloom on android

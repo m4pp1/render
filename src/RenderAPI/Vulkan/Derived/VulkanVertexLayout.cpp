@@ -25,7 +25,7 @@ struct Format
     { VK_FORMAT_R32G32_SFLOAT,              2 * 4 },    // Format_Float2
     { VK_FORMAT_R32G32B32_SFLOAT,           3 * 4 },    // Format_Float3
     { VK_FORMAT_R32G32B32A32_SFLOAT,        4 * 4 },    // Format_Float4
-    { VK_FORMAT_A2R10G10B10_UNORM_PACK32,   4 },        // Format_XYZ10W2 << pretty sure the bit order is wrong here
+    { VK_FORMAT_A2B10G10R10_UNORM_PACK32,   4 },        // Format_XYZ10W2 << from the name i'd assume this needs more swizzling, but just swapping RB seems ok for W2MeshMesh
     { VK_FORMAT_R8G8B8A8_UNORM,             4 },        // Format_Byte4
 };
 

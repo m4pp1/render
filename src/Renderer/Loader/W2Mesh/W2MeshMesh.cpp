@@ -244,6 +244,21 @@ void ProcessChunks(const LoadContext& ctx, std::vector<MeshInfo>& meshInfoArray)
     }
 }
 
+// fix cursed DXGI_FORMAT_R10G10B10A2_UNORM -> VK_FORMAT_A2R10G10B10_UNORM_PACK32 mapping
+void FixR10G10B10A2(u8* buffer)
+{
+    u32* u32buffer = (u32*)buffer;
+    u32 data = *u32buffer;
+
+    u32 r = (data >> 22);
+    u32 g = (data >> 12) & 0x3ff;
+    u32 b = (data >>  2) & 0x3ff;
+    u32 a = (data & 3);
+
+    data = (a << 30) | (r << 20) | (g << 10) | b;
+    *u32buffer = data;
+}
+
 // bool CW3ENTMeshFileLoader::W3_ReadBuffer(io::IReadFile* file, SBufferInfos bufferInfos, SMeshInfos meshInfos)
 bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshInfo& meshInfo, const std::vector<GenericMaterialSetup> materials)
 {
@@ -343,6 +358,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
     {
         u8* buffer = verts[i].normtang;
         fread(buffer, 1, 8, bufferFin);
+#if defined(VULKAN) && 0 // doesn't seem to be necessary, but keeping as i don't want to have to go through this again ;)
+        FixR10G10B10A2(buffer + 0);
+        FixR10G10B10A2(buffer + 4);
+#endif
     }
 
     fseek(bufferFin, cookedData.indexBufferOffs + bufferInfo.indicesOffset + firstIndexOffset * 2, SEEK_SET);
