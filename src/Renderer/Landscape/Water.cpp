@@ -26,6 +26,14 @@
 #define WATER_PER_PIXEL_NORMAL
 #define WATER_USE_NORMAL_MAP_ARRAY
 
+// - use a downscaled copy of the original image as input
+//   rather than (full resolution) copying the original then using depth test to only draw the water over the top.
+// - i always resented doing this as it reduces the quality of what you see beneath the water, 
+//   but it does save fill rate, which is becoming quite a problem on mobile
+// - could become an option instead of a define (or a platform ifdef)
+// - doesn't help a lot on android (tiled rendering?) but worth keeping as a backup
+//#define WATER_USE_LOWRES_SOURCE
+
 int WaterPass::m_subDiv = 256;
 
 WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass)
@@ -196,7 +204,11 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasRefl
 
 void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
+#ifdef WATER_USE_LOWRES_SOURCE
+    const char* downscaleTarget = "downscaleTarget";
+#else
     const char* refractTarget = "refractTarget";
+#endif
     const char* linearDepthTarget = "linearDepth";
 
     const char* waterSurfaceTexture = "terrain/seamless-water-texture-animation-design-ideas-1.png";
@@ -205,7 +217,13 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup setup(templateData, "refract-fill-bg-copy");
         setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+#ifdef WATER_USE_LOWRES_SOURCE
+        const int downscale = 2;
+        setup.AddColourOutput(downscaleTarget);
+        setup.SetSize(templateData.m_width / downscale, templateData.m_height / downscale);
+#else
         setup.AddColourOutput(refractTarget);
+#endif
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         subPassSetups.push_back(setup);
@@ -265,10 +283,18 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     {
         SubPassSetup setup(templateData, "refract-water");
         Helper::AddWaterFileInputs(setup);
+#ifdef WATER_USE_LOWRES_SOURCE
+        setup.AddFragColourPassInput("g_backgroundTexture", downscaleTarget);
+#else
         setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
+#endif
         setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
+#ifdef WATER_USE_LOWRES_SOURCE
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
+#else
         setup.AddColourOutput(refractTarget, BlendMode_None, LoadOp_Load);
+#endif
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
         setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
@@ -285,7 +311,11 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         SubPassSetup setup(templateData, "reflect-water");
         Helper::AddWaterFileInputs(setup);
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
+#ifdef WATER_USE_LOWRES_SOURCE
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Alpha, Pass::LoadOp_Load);
+#else
         setup.AddColourOutput(refractTarget, BlendMode_Alpha, Pass::LoadOp_Load);
+#endif
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
         setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(FragShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
