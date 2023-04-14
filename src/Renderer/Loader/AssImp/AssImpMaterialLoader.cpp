@@ -312,7 +312,18 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                 size_t offset = strlen(name) - strlen("_dif.tga");
                 char* ext = name + offset;
 
+                #if 0 // we need something like this, as mentioned above we're missing refs, but there are definitely two normal maps
+                static int i = 0;
+
+                if ((i % 2)==0)
+                    strcpy(ext, "_norm.tga");
+                else
+                    strcpy(ext, "2_norm.tga");
+                i++;
+                #else
                 strcpy(ext, "_norm.tga");
+                #endif
+
                 if (FileSystem::Exists(name))
                 {
                     GenericMaterialTextureSetup normalSetup(GenericMaterialSlotID_Normal0);
