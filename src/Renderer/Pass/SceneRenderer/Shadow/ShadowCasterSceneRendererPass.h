@@ -24,7 +24,7 @@ class ShadowCasterSceneRendererPass : public SceneRendererPass
 public:
     friend struct ShadowCallback;
 
-    static constexpr bool WriteColourBuffer = true; // enable for debugging
+    static constexpr bool WriteColourBuffer = false; // enable for debugging
 
     ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
