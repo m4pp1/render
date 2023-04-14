@@ -8,7 +8,7 @@
 #include "WaterShared.hlsl"
 #include "Lighting.hlsl"
 
-#define STRIPPED_DOWN
+#define STRIPPED_DOWN // hmm, normal writes for a transparent is kinda optimistic ;P
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + 4, DescriptorSet_Material) cbuffer cbData : register(b4)
 {
@@ -62,6 +62,9 @@ PixelOut main(WaterVertexToPixel input)
     // - fragment position (water surface)
     // ie. we don't need any raymarching, we have the two positions already
     float terrainDepth = g_depthTexture.Sample(g_depthSampler, screenPos.xy).r;
+#ifdef LINEARISE_DEPTH
+    terrainDepth = GetLinearDepth(terrainDepth);
+#endif
     float waterDepth = input.posView.z;
     float distScale = terrainDepth - waterDepth;
     distScale = saturate(distScale / g_distScaleDiv);

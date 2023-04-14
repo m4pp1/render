@@ -34,6 +34,9 @@
 // - doesn't help a lot on android (tiled rendering?) but worth keeping as a backup
 //#define WATER_USE_LOWRES_SOURCE
 
+// unnecessary
+//#define WATER_LINEARISE_DEPTH_PASS
+
 int WaterPass::m_subDiv = 256;
 
 WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass)
@@ -209,7 +212,10 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 #else
     const char* refractTarget = "refractTarget";
 #endif
+
+#ifdef WATER_LINEARISE_DEPTH_PASS
     const char* linearDepthTarget = "linearDepth";
+#endif
 
     const char* waterSurfaceTexture = "terrain/seamless-water-texture-animation-design-ideas-1.png";
 
@@ -229,6 +235,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         subPassSetups.push_back(setup);
     }
 
+#ifdef WATER_LINEARISE_DEPTH_PASS
     // duplicate depth buffer (we'll need to sample it and use it for depth testing)
     {
         SubPassSetup setup(templateData, "refract-depth-copy");
@@ -238,6 +245,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.SetFragShader("LineariseDepthPixel.hlsl");
         subPassSetups.push_back(setup);
     }
+#endif
 
     char waterVertDefines[512] = "VERTEX_SHADER";
     char waterFragDefines[512] = "PIXEL_SHADER";
@@ -249,6 +257,11 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 #ifdef WATER_USE_NORMAL_MAP_ARRAY
     strcat(waterVertDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
     strcat(waterFragDefines, ",WATER_USE_NORMAL_MAP_ARRAY");
+#endif
+
+#ifdef WATER_LINEARISE_DEPTH_PASS
+#else
+    strcat(waterFragDefines, ",LINEARISE_DEPTH");
 #endif
 
     struct Helper
@@ -288,7 +301,12 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 #else
         setup.AddFragColourPassInput("g_backgroundTexture", SubPassSetup::AttachmentNameSource);
 #endif
+#ifdef WATER_LINEARISE_DEPTH_PASS
         setup.AddFragColourPassInput("g_depthTexture", linearDepthTarget);
+#else
+        setup.AddFragColourPassInput("g_depthTexture", SubPassSetup::AttachmentNameDepth);
+        setup.SetDepthWrite(false);
+#endif
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
 #ifdef WATER_USE_LOWRES_SOURCE
         setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
