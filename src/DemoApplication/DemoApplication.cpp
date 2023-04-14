@@ -401,17 +401,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         WaterPass* waterPass = nullptr;
         if (sample.m_terrainTest && m_options.m_terrainWater)
         {
-            if (m_options.m_deferred && m_options.m_halfRes)
-            {
-                // in this case, in refract-water pass
-                // refractTarget & g_depthTexture are full resolution
-                // depth and g_backgroundTexture are not
-            }
-            else
-            {
-                waterPass = new WaterPass(m_device, deviceSupportsClipDistance);
-                m_passChain->Setup_AddPass(waterPass);
-            }
+            waterPass = new WaterPass(m_device, deviceSupportsClipDistance, m_options.m_deferred && m_options.m_halfRes);
+            m_passChain->Setup_AddPass(waterPass);
         }
 
         m_debugPass = new DebugPass;

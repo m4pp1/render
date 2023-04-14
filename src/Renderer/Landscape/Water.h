@@ -18,7 +18,7 @@ class Material;
 class WaterPass : public Pass
 {
 public:
-    WaterPass(Device* device, const bool hasReflectPass);
+    WaterPass(Device* device, const bool hasReflectPass, const bool halfResolution);
     ~WaterPass();
 
 	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
@@ -132,4 +132,6 @@ private:
 
     glm::matrix     m_landscapeMatrix;
     bool            m_hasReflectPass;
+    bool            m_halfResolutionTarget;
+    bool            m_halfResolutionDepthBuffer;
 };

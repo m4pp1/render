@@ -39,10 +39,16 @@
 
 int WaterPass::m_subDiv = 256;
 
-WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass)
+WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass, const bool halfResolution)
     : Pass("water")
     , m_hasReflectPass(hasReflectPass)
+    , m_halfResolutionTarget(halfResolution)
+    , m_halfResolutionDepthBuffer(halfResolution)
 {
+#ifdef WATER_USE_LOWRES_SOURCE
+    m_halfResolutionTarget = true;
+#endif
+
     //
     // setup constant buffers
     //
@@ -217,19 +223,26 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     const char* linearDepthTarget = "linearDepth";
 #endif
 
+    int downscale = m_halfResolutionTarget ? 2 : 1;
+    unsigned int w = templateData.m_width / downscale;
+    unsigned int h = templateData.m_height / downscale;
+
     const char* waterSurfaceTexture = "terrain/seamless-water-texture-animation-design-ideas-1.png";
 
     // duplicate source (so we have non-water geometry as a background)
     {
+#ifdef WATER_USE_LOWRES_SOURCE
+        SubPassSetup setup(templateData, "bg-downscale");
+#else
         SubPassSetup setup(templateData, "refract-fill-bg-copy");
+#endif
         setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
 #ifdef WATER_USE_LOWRES_SOURCE
-        const int downscale = 2;
         setup.AddColourOutput(downscaleTarget);
-        setup.SetSize(templateData.m_width / downscale, templateData.m_height / downscale);
 #else
         setup.AddColourOutput(refractTarget);
 #endif
+        setup.SetSize(w, h);
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         subPassSetups.push_back(setup);
@@ -317,6 +330,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.SetRenderCallback(PassID_Refraction);
+        //setup.SetSize(w, h);
         if (!m_hasReflectPass)
             setup.SetIsResult();
         subPassSetups.push_back(setup);
@@ -396,8 +410,12 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matri
 
 void WaterPass::UpdateScreenSize(Device* device)
 {
-    m_refractionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
-    m_reflectionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / device->GetWidth(), 1.0f / device->GetHeight());
+    int downscale = m_halfResolutionDepthBuffer ? 2 : 1;
+    unsigned int w = device->GetWidth()  / downscale;
+    unsigned int h = device->GetHeight() / downscale;
+
+    m_refractionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / w, 1.0f / h);
+    m_reflectionPixelCBCopy.m_oneOverScreenSize = glm::vec2(1.0f / w, 1.0f / h);
 }
 
 //void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const
