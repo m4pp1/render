@@ -33,6 +33,46 @@ DebugPass::~DebugPass()
     delete m_debugQueue;
 }
 
+void DebugPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+{
+    const char* overlayTarget = SubPassSetup::AttachmentNameSource;
+
+    {
+        SubPassSetup setup(templateData, "debug with depthtest");
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
+        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        setup.SetRenderCallback(Callback_DepthTest);
+        subPassSetups.push_back(setup);
+    }
+
+    unsigned int downscale = Device::Get()->GetDownscale();
+    if (downscale)
+    {
+        // HACK: because we SetSize(), technically all subsequent renders to this target will 
+        // have the wrong TemplateData.m_width/height - see comment in PassChain::Attach_AddPass().
+        // in practice, only our overlay pass and copy remain and they don't read them.
+        // TODO: at a push i think it might be possible to use target the backbuffer here
+        //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
+        overlayTarget = "debugNativeResOutput";
+
+        SubPassSetup setup(templateData, "upscale to native");
+        setup.SetSize(templateData.m_width * downscale, templateData.m_height * downscale);
+        setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        setup.AddColourOutput(overlayTarget);
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        subPassSetups.push_back(setup);
+    }
+
+    {
+        SubPassSetup setup(templateData, "debug overlay");
+        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
+        setup.SetRenderCallback(Callback_Overlay);
+        setup.SetIsResult();
+        subPassSetups.push_back(setup);
+    }
+}
+
 void DebugPass::Init(Device* device)
 {
     m_texture = TextureManager::DEBUG_GetNext(nullptr);
@@ -299,11 +339,16 @@ void DebugPass::SetCamera(Camera* camera)
 // called at start of Pass
 void DebugPass::Begin(Device* device)
 {
+    // HACK: PreRender() gets called per subpass, but isn't told the subpass index, so we have to hack something in
+    m_hackSubPassIndex = 0;
 }
 
 // SubPass PreRender
 void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputTextures)
 {
+    if (m_hackSubPassIndex > 0)
+        return;
+
     // basic validation check
     m_texture = TextureManager::DEBUG_ValidateTexture(m_texture);
 
@@ -362,14 +407,25 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
 {
     assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
 
-    RenderDebugQueue();
+    switch (renderData.m_callbackID)
+    {
+    case Callback_DepthTest:
+        RenderDebugQueue();
 
-    DebugLocator::RenderAll(device);
-    DebugText::RenderAll(device);
-    DebugLine::RenderAll(device);
-    DebugSphere::RenderAll(device);
-    DebugBounds::RenderAll(device);
-    DebugQuad::RenderAll(device);
+        DebugLocator::RenderAll(device);
+        DebugLine::RenderAll(device);
+        DebugSphere::RenderAll(device);
+        DebugBounds::RenderAll(device);
+        break;
+
+    case Callback_Overlay:
+        // anything we want at full resolution, which doesn't depth test goes here
+        DebugText::RenderAll(device);
+        DebugQuad::RenderAll(device);
+        break;
+    }
+
+    m_hackSubPassIndex++;
 }
 
 // called at end of Pass

@@ -110,6 +110,7 @@ public:
     static const float s_specPowerRangeMax;
 
     void SetDownscale(const int downscale); // may not be applied, depends on DeviceOptions.h
+    const unsigned int GetDownscale() { return m_downscale; }
     const unsigned int GetUnscaledWidth() const { return m_width; }
     const unsigned int GetUnscaledHeight() const { return m_height; }
     const unsigned int GetWidth() const { return m_width / m_downscale; }

@@ -32,16 +32,7 @@ public:
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
-    {
-        SubPassSetup setup(templateData, "debug");
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
-        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
-        setup.SetRenderCallback(0);
-        setup.SetIsResult();
-        subPassSetups.push_back(setup);
-    }
-
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
     void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
@@ -53,6 +44,12 @@ protected:
 private:
     void NextTexture();
     void RenderDebugQueue();
+
+    enum CallbackID
+    {
+        Callback_DepthTest,
+        Callback_Overlay,
+    };
 
     char m_statusText[256];
 
@@ -71,4 +68,5 @@ private:
     int m_lastButtons;
 
     DebugQueue* m_debugQueue;
+    int m_hackSubPassIndex;
 };
