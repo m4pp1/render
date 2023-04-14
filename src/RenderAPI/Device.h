@@ -109,8 +109,11 @@ public:
     static const float s_specPowerRangeMin;
     static const float s_specPowerRangeMax;
 
-    const unsigned int GetWidth() const { return m_width; }
-    const unsigned int GetHeight() const { return m_height; }
+    void SetDownscale(const int downscale); // may not be applied, depends on DeviceOptions.h
+    const unsigned int GetUnscaledWidth() const { return m_width; }
+    const unsigned int GetUnscaledHeight() const { return m_height; }
+    const unsigned int GetWidth() const { return m_width / m_downscale; }
+    const unsigned int GetHeight() const { return m_height / m_downscale; }
     float GetAspect() const { return (float)m_width / (float)m_height; }
     
     // TODO: replace with 'caps' abstraction
@@ -270,6 +273,7 @@ private:
 
     unsigned int m_width;
     unsigned int m_height;
+    unsigned int m_downscale = 1;
     LightingConfig m_lightingConfig;
     IShadowCallback* m_shadowCallback;
 

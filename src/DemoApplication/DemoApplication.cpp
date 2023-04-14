@@ -9,6 +9,7 @@
 #include "DemoApplication/StubPass.h"
 #include "DemoApplication/UnitCube.h"
 #include "DemoApplication/IniRead.h"
+#include "RenderAPI/DeviceOptions.h"
 
 float ambient = 0.2f; // note: overridden by Sample
 
@@ -304,6 +305,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     #endif
     //redo:
     m_device = new Device(initData, lightingConfig, &m_resourcesWrapper); // additional scope block to ensure device is destructed last
+    if (m_options.m_halfRes)
+        m_device->SetDownscale(2);
+
     {
         bool deviceSupportsClipDistance = false;// m_device->SupportsClipDistance();
 
@@ -381,7 +385,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         if (m_options.m_deferred)
         {
             VelocityFormat velocityFormat = VelocityFormat_None;
-            int downscale = m_options.m_halfRes ? 2 : 1;
+            int downscale = UseGBufferOnlyHalfRes() ? 2 : 1;
 
             #ifdef USE_TAA
             if (m_options.m_postProc)
@@ -401,7 +405,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         WaterPass* waterPass = nullptr;
         if (sample.m_terrainTest && m_options.m_terrainWater)
         {
-            waterPass = new WaterPass(m_device, deviceSupportsClipDistance, m_options.m_deferred && m_options.m_halfRes);
+            waterPass = new WaterPass(m_device, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
             m_passChain->Setup_AddPass(waterPass);
         }
 
@@ -657,7 +661,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     float dt = frameStatsHelper.BeginTick(lastFrameStats);
     Timer tickTicker;
 
-    uint oldWidth = m_device->GetWidth(), oldHeight = m_device->GetHeight();
+    uint oldWidth = m_device->GetWidth(), oldHeight = m_device->GetHeight(); // nb. these are *scaled* dimensions
 
 #ifdef USE_STUB_PASS
     m_device->BeginFrame();
@@ -709,7 +713,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     #endif
 
     glm::vec2 resolution((float)oldWidth, (float)oldHeight);
-    resolution /= ((m_options.m_deferred && m_options.m_halfRes) ? 2.0f : 1.0f);
+    resolution /= UseGBufferOnlyHalfRes() ? 2.0f : 1.0f;
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
     m_debugPass->SetStats(lastFrameStats, resolution); // render stats
@@ -895,4 +899,14 @@ void RenderApplication::SetDeferredLightsOnViewLighting(ViewLighting& viewLighti
     viewLighting.SetDeferredLights(deferredLights, numDeferredLights);
 
     time += dt;
+}
+
+
+bool RenderApplication::UseGBufferOnlyHalfRes() const
+{
+#ifdef DEVICE_USE_DOWNSCALE
+    return false;
+#else
+    return m_options.m_deferred && m_options.m_halfRes;
+#endif
 }

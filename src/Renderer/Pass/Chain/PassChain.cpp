@@ -58,6 +58,7 @@ SubPass* PassChain::Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSu
 {
     assert(!m_attached);
 
+    // this gets the scaled resolution, ultimately we may need something like Pass::GetNeedsNativeResolution() to force this
     Pass::TemplateData templateData;
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();

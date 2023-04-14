@@ -266,7 +266,7 @@ void Vulkan::Attach()
     default: break;
     }
     glm::matrix mat = glm::rotate(glm::identity_matrix(), glm::radians(degrees), glm::vec3(0, 0, 1));
-    Log("rotation: %f degrees, %d x %d\n", degrees, g_device->GetWidth(), g_device->GetHeight());
+    Log("rotation: %f degrees, %d x %d\n", degrees, g_device->GetUnscaledWidth(), g_device->GetUnscaledHeight());
     g_device->SetPreRotateMatrix(mat);
 
     //
@@ -784,8 +784,8 @@ void Vulkan::Present(bool isQuitting)
             m_windowSurface.Get(),
             &surface_properties));
 
-    if (surface_properties.currentExtent.width != g_device->GetWidth() ||
-        surface_properties.currentExtent.height != g_device->GetHeight() ||
+    if (surface_properties.currentExtent.width  != g_device->GetUnscaledWidth() ||
+        surface_properties.currentExtent.height != g_device->GetUnscaledHeight() ||
         surface_properties.currentTransform != m_swapChain.GetTransform())
     {
         Log("stale data\n");

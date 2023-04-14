@@ -86,6 +86,8 @@ private:
     void LoadOptions(int& defaultSample);
     void SaveOptions();
 
+    bool UseGBufferOnlyHalfRes() const;
+
     std::vector<ApplicationOption> m_applicationOptions;
 
     struct Sample

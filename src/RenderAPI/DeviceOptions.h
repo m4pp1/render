@@ -15,3 +15,8 @@
 //   in the last zip, DeviceManager.cpp specifies a UNORM_SRGB backbuffer format
 //   passed to dx swapchain create
 #define SRGB_PRESENT
+
+// it's possible to downscale the target, 
+// assumption is this will be used to render the entire passchain at a reduced resolution
+// then it'll be scaled up when applied to the swapchain
+#define DEVICE_USE_DOWNSCALE

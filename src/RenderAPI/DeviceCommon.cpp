@@ -76,6 +76,17 @@ void Device::DoneCommon()
 //
 //
 
+void Device::SetDownscale(const int downscale)
+{
+#ifdef DEVICE_USE_DOWNSCALE
+    m_downscale = downscale;
+#endif
+}
+
+//
+//
+//
+
 void Device::RegisterInitable(DeviceInitable* initable)
 {
     m_initables.push_back(initable);
