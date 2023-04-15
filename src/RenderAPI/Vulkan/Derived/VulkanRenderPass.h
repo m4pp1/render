@@ -54,13 +54,16 @@ private:
 
         struct Transition
         {
-            Transition(VkImageLayout from, VkImageLayout to, bool isOutput, bool isAuto) : m_from(from), m_to(to), m_isOutput(isOutput), m_isAuto(isAuto) {}
+            Transition(VkImageLayout from, VkImageLayout need, VkImageLayout to, bool isOutput, bool isAuto, bool isFirstInputUse) 
+                : m_from(from), m_need(need), m_to(to), m_isOutput(isOutput), m_isAuto(isAuto), m_isFirstInputUse(isFirstInputUse) {}
             Transition() {}
 
             VkImageLayout           m_from;
+            VkImageLayout           m_need;
             VkImageLayout           m_to;
             bool                    m_isOutput;
             bool                    m_isAuto;
+            bool                    m_isFirstInputUse;
         };
 
         RenderPassSetup             m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations

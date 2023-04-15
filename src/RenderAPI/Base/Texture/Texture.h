@@ -24,6 +24,7 @@ public:
     static const uint Flag_SNORM        = 0x0002; // texture uses signed normals, ie. when you read values they'll come out -1 to 1 (rather than 0 to 1)
     static const uint Flag_Present      = 0x0004;
     static const uint Flag_Dynamic      = 0x0008; // currently only used on vulkan
+    static const uint Flag_PassChain    = 0x0010; // created by (and logically owned) PassChain
 
     const std::string& GetName() const { return m_name; }
     const Type& GetType() const { return m_type; }
@@ -35,6 +36,7 @@ public:
     const uint GetNumLayers() const { return m_numLayers; }
     const uint GetFlags() const { return m_flags; }
     const bool IsDynamic() const { return m_flags & Flag_Dynamic; }
+    void SetPassChainOwned() { m_flags |= Flag_PassChain; } // should probably aim to keep dynamic flag assignments to a minimum
 
     void Resize(uint width, uint height) { m_width = width; m_height = height; } // internal use only
 

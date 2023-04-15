@@ -308,7 +308,34 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         if (m_renderPassSetup.m_fakePass)
             ; // USE_FAKE_RENDER_PASSES: this is getting increasingly awful, but ignore the check and assume we're already in attachment_optimal
         else
-            image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
+        {
+            if (transition.m_from != transition.m_need)
+            {
+                // this should be a fairly exceptional case, first use this frame for a texture which would normally be written before being read
+                assert(transition.m_isFirstInputUse);
+
+                if (transition.m_isAuto)
+                {
+                    image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
+                    image.SetImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_need);
+                }
+                else
+                {
+                    bool isDepthStencil = (tex->GetType() == Texture::DepthBuffer);
+                    VkImageAspectFlagBits vkAspect = isDepthStencil ? VkImageAspectFlagBits(VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_COLOR_BIT;
+                    image.TransitionImageLayout(commandBuffer->Get(),
+                        baseMip, numMips, baseLayer, numLayers,
+                        image.m_format,
+                        transition.m_from,
+                        transition.m_need,
+                        vkAspect);
+                }
+            }
+            else
+            {
+                image.CheckImageLayout(baseMip, numMips, baseLayer, numLayers, transition.m_from);//assert(image.m_imageLayout == transition.m_from);
+            }
+        }
         #else
         assert(transition.m_from == VK_IMAGE_LAYOUT_UNDEFINED || image.m_imageLayout == transition.m_from);
         #endif
@@ -399,7 +426,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
                 vkAspect);
         }
 #else
-        if (transition.m_from == transition.m_to)
+        if (transition.m_need == transition.m_to)
             continue;
 
         uint32_t baseMip, numMips, baseLayer, numLayers;
@@ -607,7 +634,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     struct AttachmentAndFlag
     {
         VkAttachmentDescription attachment;
+        VkImageLayout needLayout;
         bool canBind;
+        bool isFirstUse;
     };
     std::vector<AttachmentAndFlag> inputAttachments;
     for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
@@ -623,14 +652,18 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         inputAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         inputAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
+        //if (deviceTexture->GetName() == "mainShadowDepth")
+        //    deviceTexture = deviceTexture;
         if (input.m_isFirstUse)
         {
-            assert(!input.IsDepthStencil());
-            // if the first use of a texture is a read (ie. nothing has written to it previously this frame)
-            // then we must assume it was written on a previous frame
-            // and since all textures are transitioned to VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL at the end of the frame
-            // we can safely assume that's the state it will be in
-            inputAttachment.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            // reasonable 'first use this frame' layout
+            // used render targets are transitioned back to 'write' at the end of the frame by PassChain::Attach_SetNextLayoutsFromNeedLayouts()
+            bool isTarget =
+                deviceTexture->GetType() == Texture::RenderTarget ||
+                deviceTexture->GetType() == Texture::DepthBuffer;
+            TextureLayout firstUseLayout = isTarget ? TextureLayout_Write : TextureLayout_Read;
+
+            inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(firstUseLayout, input.IsDepthStencil());
         }
         else
             inputAttachment.initialLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.IsDepthStencil());
@@ -638,7 +671,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
         AttachmentAndFlag aaf;
         aaf.attachment = inputAttachment;
+        aaf.needLayout = VulkanTexture::StaticTextureLayoutToVkLayout(input.m_needLayout, input.IsDepthStencil()); // generally this will be initialLayout
         aaf.canBind = input.m_canBindAsInput;
+        aaf.isFirstUse = input.m_isFirstUse;
         inputAttachments.push_back(aaf);
     }
 
@@ -647,13 +682,15 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     for (VkAttachmentDescription colorAttachment : colorAttachments)
     {
         attachments.push_back(colorAttachment);
-        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.finalLayout, true, true));
+        transitions.push_back(SetupToPass::Transition(colorAttachment.initialLayout, colorAttachment.initialLayout, colorAttachment.finalLayout, true, true, false));
     }
     for (const AttachmentAndFlag& inputAttachment : inputAttachments)
     {
         if (inputAttachment.canBind)
             attachments.push_back(inputAttachment.attachment);
-        transitions.push_back(SetupToPass::Transition(inputAttachment.attachment.initialLayout, inputAttachment.attachment.finalLayout, false, inputAttachment.canBind));
+        transitions.push_back(SetupToPass::Transition(
+            inputAttachment.attachment.initialLayout, inputAttachment.needLayout, inputAttachment.attachment.finalLayout, false, 
+            inputAttachment.canBind, inputAttachment.isFirstUse));
     }
     //assert(transitions.size() == attachments.size()); << TODO: fix me, doesn't work since inputs are added regardless of their canBind
 

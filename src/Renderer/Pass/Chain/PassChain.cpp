@@ -524,11 +524,16 @@ void PassChain::Attach_SetNextLayoutsFromNeedLayouts()
                 // copy m_needLayout to m_nextLayout
                 ref->m_nextLayout = attachmentState.m_attachmentRef->m_needLayout;
                 #else
-                // leave everything in write state for consistency (primarily for VK_STRICT_INITIAL_LAYOUT)
+                // leave everything in consistent state (primarily for VK_STRICT_INITIAL_LAYOUT)
+                TextureLayout nextLayout = TextureLayout_Write;
                 if (ref->m_flags & AttachmentRef::Flag_IsTempAttachment)
-                    ref->m_nextLayout = TextureLayout_Read; // temps are likely readable textures
-                else
-                    ref->m_nextLayout = TextureLayout_Write;
+                {
+                    // temps are likely readable textures
+                    // unless they were passchain created
+                    if ((ref->m_attachment->m_outputTexture->GetFlags() & Texture::Flag_PassChain) == 0)
+                        nextLayout = TextureLayout_Read;
+                }
+                ref->m_nextLayout = nextLayout;
                 #endif
             }
         }
@@ -674,6 +679,7 @@ void PassChain::Attach_CreateRenderTargets(Device* device)
         }
 
         assert(attachment->m_outputTexture);
+        attachment->m_outputTexture->SetPassChainOwned();
     }
 }
 

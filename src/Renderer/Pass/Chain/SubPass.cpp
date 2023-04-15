@@ -283,9 +283,6 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             input.m_readStencil = ((attachmentRef->m_flags & AttachmentRef::Flag_ReadStencil) != 0);
             input.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
-            if (attachmentRef->m_flags & AttachmentRef::Flag_IsTempAttachment)
-                input.m_isFirstUse = false; // clear this or the RenderPass will ass
-
             renderPassSetup.m_inputs.push_back(input);
         }
 

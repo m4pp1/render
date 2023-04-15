@@ -1038,3 +1038,6 @@ x windows: would be nice if current sample was highlighted
 - debug render depth textures (with range) - would probably have to use readback
 - should be able to see debug shadow casade debug without mucking about with defines
 
+
+quirks
+- iirc subpass has sampler name before attachment, which is fiddly to read in debugger

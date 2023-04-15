@@ -21,7 +21,7 @@ constexpr int ExtraSceneRendererFlags = 0;
 ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
     : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
-    , m_capureCamera(true)
+    , m_captureCamera(true)
     , m_debugQueue(nullptr)
     , m_queuedOrthoZFar(-1)
 {
@@ -158,8 +158,8 @@ void ShadowCasterSceneRendererPass::SetupForCascades(Camera* sceneCamera, const 
     m_sceneCamera = sceneCamera;
 
     if (Input::Pressed('2'))
-        m_capureCamera = true;
-    if (m_capureCamera)
+        m_captureCamera = true;
+    if (m_captureCamera)
     {
         m_shadowCamera = *sceneCamera;
      
@@ -172,8 +172,11 @@ void ShadowCasterSceneRendererPass::SetupForCascades(Camera* sceneCamera, const 
         if (hitPos)
             m_hitPos = *hitPos;
     }
+
+    SetEnabled(m_captureCamera);
+
 #ifdef DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
-    m_capureCamera = false;
+    m_captureCamera = false;
 #endif
 
     m_light = light;
