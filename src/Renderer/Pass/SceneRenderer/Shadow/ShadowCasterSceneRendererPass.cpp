@@ -142,6 +142,9 @@ void ShadowCasterSceneRendererPass::Attach_SetOutputTextures(Device* device, con
 
     Texture* depthTexture = outputTextures[WriteColourBuffer ? 1 : 0];
     device->Shadow_Attach(depthTexture, sampler, m_shadowCallback.m_attachData);
+
+    // force us to render one frame again to ensure we have usable output
+    m_captureCamera = true;
 }
 
 void ShadowCasterSceneRendererPass::Detach(Device* device)
