@@ -23,6 +23,7 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     , m_sceneCamera(nullptr)
     , m_capureCamera(true)
     , m_debugQueue(nullptr)
+    , m_queuedOrthoZFar(-1)
 {
     m_shadowCallback.m_pass = this;
 
@@ -92,7 +93,7 @@ void ShadowCasterSceneRendererPass::InitShadowParams(const bool forceCameraAt, c
 
 void ShadowCasterSceneRendererPass::OverrideZFar(const float zFar)
 {
-    m_shadowConstants.m_cpp.orthoZFar = zFar;
+    m_queuedOrthoZFar = zFar;
 }
 
 void ShadowCasterSceneRendererPass::TweakEventRaised(int id)
@@ -161,7 +162,13 @@ void ShadowCasterSceneRendererPass::SetupForCascades(Camera* sceneCamera, const 
     if (m_capureCamera)
     {
         m_shadowCamera = *sceneCamera;
-        
+     
+        if (m_queuedOrthoZFar > 0)
+        {
+            m_shadowConstants.m_cpp.orthoZFar = m_queuedOrthoZFar;
+            m_queuedOrthoZFar = -1;
+        }
+
         if (hitPos)
             m_hitPos = *hitPos;
     }

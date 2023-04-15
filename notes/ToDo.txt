@@ -983,10 +983,19 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
       x stopgap: remove compressed texture
       - [TODO] ASTC support, caps check
     - find a way to get water working without depth clip
-      can probably fake depth clip with discard?
+      can probably fake depth clip with discard? (note: water reflection has a blur, we don't need this)
     - // TODO: replace with 'caps' abstraction
   - validation could be an option
   - animation
+  - shadows speedup
+    - can we effecitvely bake the shadows (fix the tod), either at startup or literally in a texture
+    - reduce number of passes
+  - get pass timings working (and on-screen)
+  - probably flip the logic of the way tile building works
+    current way is ok for compute
+    but if we instead painted squares based on bounding, it'd be quicker
+
+
 x persistent options (android and windows)
 x fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio
@@ -1011,7 +1020,7 @@ x deferred broken. also
   // TODO: only works in forward rendering
 - terrain: lighting differences between deferred and foward. possibly shadows and ambient term << ssao doesn't work in forward
 - scene bugs
-  - triss lighting (same on ladybug, related to 'lights in scene'?)
+  x triss lighting (same on ladybug, related to 'lights in scene'?) << vulkan/dx normal format mapping issues
   - normals scene wrong?
   x karen has coloured specular, but this doesn't seem to work (see deferred)
   - karen has weird lighting artifacts down the centre. visible in gbuffer.normal. 
@@ -1023,6 +1032,9 @@ x deferred broken. also
 - leak style issues (issues which only ever happen on subsequent runs)
   - LandscapeSampler gets a bad buffer
     [ VUID-vkCmdCopyImageToBuffer-dstBuffer-parameter ] Object: 0x79eabe6eb508 (Type = 9) | Invalid VkBuffer Object 0x79eabe6eb508. The Vulkan spec states: dstBuffer must be a valid VkBuffer handle
-- windows: would be nice if current sample was highlighted
-- debug render tiled lighting
+x windows: would be nice if current sample was highlighted
+- debug render tiled lighting texture (presumably format issues)
 - #TiledMissingDirectionalSupport
+- debug render depth textures (with range) - would probably have to use readback
+- should be able to see debug shadow casade debug without mucking about with defines
+
