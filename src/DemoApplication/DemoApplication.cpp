@@ -309,7 +309,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->SetDownscale(2);
 
     {
-        bool deviceSupportsClipDistance = false;// m_device->SupportsClipDistance();
+        bool deviceSupportsClipDistance = m_device->SupportsClipDistance();
 
         m_camera = new Camera;
         UpdateCameraAspectRatio();

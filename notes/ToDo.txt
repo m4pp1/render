@@ -1002,6 +1002,10 @@ x third_party/CMakeLists.txt isn't in the vs sln # it's not in a great place, bu
 - use directories for hlsl
 - fix god rays on windows
 x shadows should be a flag
+- shadows
+  - fixed resolution version
+    - not working properly with csm
+    - maxDist fudge 
 - lower priority
   - TODO: made UNASSIGNED-BestPractices-pipeline-stage-flags happier (TODO: de-hack)
   - TODO: change DeviceProbe to use same enum method
@@ -1036,6 +1040,7 @@ x windows: would be nice if current sample was highlighted
 - #TiledMissingDirectionalSupport
 - debug render depth textures (with range) - would probably have to use readback
 - should be able to see debug shadow casade debug without mucking about with defines
+- wireframe clearing problems in terrain
 
 quirks
 - iirc subpass has sampler name before attachment, which is fiddly to read in debugger

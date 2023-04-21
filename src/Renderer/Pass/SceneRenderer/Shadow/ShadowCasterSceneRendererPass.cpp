@@ -109,7 +109,7 @@ void ShadowCasterSceneRendererPass::GatherSubPassSetups(const TemplateData& temp
 
     float w = templateData.m_width;
     float h = templateData.m_height;
-#if 0
+#if !defined(ANDROID)
     w /= m_downscale;
     h /= m_downscale;
 #else
