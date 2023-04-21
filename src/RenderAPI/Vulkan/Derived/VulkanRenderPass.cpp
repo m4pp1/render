@@ -450,7 +450,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
                 commandBuffer->Get(),
                 baseMip, numMips, baseLayer, numLayers, 
                 image.m_format,
-                transition.m_from, transition.m_to,
+                transition.m_need, transition.m_to,
                 vkAspect);
         }
 #endif

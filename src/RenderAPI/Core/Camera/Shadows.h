@@ -1,7 +1,11 @@
 #pragma once
 #include "stdafx.h"
 
-#define CASCADING_SHADOW_MAPS
+#if defined(ANDROID) || 0
+    //
+#else
+    #define CASCADING_SHADOW_MAPS
+#endif
 
 class Camera;
 struct Light;

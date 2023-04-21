@@ -994,8 +994,7 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
   - probably flip the logic of the way tile building works
     current way is ok for compute
     but if we instead painted squares based on bounding, it'd be quicker
-
-
+  - i think the hang we get after loading into a level is an detach/attach happening
 x persistent options (android and windows)
 x fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio
@@ -1037,7 +1036,6 @@ x windows: would be nice if current sample was highlighted
 - #TiledMissingDirectionalSupport
 - debug render depth textures (with range) - would probably have to use readback
 - should be able to see debug shadow casade debug without mucking about with defines
-
 
 quirks
 - iirc subpass has sampler name before attachment, which is fiddly to read in debugger

@@ -11,7 +11,10 @@
 #include "Tweak/TweakWindow/TweakWindow.h"
 #include "Renderer/DebugUtil/Options/TweakOptions.h"
 
-#if 1
+#if 0 // fake my phone aspect ratio, for debugging
+const int DisplayW = 540;//1024;
+const int DisplayH = 1115;//768;
+#elif 1
 const int DisplayW = 1600;//1024;
 const int DisplayH = 900;//768;
 #else // test at 4k

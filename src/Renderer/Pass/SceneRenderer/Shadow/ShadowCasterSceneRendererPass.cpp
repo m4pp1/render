@@ -10,7 +10,9 @@
 #include "System/Input.h"
 
 // enable to only capture on startup, or when you press key (helps visualise what we're rendering)
-//#define DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
+#if defined(ANDROID) || 0
+    #define DEBUG_SHADOWS_FREEZE_SCENE_CAMERA
+#endif
 
 #ifdef CASCADING_SHADOW_MAPS
 constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
@@ -105,6 +107,15 @@ void ShadowCasterSceneRendererPass::GatherSubPassSetups(const TemplateData& temp
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
 
+    float w = templateData.m_width;
+    float h = templateData.m_height;
+#if 0
+    w /= m_downscale;
+    h /= m_downscale;
+#else
+    w = h = 2048;
+#endif
+
 #ifdef CASCADING_SHADOW_MAPS
     const int numShadowPasses = ShadowConstants::NumCascades;
 #else
@@ -123,10 +134,12 @@ void ShadowCasterSceneRendererPass::GatherSubPassSetups(const TemplateData& temp
         if (!i) // tbh this is a hack
             setup.SetIsResult();
         setup.SetStencilClear(true); // also force depth clear
-        setup.ReduceSize(m_downscale);
+        setup.SetSize(w, h);
         setup.SetPipelineStateVariant(m_pipelineStateVariant);
         subPassSetups.push_back(setup);
     }
+
+    m_aspectRatio = w / h;
 }
 
 void ShadowCasterSceneRendererPass::Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)

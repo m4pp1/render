@@ -731,12 +731,23 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
     if (m_options.m_shadows)
     {
+        Camera fixedApectRatioCamera(*m_camera);
+        Camera::PerspectiveVars persp;
+        persp.m_aspect = m_shadowCasterSceneRenderPass->GetAspectRatio();
+        persp.m_fovy = m_camera->GetFOV();
+        persp.m_zNear = m_camera->GetZNear();
+        persp.m_zFar = m_camera->GetZFar();
+        fixedApectRatioCamera.SetPerspectiveVars(persp);
+
         bool hitPlane = false;
         glm::vec3 hitPos;
 
         if (sample.m_terrainTest)
         {
-            float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(*m_camera, hitPos);
+            float maxDist = m_landscapeSceneObject->CalculateCameraFarClip(fixedApectRatioCamera, hitPos);
+
+            if (persp.m_aspect == 1.0f)
+                maxDist += 10.0f; // TODO: fixme, manual fudge after forcing aspect ratio
 
             if (maxDist)
             {
@@ -753,8 +764,8 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         }
 
         const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
-        m_shadowCasterSceneRenderPass->SetupForCascades(m_camera, globalLight, hitPlane ? &hitPos : nullptr);
-        m_shadowCasterSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
+        m_shadowCasterSceneRenderPass->SetupForCascades(&fixedApectRatioCamera, globalLight, hitPlane ? &hitPos : nullptr);
+        m_shadowCasterSceneRenderPass->Configure(m_mainView, &fixedApectRatioCamera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
     }
 
     m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);

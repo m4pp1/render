@@ -31,6 +31,7 @@ public:
     ShadowConstants& GetShadowConstants() { return m_shadowConstants; }
     void SetDebugQueue(DebugQueue* debugQueue) { m_debugQueue = debugQueue; }
     void InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum);
+    const float GetAspectRatio() const { return m_aspectRatio; }
     void OverrideZFar(const float zFar);
 
     void SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos);
@@ -66,4 +67,5 @@ private:
     Camera m_lightCamera, m_debugPassCamera; // TODO: we should handle this in DebugPass instead
     glm::vec3 m_hitPos;
     float m_queuedOrthoZFar;
+    float m_aspectRatio;
 };
