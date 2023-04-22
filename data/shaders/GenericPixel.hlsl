@@ -6,6 +6,8 @@
 //--------------------------------------------------------------------------------------
 // Globals
 //--------------------------------------------------------------------------------------
+//#define MONO_SPECULAR_TEXTURE
+
 #ifdef YAY_VULKAN
 #else
 cbuffer cbPerObjectGeneric : register(b1)
@@ -116,6 +118,17 @@ float3 SampleDetailNormal(Texture2D tex, SamplerState samp, float2 uv)
     // TODO: something with g_vDetailPower, g_vDetailRange
     return SampleNormal(tex, samp, uv);
 }
+
+#ifdef SPECULAR_TEXTURE
+float3 SampleSpecular(float2 uv)
+{
+    float3 colour = g_specularTexture.Sample(g_specularSampler, uv);
+#ifdef MONO_SPECULAR_TEXTURE
+    return colour.rrr;
+#endif
+    return colour;
+}
+#endif
 
 //--------------------------------------------------------------------------------------
 // Pixel Shader
@@ -240,11 +253,10 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     Output.diffuseColour = colour;
 
     // specular colour
-    Output.specularColour.rgb = 1.0f;
+    Output.specularColour.rgb = g_vMatSpecularColour;
     #ifdef SPECULAR_TEXTURE
-    Output.specularColour.rgb *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD);// .rrr;
+    Output.specularColour.rgb *= SampleSpecular(SPECULAR_TEXTURE_TEXCOORD);
     #endif
-    Output.specularColour.rgb *= g_vMatSpecularColour;
 
     // specular shininess (power)
     Output.specularColour.a = PackSpecPower(g_vMatSpecularShininess); // tbh, we could do this from cpp
@@ -268,7 +280,7 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     float3 specColour = g_vMatSpecularColour;
 
     #ifdef SPECULAR_TEXTURE
-    specColour *= g_specularTexture.Sample(g_specularSampler, SPECULAR_TEXTURE_TEXCOORD).rrr;
+    specColour *= SampleSpecular(SPECULAR_TEXTURE_TEXCOORD);
     #endif
 
     colour.rgb = ApplyLighting(
