@@ -70,6 +70,39 @@ public class SampleLauncherActivity extends AppCompatActivity
 
         listView = findViewById(R.id.sample_list);
 
+        /* retaining for posterity, though setFlags() call in NativeSampleActivity.onCreate makes any attempt at this redundant
+
+        // setup callback to get cutout size
+        // there are fancier ways to do this, but this works in fairly early android versions
+        //
+        // previous solution was to use ANativeWindow_getHeight(), which gets the display resolution,
+        // then on the first frame in present, we get the size and find the cutout size has been
+        // subtracted, so we need to RecreateSwapChain() - causing a reAttach()
+        View decorView = this.getWindow().getDecorView();
+        ViewCompat.setOnApplyWindowInsetsListener(decorView,
+                // listener is a lambda: WindowInsetsCompat onApplyWindowInsets(View v, WindowInsetsCompat insets);
+                (v, insets) ->
+                {
+                    // full screen solution
+                    Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+
+                    // get display size
+                    // display.getSize() returns current size (with systemBars() removed)
+                    // display.getRealSize() returns actual display size;
+                    Display display = getWindowManager().getDefaultDisplay();
+                    Point size = new Point();
+                    display.getRealSize(size);
+                    size.y -= cutout.top;
+                    size.y -= cutout.bottom;
+
+                    // pass expected dimensions to native code
+                    setDisplayResolution(size.x, size.y);
+
+                    return insets;
+                }
+        );
+        */
+
         // request permissions
         buttonPermissions = findViewById(R.id.button_permissions);
         buttonPermissions.setOnClickListener(new View.OnClickListener()
@@ -86,8 +119,7 @@ public class SampleLauncherActivity extends AppCompatActivity
     private void timeToGetMoving()
     {
         // load our samples library (nb. native_lib_name is defined in strings.xml)
-        if (loadNativeLibrary(getResources().getString(R.string.native_lib_name)))
-        {
+        if (loadNativeLibrary(getResources().getString(R.string.native_lib_name))) {
             // set paths
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
@@ -322,6 +354,7 @@ public class SampleLauncherActivity extends AppCompatActivity
     }
 
     private native void initFilePath(String external_dir, String temp_path);
+    //private native void setDisplayResolution(int displayW, int displayH);
     private native Option[] getOptions();
     private native Sample[] getSamples();
     private native void sendArguments(String[] args);

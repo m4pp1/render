@@ -57,7 +57,6 @@ public class NativeSampleActivity extends NativeActivity {
     protected void onCreate(Bundle instance) {
         super.onCreate(instance);
 
-
          // Create Notification Channel API 26+
          //
          // API 26+ implements notifications using a channel where notifications are submitted to channel
@@ -70,6 +69,14 @@ public class NativeSampleActivity extends NativeActivity {
             nm.createNotificationChannel(channel);
         }
 
+        // - This might be a bit fudgy, previously this code was only called from onWindowFocusChanged().
+        //   By doing it here too, it means that both ANativeWindow_getHeight() and 
+        //   SwapChainSupport::ChooseSwapExtent() m_capabilities.currentExtent
+        //   immediately get the display resolution with the cutout area already removed.
+        // - Otherwise, they will get the full resolution, then Vulkan::Present() detects a resolution change
+        //   and triggers RecreateSwapChain() immediately during startup
+        setFlags();
+
         context = this;
     }
 
@@ -77,15 +84,19 @@ public class NativeSampleActivity extends NativeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            View decorView = getWindow().getDecorView();
-            decorView.setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_FULLSCREEN);
+            setFlags();
         }
+    }
+
+    private void setFlags() {
+        View decorView = getWindow().getDecorView();
+        decorView.setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_FULLSCREEN);
     }
 
     private int getId() {
