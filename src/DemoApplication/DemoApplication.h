@@ -128,6 +128,7 @@ private:
 
     struct NativeOptions
     {
+        bool m_windowed = true;
         bool m_culling = true;
         bool m_deferred = true;
         bool m_tiledLighting = true;

@@ -26,6 +26,7 @@ public:
     void SetCamera(Camera* camera) override;
 
     //
+    void SetBorders(int borderTop, int borderBot);
     void FrameReset();
     DebugQueue* GetDebugQueue() { return m_debugQueue; }
     void SetStats(const FrameStats& frameStats, const glm::vec2& resolution);
@@ -52,6 +53,7 @@ private:
     };
 
     char m_statusText[256];
+    float m_borderTop, m_borderBot;
 
     FrameStats m_frameStats;
     glm::vec2 m_resolution;

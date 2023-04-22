@@ -22,6 +22,8 @@
 
 DebugPass::DebugPass()
     : Pass("debug")
+    , m_borderTop(0)
+    , m_borderBot(0)
     , m_beginViewCalled(false)
     , m_lastButtons(0)
     , m_debugQueue(new DebugQueue)
@@ -96,6 +98,18 @@ void DebugPass::Done(Device* device)
     DebugQuad::Done(device);
 
     m_texture = nullptr;
+}
+
+void DebugPass::SetBorders(int borderTop, int borderBot)
+{
+    int displayH = Device::Get()->GetUnscaledHeight();
+
+    m_borderTop = (float)borderTop / (float)displayH;
+    m_borderBot = (float)borderBot / (float)displayH;
+
+    // range is -1 to 1
+    m_borderBot *= 2.0f;
+    m_borderTop *= 2.0f;
 }
 
 void DebugPass::FrameReset()
@@ -305,7 +319,7 @@ void DebugPass::BeginView(Device* device)
 #endif
         );
     //Log("%s\n", m_statusText);
-    DebugText::Queue2D(m_statusText, glm::vec3(-1.0f, -0.95f, 0), glm::vec4(1, 1, 1, 1));
+    DebugText::Queue2D(m_statusText, glm::vec3(-1.0f, -0.95f + m_borderBot, 0), glm::vec4(1, 1, 1, 1));
 
     //
 #if 0
@@ -363,7 +377,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
         float sizeX = 0.25f;
         glm::vec2 size(sizeX, sizeX * device->GetAspect());
         #endif
-        glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y));
+        glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y + m_borderTop));
         //float offset = -1.0f + (textureSize / 2.0f);
         DebugQuad::Queue(m_texture, glm::vec2(offset), size, m_textureLayer);
 
@@ -377,7 +391,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
         char buf[256];
         sprintf(buf, "%s%s (%dx%d)", m_texture->GetName().c_str(), suffix, m_texture->GetWidth(), m_texture->GetHeight());
 
-        DebugText::Queue2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight()), 0), glm::vec4(1, 1, 1, 1));
+        DebugText::Queue2D(buf, glm::vec3(-1.0f, 1.0f - (size.y*2.0f + DebugText::GetFontHeight() + m_borderTop), 0), glm::vec4(1, 1, 1, 1));
     }
 
     // some clunky flow control for DebugQuad

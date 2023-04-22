@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 bool g_inited;
+int g_borderTop, g_borderBot;
 
 extern "C"
 {
@@ -77,6 +78,13 @@ extern "C"
         return j_sample_list;
     }
 
+    JNIEXPORT void JNICALL
+    Java_com_mappy_render_SampleLauncherActivity_setInsets(JNIEnv *env, jobject thiz, int borderTop, int borderBot)
+    {
+        g_borderTop = borderTop;
+        g_borderBot = borderBot;
+        // TODO: some mechanic to update this dynamically, ie. after Init() is called
+    }
 
     JNIEXPORT void JNICALL
     Java_com_mappy_render_SampleLauncherActivity_sendArguments(JNIEnv *env, jobject thiz, jobjectArray arg_strings)
@@ -104,6 +112,8 @@ static void Init(android_app *state)
     initData.m_displayW = ANativeWindow_getWidth( state->window);
     initData.m_displayH = ANativeWindow_getHeight(state->window);
     initData.m_nativeWindow = state->window;
+    initData.m_borderTop = g_borderTop;
+    initData.m_borderBot = g_borderBot;
 
     Log("calling Init()");
     bool ok = gApplication->Init(initData, sizeof(initData));

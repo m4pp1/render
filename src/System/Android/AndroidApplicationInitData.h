@@ -6,4 +6,6 @@
 struct AndroidApplicationInitData : ApplicationInitData
 {
     ANativeWindow*  m_nativeWindow;
+    int m_borderTop;
+    int m_borderBot;
 };

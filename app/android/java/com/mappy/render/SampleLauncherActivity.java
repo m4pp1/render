@@ -22,6 +22,7 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Point;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,9 +33,13 @@ import androidx.core.content.ContextCompat; // was moved to model/Permissions.ja
 import androidx.core.content.ContextCompat; // was moved to model/Permissions.java
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import android.os.Environment;
 import android.provider.Settings;
+import android.view.Display;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -70,8 +75,6 @@ public class SampleLauncherActivity extends AppCompatActivity
 
         listView = findViewById(R.id.sample_list);
 
-        /* retaining for posterity, though setFlags() call in NativeSampleActivity.onCreate makes any attempt at this redundant
-
         // setup callback to get cutout size
         // there are fancier ways to do this, but this works in fairly early android versions
         //
@@ -81,12 +84,15 @@ public class SampleLauncherActivity extends AppCompatActivity
         View decorView = this.getWindow().getDecorView();
         ViewCompat.setOnApplyWindowInsetsListener(decorView,
                 // listener is a lambda: WindowInsetsCompat onApplyWindowInsets(View v, WindowInsetsCompat insets);
-                (v, insets) ->
+                (v, insetsCompat) ->
                 {
                     // full screen solution
-                    Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+                    int insetFlags =
+                        WindowInsetsCompat.Type.systemBars() |
+                        WindowInsetsCompat.Type.displayCutout();
+                    Insets insets = insetsCompat.getInsets(insetFlags);
 
-                    // get display size
+                    /* get display size
                     // display.getSize() returns current size (with systemBars() removed)
                     // display.getRealSize() returns actual display size;
                     Display display = getWindowManager().getDefaultDisplay();
@@ -94,14 +100,14 @@ public class SampleLauncherActivity extends AppCompatActivity
                     display.getRealSize(size);
                     size.y -= cutout.top;
                     size.y -= cutout.bottom;
+                    */
 
                     // pass expected dimensions to native code
-                    setDisplayResolution(size.x, size.y);
+                    setInsets(insets.top, insets.bottom);
 
-                    return insets;
+                    return insetsCompat;
                 }
         );
-        */
 
         // request permissions
         buttonPermissions = findViewById(R.id.button_permissions);
@@ -331,18 +337,24 @@ public class SampleLauncherActivity extends AppCompatActivity
         String sampleId = ((Sample)parent.getItemAtPosition(position)).getId();
 
         // build args
+        boolean windowed = false;
         List<String> args = new ArrayList<>();
         args.add("--sample");
         args.add(sampleId);
         for(Option option : options)
+        {
+            if (option.arg.equals("windowed"))
+                windowed = option.state;
             if (option.state)
                 args.add("--" + option.arg);
+        }
         setArguments(args);
 
         // launch activity
         Intent intent = new Intent(
                 SampleLauncherActivity.this,
                 NativeSampleActivity.class);
+        intent.putExtra("windowed", windowed);
         startActivity(intent);
     }
 
@@ -354,7 +366,7 @@ public class SampleLauncherActivity extends AppCompatActivity
     }
 
     private native void initFilePath(String external_dir, String temp_path);
-    //private native void setDisplayResolution(int displayW, int displayH);
+    private native void setInsets(int borderTop, int borderBot);
     private native Option[] getOptions();
     private native Sample[] getSamples();
     private native void sendArguments(String[] args);

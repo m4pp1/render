@@ -11,6 +11,10 @@
 #include "DemoApplication/IniRead.h"
 #include "RenderAPI/DeviceOptions.h"
 
+#ifdef ANDROID
+#include "System/Android/AndroidApplicationInitData.h"
+#endif
+
 float ambient = 0.2f; // note: overridden by Sample
 
 //#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
@@ -41,6 +45,7 @@ RenderApplication::RenderApplication()
     m_options.m_shadows = false;
 #endif
 
+    m_applicationOptions.push_back(ApplicationOption("windowed", "Windowed", m_options.m_windowed));
     m_applicationOptions.push_back(ApplicationOption("culling", "Object culling", m_options.m_culling));
     m_applicationOptions.push_back(ApplicationOption("deferred", "Deferred rendering", m_options.m_deferred));
     m_applicationOptions.push_back(ApplicationOption("tiled_lighting", "Tiled lighting", m_options.m_tiledLighting));
@@ -639,6 +644,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
 #endif // USE_STUB_PASS
     }
+
+#ifdef ANDROID
+    if (m_options.m_windowed && m_debugPass)
+    {
+        const AndroidApplicationInitData& androidInitData = (const AndroidApplicationInitData&)initData;
+        m_debugPass->SetBorders(androidInitData.m_borderTop, androidInitData.m_borderBot);
+    }
+#endif
 }
 
 void RenderApplication::UpdateCameraAspectRatio()

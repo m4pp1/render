@@ -53,9 +53,16 @@ public class NativeSampleActivity extends NativeActivity {
 
     private static int initialId = 0;
 
+    private boolean fullscreen = true;
+
     @Override
     protected void onCreate(Bundle instance) {
         super.onCreate(instance);
+
+        Bundle extras = getIntent().getExtras();
+        if (extras != null) {
+            fullscreen = (extras.getBoolean("windowed") == false);
+        }
 
          // Create Notification Channel API 26+
          //
@@ -89,14 +96,16 @@ public class NativeSampleActivity extends NativeActivity {
     }
 
     private void setFlags() {
-        View decorView = getWindow().getDecorView();
-        decorView.setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_FULLSCREEN);
+        if (fullscreen) {
+            View decorView = getWindow().getDecorView();
+            decorView.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_FULLSCREEN);
+        }
     }
 
     private int getId() {
