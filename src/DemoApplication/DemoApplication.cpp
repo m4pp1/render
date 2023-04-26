@@ -525,8 +525,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         {
             #if 0 // debug texture to compare normals output vs a reference cube
             m_landscapeSceneObject = new LandscapeSceneObject(m_device, "flat.png", "seamask-blur-reduced.tga", waterPass, godRaysPass);
-            #else
+            #elif 0
             m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
+            #else
+            m_landscapeSceneObject = new LandscapeSceneObject(m_device, "heightmaps/Rocky Land and Rivers/HeightMap.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
             #endif
             if (deviceSupportsClipDistance)
                 m_reflectionView = new ReflectionView(m_device, lightingConfig);
