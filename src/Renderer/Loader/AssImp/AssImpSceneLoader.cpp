@@ -163,7 +163,7 @@ void AssImpMeshResourceLoader::Import(const char* filename, const ResourceParams
         Timer timer;
         Log("aiImportFile(%s)...\n", filename);
         scene = aiImportFile(filename, loaderFlags);
-        Log("done in %.02f seconds\n", timer.Update());
+        Log("aiImportFile() completed in %.02f seconds\n", timer.Update());
     }
 
     if (!scene)
@@ -177,7 +177,7 @@ void AssImpMeshResourceLoader::Import(const char* filename, const ResourceParams
             Timer timer;
             Log("RecursiveImport()...\n");
             RecursiveImport(filename, params, scene, scene->mRootNode, attachObject);
-            Log("done in %.02f seconds\n", timer.Update());
+            Log("RecursiveImport() completed in %.02f seconds\n", timer.Update());
         }
 
         //AssImpLoadLights(scene, attachObject);
