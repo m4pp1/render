@@ -995,6 +995,10 @@ proper fix for VUID-vkCmdDraw-None-02686 (search cpp)
     current way is ok for compute
     but if we instead painted squares based on bounding, it'd be quicker
   - i think the hang we get after loading into a level is an detach/attach happening
+- dx11:
+  - dx has problems viewing envmaps
+    D3D11 ERROR: ID3D11DeviceContext::Draw: The Shader Resource View dimension declared in the shader code (TEXTURE2D) does not match the view type bound to slot 0 of the Pixel Shader unit (TEXTURECUBE).  This mismatch is invalid if the shader actually uses the view (e.g. it is not skipped due to shader code branching). [ EXECUTION ERROR #354: DEVICE_DRAW_VIEW_DIMENSION_MISMATCH]
+- why do meshes need a skysphere ;P
 x persistent options (android and windows)
 x fix vulkan source view & shader debugging in renderdoc
 x fix so c source appears in android studio

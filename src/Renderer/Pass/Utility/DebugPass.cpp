@@ -291,7 +291,7 @@ void DebugPass::BeginView(Device* device)
     m_gatherTime.Update(m_frameStats.gatherTime);
 #endif
 
-    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f (%dx%d)\n- (FillTiles:%5.02f Gather:%5.02f)",
+    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f (%dx%d) Vertices:%d\n- (FillTiles:%5.02f Gather:%5.02f)",
 #ifdef DEBUG_PASS_TIME_SMOOTHING
         m_engineTime.Get() * 1000.0f,
         m_acquireTime.Get() * 1000.0f,
@@ -302,6 +302,7 @@ void DebugPass::BeginView(Device* device)
         1.0f / m_totalTime.Get(),
         (int)m_resolution.x,
         (int)m_resolution.y,
+        m_frameStats.numVerticesDrawn,
         m_fillTilesTime.Get() * 1000.0f,
         m_gatherTime.Get() * 1000.0f
 #else
@@ -355,6 +356,7 @@ void DebugPass::Begin(Device* device)
 {
     // HACK: PreRender() gets called per subpass, but isn't told the subpass index, so we have to hack something in
     m_hackSubPassIndex = 0;
+    device->EnablePerDrawVertexCounting(false);
 }
 
 // SubPass PreRender
@@ -446,4 +448,5 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
 void DebugPass::End(Device* device)
 {
     DebugQuad::PostRender(device);
+    device->EnablePerDrawVertexCounting(true);
 }

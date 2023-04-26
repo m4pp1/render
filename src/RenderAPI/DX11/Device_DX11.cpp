@@ -32,6 +32,7 @@
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/DeviceOptions.h"
+#include "RenderAPI/DeviceTimer.h"
 #include "System/FileSystem.h"
 #include "System/Windows/WindowsApplicationInitData.h"
 #include <DirectXMath.h> // XMFLOAT3
@@ -963,15 +964,26 @@ void Device::PopDebugEvent()
     #endif
 }
 
+void Device::EnablePerDrawVertexCounting(bool enable)
+{
+    gDX11.m_enablePerDrawVertexCounting = enable;
+}
+
 void Device::Draw(UINT vertexCount, UINT startVertexLocation)
 {
     // DEVICE_SHADER_LINKAGE_SEMANTICNAME_NOT_FOUND errors may indicate SetVertexBuffer() called before SetPipelineState()
     gDX11.m_immediateContext->Draw(vertexCount, startVertexLocation);
+
+    if (gDX11.m_enablePerDrawVertexCounting)
+        gDX11.m_numVerticesDrawn += vertexCount;
 }
 
 void Device::DrawIndexed(UINT vertexCount, UINT startIndexLocation, UINT baseVertexLocation)
 {
     gDX11.m_immediateContext->DrawIndexed(vertexCount, startIndexLocation, baseVertexLocation);
+
+    if (gDX11.m_enablePerDrawVertexCounting)
+        gDX11.m_numVerticesDrawn += vertexCount;
 }
 
 // note: immediate flag is ignored
@@ -995,6 +1007,8 @@ void Device::EndView()
 
 void Device::Present(bool isQuitting)
 {
+    FrameStatsHelper::Get().SetNumVerticesDrawn(gDX11.m_numVerticesDrawn);
+
     gDX11.PrePresent();
 
 #ifdef DEBUG_DISABLE_FPS_CAP

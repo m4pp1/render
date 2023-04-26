@@ -67,7 +67,9 @@ protected:
     {
         //assert(sceneRenderPass == SceneRenderPass_SkyBox);
 
+        device->EnablePerDrawVertexCounting(false);
         m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
+        device->EnablePerDrawVertexCounting(true);
     }
 
 private:

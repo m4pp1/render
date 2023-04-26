@@ -209,6 +209,7 @@ public:
     void WriteMarker(const char* text);
     void PushDebugEvent(const char* text);
     void PopDebugEvent();
+    void EnablePerDrawVertexCounting(bool enable);
 
     // tbh these are pretty legacy. the contained functionality doesn't (currently) work any more
     void BeginScenePass(const SceneRenderPass sceneRenderPass);

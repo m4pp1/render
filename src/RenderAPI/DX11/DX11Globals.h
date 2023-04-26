@@ -69,6 +69,8 @@ public:
     class DX11RenderTargetTexture* m_backBuffer;
     RECT m_viewportRect;
     class DX11VertexShader* g_currVertexShader;
+    bool m_enablePerDrawVertexCounting = true;
+    int m_numVerticesDrawn;
 
 private:
     void CreateDevice();

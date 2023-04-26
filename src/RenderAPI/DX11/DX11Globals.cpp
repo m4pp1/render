@@ -445,6 +445,7 @@ void DX11Globals::SetDefaultScissor()
 void DX11Globals::BeginFrame()
 {
     FrameStartQueries();
+    m_numVerticesDrawn = 0;
 }
 
 void DX11Globals::BeginView()

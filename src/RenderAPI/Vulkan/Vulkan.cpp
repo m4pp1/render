@@ -703,6 +703,8 @@ void Vulkan::BeginFrame()
     BeginMainCommandBuffer();
 
     m_lastState.Reset();
+
+    m_numVerticesDrawn = 0;
 }
 
 void Vulkan::BeginCopyCommandBuffer()
@@ -752,6 +754,8 @@ void Vulkan::EndCopyCommandBuffer()
 
 void Vulkan::EndMainCommandBuffer()
 {
+    FrameStatsHelper::Get().SetNumVerticesDrawn(m_numVerticesDrawn);
+
     MarkerEnd();
     WriteNextTimestamp("frame end");
     m_currCommandBuffer->End();

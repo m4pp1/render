@@ -22,6 +22,8 @@ struct FrameStats
 
     float fillTilesTime = 0;
     float gatherTime = 0;
+
+    int numVerticesDrawn = 0;
 };
 
 class FrameStatsHelper
@@ -61,6 +63,11 @@ public:
     void SetPresentTime(float presentTime)
     {
         m_thisFrameStats.presentTime = presentTime;
+    }
+
+    void SetNumVerticesDrawn(int numVerticesDrawn)
+    {
+        m_thisFrameStats.numVerticesDrawn = numVerticesDrawn;
     }
 
     void EndTick(float tickTime)

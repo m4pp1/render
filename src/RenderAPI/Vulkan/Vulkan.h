@@ -240,6 +240,9 @@ struct Vulkan
     const VulkanPipelineStateVariantData* m_currPipeline;
     VkRect2D m_currPassViewport;
     PerFrameBuffer m_perFrameBuffer;
+
+    bool m_enablePerDrawVertexCounting = true;
+    int m_numVerticesDrawn;
     
     static const size_t QueryPoolRingBufferSize = 8;
     static const size_t MaxQueries = 64;
