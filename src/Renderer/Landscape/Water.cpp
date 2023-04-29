@@ -493,8 +493,3 @@ void WaterPass::RenderReflection(Device* device) const
     sprintf(a, "time: %.02f", m_vertexCBCopy.m_waterVars.m_time);
     DebugText::Queue2D(a, glm::vec3(0.0f, -1.0f, 0), glm::vec4(1, 1, 1, 1));
 }
-
-float WaterPass::GetSeaLevel() const
-{
-    return m_vertexCBCopy.m_seaLevel;
-}

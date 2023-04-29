@@ -599,6 +599,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
     RegisterRangedFloat("Landscape.Terrain.Height.Snow", m_pixelCBCopy.m_startSnow, 0.0f, 1.0f);
 #endif
 
+#ifdef USE_CC0_ASSETS
+    m_pixelCBCopy.m_startRock = 0.6f;
+#endif
+
     RegisterRangedFloat("Landscape.Terrain.ForceRockAngle", m_pixelCBCopy.m_forceRockAngle, 0.0f, 1.0f);
     RegisterRangedFloat3("Landscape.Terrain.Tile.MudNoise", m_pixelCBCopy.m_mudNoiseTiling, TweakClass::AxisType_XYZ, 0.0f, 1.0f);
     RegisterRangedFloat("Landscape.Terrain.Normal.MapInfluence", m_pixelCBCopy.m_normalMapInfluence, 0.0f, 1.0f);
@@ -613,6 +617,13 @@ Terrain::~Terrain()
 
     delete m_vertexBuffer;
     delete m_indexBuffer;
+}
+
+void Terrain::OverrideSeaLevel(float& seaLevel)
+{
+#ifdef USE_CC0_ASSETS
+    seaLevel = 0.2f;
+#endif
 }
 
 void Terrain::RebuildPixelConstantBuffer()

@@ -22,7 +22,9 @@ public:
     ~WaterPass();
 
 	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
-    float GetSeaLevel() const;
+
+    void SetSeaLevel(float seaLevel) { m_vertexCBCopy.m_seaLevel = seaLevel; }
+    float GetSeaLevel() const { return m_vertexCBCopy.m_seaLevel; }
     const bool HasReflectPass() const { return m_hasReflectPass; }
 
 protected:

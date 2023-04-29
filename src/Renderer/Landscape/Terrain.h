@@ -23,6 +23,8 @@ public:
     Terrain(Device* device, const char* heightMap);
     ~Terrain();
 
+    void OverrideSeaLevel(float& seaLevel);
+
     void LandscapeUpdate(float seaLevel);
     void Render(Device* device, const glm::matrix& matrix, bool seaClip) const;
 

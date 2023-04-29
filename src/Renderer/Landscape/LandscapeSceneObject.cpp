@@ -172,6 +172,16 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     m_water = waterPass;
     m_godRaysPass = godRaysPass;
 
+    // override sea level
+    #ifdef USE_TERRAIN
+    if (m_water)
+    {
+        float seaLevel = m_water->GetSeaLevel();
+        m_terrain->OverrideSeaLevel(seaLevel);
+        m_water->SetSeaLevel(seaLevel);
+    }
+    #endif
+
     // tweakables
     RegisterRangedFloat("Landscape.XZScale", m_scale, 0.5f, 50.0f);
     RegisterRangedFloat("Landscape.YScale", m_heightScale, 0.1f, 4.0f);
