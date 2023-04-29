@@ -42,7 +42,15 @@ float Ramp(float x, float mid, float width)
 float4 SampleNormal(Texture2DArray tex, SamplerState samp, float3 uvi)
 {
     float4 vBump = tex.Sample(samp, uvi);
+#if 0 // what i've been using for ages; weird swizzle and no range fix
     vBump = vBump.zyxw;//vBump = (vBump * 2.0f) - 1.0f;
+#else // GenericPixel.hlsl
+    #ifdef NORMAL_TEXTURE_ALREADY_X2BIASED
+    vBump = vBump.xyzw;
+    #else
+    vBump = vBump = (vBump * 2.0f) - 1.0f;
+    #endif
+#endif
     return vBump;
 }
 
@@ -145,6 +153,9 @@ PS_OUTPUT main(VertexToPixel Input)
         normalGrass * Input.blend[1] +
         normalRock  * Input.blend[2] +
         normalSnow  * Input.blend[3];
+#elif 0
+    float4 colour = colourSand;
+    float4 normal = normalSand;
 #else
     float g_widthSand  = (g_startGrass - g_startSand);
     float g_widthGrass = (g_startRock  - g_startGrass);
@@ -217,7 +228,7 @@ PS_OUTPUT main(VertexToPixel Input)
     {
         normal = float4(Input.normal, 1); // ie. throw away the normal we just calculated
     }
-    //colour = fade;
+    //colour = fade; // visualize normal falloff
 
 #if !defined(LANDSCAPE_NORMAL_MAPS)
     // optimiser should throw away all the normal work we've done

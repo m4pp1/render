@@ -39,6 +39,8 @@
     #define LANDSCAPE_NORMAL_MAPS
 #endif
 
+#define USE_CC0_ASSETS
+
 // there are several problems here, one is RenderFullScreenShader() doesn't exist so nothing is actually filling the texture 
 // (recreating it dupes Pass and involves resurrecting FullScreenEffect, which tbh was only ever used for legacy PostProcess,
 // which we now don't need)
@@ -231,22 +233,40 @@ Terrain::Terrain(Device* device, const char* heightMap)
     MaterialTextureSetup blendTextureSetup(FragTextureName_DiffuseArray);
     std::vector<std::string> filenames;
     filenames.resize(num_BlendTexture);
+#ifdef USE_CC0_ASSETS
+    filenames[BlendTexture_Sand] = "ground/coast_sand_01_4k.blend/coast_sand_01_diff_4k.jpg";
+    filenames[BlendTexture_Grass] = "ground/aerial_grass_rock_4k.blend/aerial_grass_rock_diff_4k.jpg";
+    filenames[BlendTexture_Rock] = "ground/rocks_ground_05_4k.blend/rocks_ground_05_diff_4k.jpg";
+    filenames[BlendTexture_Snow] = "ground/snow_02_4k.blend/snow_02_diff_4k.jpg";
+    filenames[BlendTexture_Mud] = "ground/brown_mud_dry_4k.blend/brown_mud_dry_diff_4k.jpg";
+#else
     filenames[BlendTexture_Sand] = "Ground10_1" TERRAIN_TEXTURE_SUFFIX;//"Stones_01_UV_H_CM_1.jpg",//"13-beach-brown-sand-seamless.jpg";
     filenames[BlendTexture_Grass] = "ef238b5a703395ae88807b1e5eb4c5ad" TERRAIN_TEXTURE_SUFFIX;//"3-lawn-seamless-grass-texture.jpg";
     filenames[BlendTexture_Rock] = "Rock_02_UV_H_CM_1" TERRAIN_TEXTURE_SUFFIX;
     filenames[BlendTexture_Snow] = "Ice Cube" TERRAIN_TEXTURE_SUFFIX;
     filenames[BlendTexture_Mud] = "Dirt cracked 00 seamless" TERRAIN_TEXTURE_SUFFIX;//"patchygrass_1.jpg";
+#endif
 
     //TextureSetup blendTextureSetup;
     blendTextureSetup.InitArray("landscapeColour", filenames);
     materialSetup.SetTexture(ShaderType_Frag, blendTextureSetup);//m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
+#ifdef LANDSCAPE_NORMAL_MAPS
     // normal textures generated using http://cpetry.github.io/NormalMap-Online/
     // then run through "texconv -f R8G8B8A8_SNORM" to force SNORM to optimise normal map read
+    #ifdef USE_CC0_ASSETS
+    #else
     const char* ext = TERRAIN_TEXTURE_SUFFIX;
+    #endif
+
     for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
     {
         std::string& name = (*iter);
+
+        #ifdef USE_CC0_ASSETS
+        size_t pos = name.rfind("/");
+        name = name.substr(0, pos + 1) + "normal.jpg";
+        #else
         size_t pos = name.find(ext);
 //#ifdef VULKAN
 //        // TERRAIN_TODO: implement dds loading with SNORM handling
@@ -254,12 +274,14 @@ Terrain::Terrain(Device* device, const char* heightMap)
 //#else
         name = name.replace(pos, strlen(ext), ".normal.dds");
 //#endif
+        #endif
     }
     MaterialTextureSetup normalTextureSetup(FragTextureName_NormalArray);
     //int normalTextureLoadResult;
     normalTextureSetup.InitArray("landscapeNormal", filenames);
     normalTextureSetup.m_forceLinear = true;
     materialSetup.SetTexture(ShaderType_Frag, normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
+#endif
 
     // these aren't setup yet, not ideal
     materialSetup.AddConstantBuffer(/*4*/"cbData", ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
@@ -524,11 +546,19 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     m_vertexCBCopy.m_clipPlane = glm::vec4(0, 1, 0, 1.0f); // TEMP
     m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
+#ifdef USE_CC0_ASSETS
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 1.0f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 0.4f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Rock] = 0.4f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
+    m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
+#else
     m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 3.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 3.5f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Rock] = 1.35f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
+#endif
     // pic in https://gamedev.stackexchange.com/questions/51399/what-are-normal-tangent-and-binormal-vectors-and-how-are-they-used
 #if 0
     m_vertexCBCopy.m_tangentMatrix = (glm::matrix&)DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f)); // TODO: less dx
