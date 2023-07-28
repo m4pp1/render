@@ -65,8 +65,8 @@ struct AttachmentRef
     static const int Flag_SkipDescriptorWrite  = 0x100;
 
     AttachmentRef()
-        : m_samplerName(nullptr)
-        , m_attachment(nullptr)
+        : m_attachment(nullptr)
+        , m_samplerName(nullptr)
         , m_flags(0)
         , m_blendMode(BlendMode_None)
         , m_needLayout(num_TextureLayout)
@@ -74,8 +74,8 @@ struct AttachmentRef
     {
     }
 
-    const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     Attachment*                 m_attachment;
+    const char*                 m_samplerName;  // names are hardcoded, so c string should suffice
     TextureViewData             m_viewData;
     int                         m_flags;
     TextureSamplerSetup         m_samplerSetup;

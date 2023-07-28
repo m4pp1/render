@@ -1,0 +1,28 @@
+install android studio
+load project: build\android_gradle
+
+note that local.properties in that folder contains local paths
+	## This file must *NOT* be checked into Version Control Systems,
+	# as it contains information specific to your local configuration.
+it fixed up sdk path for me automatically
+
+install ndk (note: https://developer.android.com/studio/projects/install-ndk)
+	tools|sdk manager
+	sdk tools tab
+	tick ndk then apply
+fixup path in local.properties, they point into c:\users\X - so they are local paths (tbh this is a terrible default :P)
+^^ DO NOT DO THIS: DO WHAT THE BATCH FILE SAYS
+echo - file-project structure-sdk location-set ndk path
+
+aside: build.gradle specifies sdk version
+    compileSdkVersion 28
+	minSdkVersion 24
+	targetSdkVersion 28
+
+note that https://github.com/KhronosGroup/Vulkan-Samples doesn't have build/ or build/android_gradle
+deleted everything in build/android_gradle except
+    build.gradle
+    local.properties
+    settings.gradle
+this seemed to fix some files which referred to old paths
+ 

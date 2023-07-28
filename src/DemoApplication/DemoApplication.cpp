@@ -317,6 +317,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         bool deviceSupportsClipDistance = m_device->SupportsClipDistance();
 
         m_camera = new Camera;
+        // override clip distances
+        {
+            Camera::PerspectiveVars persp;
+            persp.m_zNear = 0.01f;
+            persp.m_zFar = 1000.0f;
+            m_camera->SetPerspectiveVars(persp);
+        }
         UpdateCameraAspectRatio();
 
         //

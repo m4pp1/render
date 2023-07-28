@@ -144,6 +144,7 @@ public:
     {
         VulkanTexture* deviceTexture = (VulkanTexture*)texture;
         m_crc.Add(deviceTexture->GetDeviceRenderTargetFormat());
+        m_crc.Add(deviceTexture->GetType() == Texture::DepthBuffer); // depth textures require different layouts, so aren't compatible
     }
 
     void HashBytes(const void* bytes, size_t num)
@@ -464,6 +465,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     VulkanRenderPassSetupHasher hasher;
     renderPassSetup.Hash(hasher);
     uint32_t new_crc32 = hasher.Get();
+
+    //if (renderPassSetup.m_name == "upscale to native")
+    //    printf("plap\n");
 
 #ifdef REUSE_RENDER_PASS
     // already exists?

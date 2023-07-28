@@ -36,9 +36,9 @@ protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
-    void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
+    void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
     void Begin(Device* device) override;
-    void PreRender(Device* device, const std::vector<Texture*>& inputTextures) override;
+    void PreRender(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) override;
     void Render(Device* device, const RenderData& renderData) override;
     void End(Device* device) override;
 
@@ -49,7 +49,9 @@ private:
     enum CallbackID
     {
         Callback_DepthTest,
-        Callback_Overlay,
+        Callback_CopyZBuffer,
+        Callback_Overlay, // including DebugQuad
+        Callback_NoOp,
     };
 
     char m_statusText[256];
@@ -70,5 +72,9 @@ private:
     int m_lastButtons;
 
     DebugQueue* m_debugQueue;
-    int m_hackSubPassIndex;
+    bool m_needsZBufferConvert;
+    bool m_needsZBufferConvertInv;
+
+    int m_copyZBufferSubPassIndex;
+    int m_overlaySubPassIndexDefault, m_overlaySubPassIndexZBuffer;
 };

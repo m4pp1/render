@@ -386,8 +386,8 @@ public:
 
     struct AdditionalTransition // move this after Update()
     {
-        AdditionalTransition(Texture* texture, TextureViewData* viewData = nullptr) : m_texture(texture), m_name(nullptr), m_optional(false) { InitViewData(viewData); }
-        AdditionalTransition(const char* existingAttachmentName, bool optional, TextureViewData* viewData = nullptr) : m_texture(nullptr), m_name(existingAttachmentName), m_optional(optional) { InitViewData(viewData); }
+        AdditionalTransition(Texture* texture, TextureViewData* viewData = nullptr) : m_texture(texture), m_name(nullptr), m_samplerName(nullptr), m_optional(false) { InitViewData(viewData); }
+        AdditionalTransition(const char* existingAttachmentName, bool optional, TextureViewData* viewData = nullptr) : m_texture(nullptr), m_name(existingAttachmentName), m_samplerName(nullptr), m_optional(optional) { InitViewData(viewData); }
 
         void InitViewData(TextureViewData* viewData)
         {
@@ -400,13 +400,14 @@ public:
             }
         }
 
-        Texture*        m_texture;
+        Texture*        m_texture;      // texture pointer, or
+        const char*     m_name;         // texture name
         TextureViewData m_viewData;
-        const char*     m_name;
+        const char*     m_samplerName;  // specifying a sampler name tells PassChain to create a material for you, despite this being a temporary texture
         bool            m_optional = false;
     };
     virtual bool MayNeedAdditionalTransitions() { return false; }
-    virtual void GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
+    virtual void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
 
     virtual void Begin(Device* device) {}
     struct RenderData
@@ -422,7 +423,7 @@ public:
         int                     m_callbackID;
     };
     virtual void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups) {} // TODO: we can probably roll this into Attach()
-    virtual void PreRender(Device* device, const std::vector<Texture*>& inputTextures) {}
+    virtual void PreRender(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) {} // possibly this should just take something like RenderData&
     virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}
     virtual void Detach(Device* device) {}

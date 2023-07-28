@@ -201,7 +201,7 @@ uint32_t SubPass::CalculateStateHash() const
 // we cache these, in practice we'll only cache-miss on startup or when enabled flags change
 void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 {
-    if (m_name == "mainScene-applyLight")
+    if (m_name == "copy if zbuffer")
         printf("plop\n");
 
     // TODO: there must be a better way to do this, std::find() for a key never seems to compile
@@ -300,10 +300,17 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 
         // create Material
         size_t numValidPassInputs = 0;
-        if (!(m_flags & Flag_IsCallbackPass)) // we don't need a material if we're a callback pass (worst: we might not have a pipeline)
+        if (m_flags & Flag_IsCallbackPass)
         {
+            // we don't need a material if we're a callback pass (worst: we might not have a pipeline)
+        }
+        else
+        {
+            // DebugQuad was the only thing to use temp inputs, and it created it's own Material
+            // for now we'll extend the check so temp inputs with sampler names are valid (same test appears below)
+            // This does mean we'll create statehash variants per input (which is particularly bad for the debug texture viewer), but it's more usable
             for (AttachmentRef* input : m_passInputs)
-                if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+                if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0 || input->m_samplerName)
                     numValidPassInputs++;
         }
 
@@ -321,7 +328,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             size_t textureIndex[num_ShaderType] = { 0 };
             for (AttachmentRef* input : m_passInputs)
             {
-                if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
+                if ((input->m_flags & AttachmentRef::Flag_IsTempInput) == 0 || input->m_samplerName)
                 {
                     MaterialTextureSetup texSetup(input->m_samplerName);
                     assertm(input->m_samplerName, "sampler name not provided, required for reflection");
@@ -445,14 +452,17 @@ void SubPass::Begin(Device* device)
 #endif
     {
         // >> fudge for texture viewer in DebugPass - though it doesn't currently use them #attachmenthell
-        std::vector<Texture*> allInputs;
+        // at time of writing tempInputs isn't used, but it seems potentially useful so will keep it for now
+        std::vector<Texture*> allInputs, tempInputs;
         for (const AttachmentRef* ref : m_passInputs)
             if ((ref->m_flags & AttachmentRef::Flag_IsTempInput) == 0)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
+            else
+                tempInputs.push_back(ref->m_attachment->m_outputTexture);
         for (const AttachmentRef* ref : m_outputs)
             if (ref->m_loadOp == Pass::LoadOp_Load)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
-        m_ownerPass->PreRender(device, allInputs); 
+        m_ownerPass->PreRender(device, allInputs, tempInputs, m_callbackID);
         // <<
 
         assert(m_currDynamicData->m_renderPass);
@@ -522,6 +532,8 @@ void SubPass::Render(Device* device)
         device->SetVertexBuffer(m_vertexBuffer);
         if (m_currDynamicData->m_material)
             device->SetMaterial(m_currDynamicData->m_material);
+        else
+            assert(false); // setting a pipeline without a material (descriptor set) is /probably/ an error, might want some whitelisting here
         device->Draw(4, 0);
     }
 

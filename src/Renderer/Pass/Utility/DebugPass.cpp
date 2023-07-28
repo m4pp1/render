@@ -27,6 +27,8 @@ DebugPass::DebugPass()
     , m_beginViewCalled(false)
     , m_lastButtons(0)
     , m_debugQueue(new DebugQueue)
+    , m_needsZBufferConvert(false)
+    , m_needsZBufferConvertInv(!m_needsZBufferConvert)
 {
 }
 
@@ -39,12 +41,29 @@ void DebugPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 {
     const char* overlayTarget = SubPassSetup::AttachmentNameSource;
 
+    int subPassIndex = 0;
+    m_copyZBufferSubPassIndex = -1;
+    m_overlaySubPassIndexDefault = -1;
+    m_overlaySubPassIndexZBuffer = -1;
+
+    {
+        SubPassSetup setup(templateData, "copy if zbuffer");
+        setup.AddColourOutput("debugpass_fixed_zbuffer");
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
+        setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
+        subPassSetups.push_back(setup);
+
+        m_copyZBufferSubPassIndex = subPassIndex; subPassIndex++;
+    }
+
     {
         SubPassSetup setup(templateData, "debug with depthtest");
         setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
         setup.SetRenderCallback(Callback_DepthTest);
         subPassSetups.push_back(setup);
+        subPassIndex++;
     }
 
     unsigned int downscale = Device::Get()->GetDownscale();
@@ -64,14 +83,38 @@ void DebugPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         subPassSetups.push_back(setup);
+        subPassIndex++;
     }
 
+    // default overlay
     {
-        SubPassSetup setup(templateData, "debug overlay");
+        SubPassSetup setup(templateData, "debug overlay default");
         setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
         setup.SetRenderCallback(Callback_Overlay);
+        setup.SetEnabledFlagPtr(&m_needsZBufferConvertInv);
+        subPassSetups.push_back(setup);
+        m_overlaySubPassIndexDefault = subPassIndex; subPassIndex++;
+    }
+
+    // overlay for zbuffer texture
+    {
+        SubPassSetup setup(templateData, "debug overlay zbuffer");
+        setup.AddFragColourPassInput("g_dummyInput", "debugpass_fixed_zbuffer");
+        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
+        setup.SetRenderCallback(Callback_Overlay);
+        setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
+        subPassSetups.push_back(setup);
+        m_overlaySubPassIndexZBuffer = subPassIndex; subPassIndex++;
+    }
+
+    // clunky pass so we only have a single result
+    {
+        SubPassSetup setup(templateData, "noop");
+        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
+        setup.SetRenderCallback(Callback_NoOp);
         setup.SetIsResult();
         subPassSetups.push_back(setup);
+        subPassIndex++;
     }
 }
 
@@ -200,11 +243,19 @@ void DebugPass::Update(const TemplateData& templateData)
         if (advance)
             NextTexture();
     }
+
+    m_needsZBufferConvert = (m_texture && m_texture->GetType() == Texture::DepthBuffer);
+    m_needsZBufferConvertInv = !m_needsZBufferConvert;
 }
 
-void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
+void DebugPass::GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
 {
 #ifdef DEBUG_RENDER_TEXTURE
+    if (subPassIndex == m_copyZBufferSubPassIndex || subPassIndex == m_overlaySubPassIndexDefault || subPassIndex == m_overlaySubPassIndexZBuffer)
+        ;
+    else
+        return;
+
     if (m_texture)
     {
         // we can't debug render textures which are an output of this pass (as they'd be an input and an output), so skip if it is
@@ -236,7 +287,15 @@ void DebugPass::GetAdditionalTransitions(const std::vector<Texture*>& inputTextu
                 viewData.m_layerIndex = m_textureLayer;
                 viewData.m_mipIndex = TextureViewData::AllMips;
 
-                additionalTransitions.push_back(AdditionalTransition(m_texture, &viewData));
+                AdditionalTransition transition(m_texture, &viewData);
+                if (subPassIndex == m_copyZBufferSubPassIndex && m_texture->GetType() == Texture::DepthBuffer)
+                {
+                    // specifying a sampler hints that PassChain should create a material
+                    // - "copy zbuffer" has no other mechanic of specifying varying inputs
+                    // - DebugQuad creates/destroys materials itself per frame, so doesn't have the problem
+                    transition.m_samplerName = "g_depthTexture";
+                }
+                additionalTransitions.push_back(transition);
             }
         }
     }
@@ -269,7 +328,7 @@ void DebugPass::BeginView(Device* device)
     DebugQuad::BeginView();
 
     // debugs
-#if 0 
+#if 0
     DebugSphere::Queue(glm::vec3(0), 1.0f, true);
     Bounds bounds;
     bounds.Set(glm::vec3(-0.5f), glm::vec3(0.5f));
@@ -354,15 +413,15 @@ void DebugPass::SetCamera(Camera* camera)
 // called at start of Pass
 void DebugPass::Begin(Device* device)
 {
-    // HACK: PreRender() gets called per subpass, but isn't told the subpass index, so we have to hack something in
-    m_hackSubPassIndex = 0;
+    // HACK: PreRender() gets called per subpass, but isn't told the subpass index, so we have to hack something in << we should get the callbackid
+    // it's also a bit weird that Render() gets a full 'RenderData
     device->EnablePerDrawVertexCounting(false);
 }
 
 // SubPass PreRender
-void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputTextures)
+void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID)
 {
-    if (m_hackSubPassIndex > 0)
+    if (callbackID != Callback_Overlay)
         return;
 
     // basic validation check
@@ -372,6 +431,10 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
     // if we have a texture, show it
     if (m_texture)
     {
+        Texture* drawTexture = m_texture;
+        if (m_texture->GetType() == Texture::DepthBuffer)
+            drawTexture = inputTextures[0];
+
         #if 0
         float sizeY = 0.5f;
         glm::vec2 size(sizeY / device->GetAspect(), sizeY);
@@ -381,7 +444,7 @@ void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputText
         #endif
         glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y + m_borderTop));
         //float offset = -1.0f + (textureSize / 2.0f);
-        DebugQuad::Queue(m_texture, glm::vec2(offset), size, m_textureLayer);
+        DebugQuad::Queue(drawTexture, glm::vec2(offset), size, m_textureLayer);
 
         m_buttonMin = offset - size;
         m_buttonMax = offset + size;
@@ -440,8 +503,6 @@ void DebugPass::Render(Device* device, const RenderData& renderData)
         DebugQuad::RenderAll(device);
         break;
     }
-
-    m_hackSubPassIndex++;
 }
 
 // called at end of Pass

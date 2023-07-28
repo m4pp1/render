@@ -9,6 +9,8 @@
 //#define DEBUG_DUMP_NEED_NEXT_OUTPUTS
 //#define PROFILE_LOG_RECALC_TIME
 
+const size_t MaxTempAttachments = 8; // arbitrary number, just need a fixed size array
+
 PassChain::PassChain(const ResourceName& name)
     : m_attached(false)
 {
@@ -762,6 +764,7 @@ void PassChain::Begin(Device* device)
 
     // reset temp related things
     m_tempAttachments.clear();
+    m_tempAttachments.reserve(MaxTempAttachments);
     for (SubPass* subPass : m_subPasses)
     {
         subPass->m_numAttachmentRefsIncludingTemps = subPass->m_numAttachmentRefs;
@@ -823,83 +826,83 @@ void PassChain::Begin(Device* device)
     {
         if (pass->MayNeedAdditionalTransitions())
         {
-            // gather our subpasses, to avoid running the next bit of logic multiple times
+            // gather our subpasses, if only to reduce indent level
             std::vector<SubPass*> subPasses;
             for (SubPass* subPass : m_subPasses)
                 if (subPass->m_ownerPass == pass)
                     subPasses.push_back(subPass);
 
-            // gather attachments (for our use case, it doesn't matter if there are duplicates in inputTextures[])
-            std::vector<Texture*> inputTextures, outputTextures;
+            // per subpass
+            int subPassIndex = 0;
             for (SubPass* subPass : subPasses)
             {
+                // gather attachments
+                std::vector<Texture*> inputTextures, outputTextures;
+
                 for (const AttachmentRef* attachmentRef : subPass->m_passInputs)
                     inputTextures.push_back(attachmentRef->m_attachment->m_outputTexture); // m_outputTexture is a very weird name :P
                 for (const AttachmentRef* attachmentRef : subPass->m_outputs)
                     outputTextures.push_back(attachmentRef->m_attachment->m_outputTexture);
-            }
 
-            // get whatever additional transitions it might need
-            std::vector<Pass::AdditionalTransition> additionalTransitions;
-            pass->GetAdditionalTransitions(inputTextures, outputTextures, additionalTransitions);
+                // get whatever additional transitions it might need
+                std::vector<Pass::AdditionalTransition> additionalTransitions;
+                pass->GetAdditionalTransitions(subPassIndex, inputTextures, outputTextures, additionalTransitions);
 
-            if (additionalTransitions.size())
-            {
-                addedTransitions = true;
-
-                // build attachments from additionalTransitions (current use case is just USE_RENDER_PASS_FOR_INPUT) #attachmenthell
-                for (const Pass::AdditionalTransition& transition : additionalTransitions)
+                if (additionalTransitions.size())
                 {
-                    // find attachment
-                    Attachment* attachment = nullptr;
-                    int flags = AttachmentRef::Flag_IsTempInput;
+                    addedTransitions = true;
 
-                    if (transition.m_texture)
+                    // build attachments from additionalTransitions (current use case is just USE_RENDER_PASS_FOR_INPUT) #attachmenthell
+                    for (const Pass::AdditionalTransition& transition : additionalTransitions)
                     {
-                        Texture* texture = transition.m_texture;
-                        const char* name = texture->GetName().c_str();
+                        // find attachment
+                        Attachment* attachment = nullptr;
+                        int flags = AttachmentRef::Flag_IsTempInput;
 
-                        // texture was supplied
-                        // it may already be an attachment (used somewhere in the pass system)
-                        attachment = Attach_FindAttachmentByName(name, nullptr, nullptr);
-                        if (attachment)
+                        if (transition.m_texture)
                         {
-                            // if attachment is in a pass which isn't enabled (hasn't been written to)
-                            // treat it as a new attachment (or its won't have had layouts set by any RenderPass)
-                            int attachmentIndex = FindAttachmentInArray(m_attachments, attachment);
-                            if (!writtenAttachments[attachmentIndex])
-                                attachment = nullptr;
-                        }
-                        if (!attachment)
-                        {
-                            // or it could just be another texture registered with the game
-                            // so create a temp attachment
-                            Attachment newAttachment(transition.m_texture->GetName().c_str());
-                            newAttachment.m_outputTexture = transition.m_texture;
-                            newAttachment.m_width = transition.m_texture->GetWidth();
-                            newAttachment.m_height = transition.m_texture->GetHeight();
-                            m_tempAttachments.push_back(newAttachment);
-                            attachment = &m_tempAttachments.back();
-                            flags |= AttachmentRef::Flag_IsTempAttachment;
-                        }
-                    }
-                    else if (transition.m_name)
-                    {
-                        // name was supplied, try to find attachment by name
-                        attachment = Attach_FindAttachmentByName(transition.m_name, nullptr, nullptr);
-                        if (attachment == nullptr)
-                        {
-                            assert(transition.m_optional);
-                            // ignore this transition
-                            continue;
-                        }
-                    }
-                    else
-                        assert(false);
+                            Texture* texture = transition.m_texture;
+                            const char* name = texture->GetName().c_str();
 
-                    // foreach subpass
-                    for (SubPass* subPass : subPasses)
-                    {
+                            // texture was supplied
+                            // it may already be an attachment (used somewhere in the pass system)
+                            attachment = Attach_FindAttachmentByName(name, nullptr, nullptr);
+                            if (attachment)
+                            {
+                                // if attachment is in a pass which isn't enabled (hasn't been written to)
+                                // treat it as a new attachment (or its won't have had layouts set by any RenderPass)
+                                int attachmentIndex = FindAttachmentInArray(m_attachments, attachment);
+                                if (!writtenAttachments[attachmentIndex])
+                                    attachment = nullptr;
+                            }
+                            if (!attachment)
+                            {
+                                // or it could just be another texture registered with the game
+                                // so create a temp attachment
+                                Attachment newAttachment(transition.m_texture->GetName().c_str());
+                                newAttachment.m_outputTexture = transition.m_texture;
+                                newAttachment.m_width = transition.m_texture->GetWidth();
+                                newAttachment.m_height = transition.m_texture->GetHeight();
+                                assert(m_tempAttachments.size() < MaxTempAttachments); // exceeded reserve()d array size, this would cause resize which invalidates pointers
+                                m_tempAttachments.push_back(newAttachment);
+                                attachment = &m_tempAttachments.back();
+                                flags |= AttachmentRef::Flag_IsTempAttachment;
+                            }
+                        }
+                        else if (transition.m_name)
+                        {
+                            // name was supplied, try to find attachment by name
+                            attachment = Attach_FindAttachmentByName(transition.m_name, nullptr, nullptr);
+                            if (attachment == nullptr)
+                            {
+                                assert(transition.m_optional);
+                                // ignore this transition
+                                continue;
+                            }
+                        }
+                        else
+                            assert(false);
+
                         // search its m_attachmentRefs[] to make sure there is no existing reference to this
                         bool found = false;
                         for (int ai = 0; ai < subPass->m_numAttachmentRefs; ++ai)
@@ -914,6 +917,7 @@ void PassChain::Begin(Device* device)
                         assert(subPass->m_numAttachmentRefsIncludingTemps < SubPass::MaxAttachmentRefs);
                         AttachmentRef& ref = subPass->m_attachmentRefs[subPass->m_numAttachmentRefsIncludingTemps++];
                         ref = AttachmentRef();
+                        ref.m_samplerName = transition.m_samplerName;
                         ref.m_attachment = attachment;
                         ref.m_viewData = transition.m_viewData;
                         ref.m_needLayout = TextureLayout_Read;
@@ -924,6 +928,8 @@ void PassChain::Begin(Device* device)
                         subPass->m_passInputs.push_back(&ref);
                     }
                 }
+
+                subPassIndex++;
             }
         }
     }
