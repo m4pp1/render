@@ -419,7 +419,7 @@ void DebugPass::Begin(Device* device)
 }
 
 // SubPass PreRender
-void DebugPass::PreRender(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID)
+void DebugPass::PreRenderSubPass(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID)
 {
     if (callbackID != Callback_Overlay)
         return;
@@ -482,7 +482,7 @@ void DebugPass::RenderDebugQueue()
 }
 
 // SubPass callback
-void DebugPass::Render(Device* device, const RenderData& renderData)
+void DebugPass::RenderSubPass(Device* device, const RenderData& renderData)
 {
     assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
 

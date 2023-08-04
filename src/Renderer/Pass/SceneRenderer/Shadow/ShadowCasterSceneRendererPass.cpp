@@ -222,7 +222,7 @@ void ShadowCasterSceneRendererPass::Begin(Device* device)
     m_shadowFrameData.m_lightData.m_lightIndex = 0;
 }
 
-void ShadowCasterSceneRendererPass::Render(Device* device, const RenderData& renderData)
+void ShadowCasterSceneRendererPass::RenderSubPass(Device* device, const RenderData& renderData)
 {
     ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)SceneRenderPass_Shadow));
 

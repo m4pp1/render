@@ -46,6 +46,10 @@ public:
     {
     }
 
+    //
+    // helper structs
+    //
+
     struct TemplateData
     {
         unsigned int                m_width;
@@ -378,6 +382,11 @@ public:
         bool*                       m_enabledFlagPtr;
     };
 
+    //
+    // methods
+    // (all methods act on the entire Pass unless "SubPass" is part of the method name)
+    //
+
     virtual void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) = 0;
 
     virtual void Attach(Device* device) {}
@@ -423,8 +432,8 @@ public:
         int                     m_callbackID;
     };
     virtual void Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups) {} // TODO: we can probably roll this into Attach()
-    virtual void PreRender(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) {} // possibly this should just take something like RenderData&
-    virtual void Render(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
+    virtual void PreRenderSubPass(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) {} // possibly this should just take something like RenderData&
+    virtual void RenderSubPass(Device* device, const RenderData& renderData) {} // called if m_debugCallbackID != -1
     virtual void End(Device* device) {}
     virtual void Detach(Device* device) {}
 

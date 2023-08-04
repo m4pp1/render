@@ -207,7 +207,7 @@ void DeferredSceneRendererPass::Detach(Device* device)
         m_stencilLighting.Detach(device);
 }
 
-void DeferredSceneRendererPass::Render(Device* device, const RenderData& renderData)
+void DeferredSceneRendererPass::RenderSubPass(Device* device, const RenderData& renderData)
 {
     size_t numLights;
     const Light* lights = m_viewLighting.GetDeferredLights(numLights);

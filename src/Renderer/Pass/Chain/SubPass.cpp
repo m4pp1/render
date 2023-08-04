@@ -462,7 +462,7 @@ void SubPass::Begin(Device* device)
         for (const AttachmentRef* ref : m_outputs)
             if (ref->m_loadOp == Pass::LoadOp_Load)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
-        m_ownerPass->PreRender(device, allInputs, tempInputs, m_callbackID);
+        m_ownerPass->PreRenderSubPass(device, allInputs, tempInputs, m_callbackID);
         // <<
 
         assert(m_currDynamicData->m_renderPass);
@@ -513,7 +513,7 @@ void SubPass::Render(Device* device)
             renderData.m_outputs.push_back(output);
         }
 
-        m_ownerPass->Render(device, renderData);
+        m_ownerPass->RenderSubPass(device, renderData);
 
         for (const AttachmentRef* ref : m_outputs)
         {

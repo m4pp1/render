@@ -38,8 +38,8 @@ protected:
     bool MayNeedAdditionalTransitions() override { return true; }
     void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
     void Begin(Device* device) override;
-    void PreRender(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) override;
-    void Render(Device* device, const RenderData& renderData) override;
+    void PreRenderSubPass(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) override;
+    void RenderSubPass(Device* device, const RenderData& renderData) override;
     void End(Device* device) override;
 
 private:

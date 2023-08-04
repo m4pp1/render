@@ -42,7 +42,7 @@ public:
     void Detach(Device* device) override;
 
     void Begin(Device* device) override;
-    void Render(Device* device, const RenderData& renderData) override;
+    void RenderSubPass(Device* device, const RenderData& renderData) override;
     void End(Device* device) override;
 
 protected:
