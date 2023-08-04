@@ -9,7 +9,7 @@
 class DebugQueue
 {
 public:
-	friend class DebugPass;
+	friend class DebugGraphNode;
 
 	DebugQueue();
 	~DebugQueue();

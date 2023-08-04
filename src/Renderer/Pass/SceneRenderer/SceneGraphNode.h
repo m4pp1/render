@@ -13,10 +13,10 @@ constexpr int SceneRendererFlags_HasSkyBox    = 0x0001;
 constexpr int SceneRendererFlags_RunInitables = 0x0002;
 constexpr int SceneRendererFlags_SetViewPerSubPass = 0x0004;
 
-class SceneRendererPass : public GraphNode
+class SceneGraphNode : public GraphNode
 {
 public:
-    SceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
+    SceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
         : GraphNode(sceneName)
         , m_format(format)
         , m_downscale(downscale)

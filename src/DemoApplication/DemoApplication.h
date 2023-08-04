@@ -45,11 +45,11 @@
 #include "Tweak/Tweak.h"
 
 // postproc include
-#include "Renderer/Pass/SceneRenderer/MainPass/ForwardSceneRendererPass.h"
-#include "Renderer/Pass/SceneRenderer/MainPass/DeferredSceneRendererPass.h"
-#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
-#include "Renderer/Pass/Utility/DebugPass.h"
-#include "Renderer/Pass/Utility/CopyPass.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/ForwardSceneGraphNode.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredSceneGraphNode.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneGraphNode.h"
+#include "Renderer/Pass/Utility/DebugGraphNode.h"
+#include "Renderer/Pass/Utility/CopyGraphNode.h"
 #include "Renderer/Pass/Effects/TAAPass.h"
 #include "Renderer/Pass/Effects/BloomPass.h"
 #include "Renderer/Pass/Effects/ToneMapPass.h"
@@ -151,7 +151,7 @@ private:
 
     // TERRAIN_TEST
     ReflectionView* m_reflectionView;
-    SceneRendererPass* m_reflectionSceneRenderPass;
+    SceneGraphNode* m_reflectionSceneGraphNode;
     LandscapeSceneObject* m_landscapeSceneObject;
     PlaceholderCullableObjects* m_cullables;
 
@@ -163,9 +163,9 @@ private:
     DummyTweakClass* m_dummy;
 
     Graph* m_graph;
-    ShadowCasterSceneRendererPass* m_shadowCasterSceneRenderPass;
-    SceneRendererPass* m_mainSceneRenderPass;
-    DebugPass* m_debugPass;
+    ShadowCasterSceneGraphNode* m_shadowCasterSceneGraphNode;
+    SceneGraphNode* m_mainSceneGraphNode;
+    DebugGraphNode* m_debugGraphNode;
     Scene* m_scene;
 
     glm::vec3 m_sceneCentre;

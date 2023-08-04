@@ -13,7 +13,7 @@ class TextureManager
 public:
     friend class DX11Texture;
     friend class VulkanTexture;
-    friend class DebugPass; // texture viewer
+    friend class DebugGraphNode; // texture viewer
 
     TextureManager();
     ~TextureManager();

@@ -13,11 +13,11 @@
 
 class DebugQueue;
 
-class DebugPass : public GraphNode, public DeviceInitable
+class DebugGraphNode : public GraphNode, public DeviceInitable
 {
 public:
-    DebugPass();
-    ~DebugPass();
+    DebugGraphNode();
+    ~DebugGraphNode();
 
     // DeviceInitable interface
     void Init(Device* device) override;

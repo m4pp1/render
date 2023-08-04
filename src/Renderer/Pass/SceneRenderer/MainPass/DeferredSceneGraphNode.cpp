@@ -5,7 +5,7 @@
 // note: transparency must be handled separately and uses classic forward rendering.
 
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/MainPass/DeferredSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/MainPass/DeferredSceneGraphNode.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/CommonLighting.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
@@ -30,12 +30,12 @@ const bool DebugWritePosBuffer = false;
 // TODO: default clear colour is silly :P
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
-DeferredSceneRendererPass::DeferredSceneRendererPass(
+DeferredSceneGraphNode::DeferredSceneGraphNode(
     const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
     const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
-    : ShadowReceiverSceneRendererPass(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, SceneFlags_IsDeferredPass)
+    : ShadowReceiverSceneGraphNode(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, SceneFlags_IsDeferredPass)
     , m_shadowCallback(shadowCallback)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
@@ -101,11 +101,11 @@ DeferredSceneRendererPass::DeferredSceneRendererPass(
     m_skyboxPipelineStateVariant.m_additionalDefines[ShaderType_Frag] = skyboxDefines;
 }
 
-DeferredSceneRendererPass::~DeferredSceneRendererPass()
+DeferredSceneGraphNode::~DeferredSceneGraphNode()
 {
 }
 
-void DeferredSceneRendererPass::SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp) const
+void DeferredSceneGraphNode::SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp) const
 {
     DeviceRenderTargetFormat normalsFormat;
     if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
@@ -133,7 +133,7 @@ void DeferredSceneRendererPass::SetupGenericOutputPass(SubPassSetup& passSetup, 
     passSetup.ReduceSize(m_downscale);
 }
 
-void DeferredSceneRendererPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void DeferredSceneGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     char passName[256];
 
@@ -195,19 +195,19 @@ void DeferredSceneRendererPass::GatherSubPassSetups(const TemplateData& template
     }
 }
 
-void DeferredSceneRendererPass::Attach(Device* device)
+void DeferredSceneGraphNode::Attach(Device* device)
 {
     if (m_deferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Attach(device);
 }
 
-void DeferredSceneRendererPass::Detach(Device* device)
+void DeferredSceneGraphNode::Detach(Device* device)
 {
     if (m_deferredLightingType == DeferredLightingType_Stencil)
         m_stencilLighting.Detach(device);
 }
 
-void DeferredSceneRendererPass::RenderSubPass(Device* device, const RenderData& renderData)
+void DeferredSceneGraphNode::RenderSubPass(Device* device, const RenderData& renderData)
 {
     size_t numLights;
     const Light* lights = m_viewLighting.GetDeferredLights(numLights);

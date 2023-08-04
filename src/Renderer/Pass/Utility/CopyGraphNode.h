@@ -3,10 +3,10 @@
 #include "Renderer/Pass/Base/GraphNode.h"
 
 // ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
-class CopyPass : public GraphNode
+class CopyGraphNode : public GraphNode
 {
 public:
-    CopyPass() : GraphNode("copy") {}
+    CopyGraphNode() : GraphNode("copy") {}
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override

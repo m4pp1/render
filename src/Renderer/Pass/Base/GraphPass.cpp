@@ -451,7 +451,7 @@ void GraphPass::Begin(Device* device)
     if (m_flags & Flag_UseRenderPass)
 #endif
     {
-        // >> fudge for texture viewer in DebugPass - though it doesn't currently use them #attachmenthell
+        // >> fudge for texture viewer in DebugGraphNode - though it doesn't currently use them #attachmenthell
         // at time of writing tempInputs isn't used, but it seems potentially useful so will keep it for now
         std::vector<Texture*> allInputs, tempInputs;
         for (const AttachmentRef* ref : m_passInputs)

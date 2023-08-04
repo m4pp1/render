@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneGraphNode.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/StencilLighting.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/TiledLighting.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -19,15 +19,15 @@ enum DeferredLightingType
     DeferredLightingType_Stencil    // legacy stencil
 };
 
-class DeferredSceneRendererPass : public ShadowReceiverSceneRendererPass
+class DeferredSceneGraphNode : public ShadowReceiverSceneGraphNode
 {
 public:
-    DeferredSceneRendererPass(
+    DeferredSceneGraphNode(
         const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
         const int sceneRendererFlags,
         const DeferredLightingType deferredLightingType,
         const VelocityFormat velocityFormat);
-    ~DeferredSceneRendererPass();
+    ~DeferredSceneGraphNode();
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;

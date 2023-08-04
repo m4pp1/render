@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Utility/DebugPass.h"
+#include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
@@ -20,7 +20,7 @@
 
 #define DEBUG_PASS_TIME_SMOOTHING
 
-DebugPass::DebugPass()
+DebugGraphNode::DebugGraphNode()
     : GraphNode("debug")
     , m_borderTop(0)
     , m_borderBot(0)
@@ -32,12 +32,12 @@ DebugPass::DebugPass()
 {
 }
 
-DebugPass::~DebugPass()
+DebugGraphNode::~DebugGraphNode()
 {
     delete m_debugQueue;
 }
 
-void DebugPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void DebugGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     const char* overlayTarget = SubPassSetup::AttachmentNameSource;
 
@@ -118,7 +118,7 @@ void DebugPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 }
 
-void DebugPass::Init(Device* device)
+void DebugGraphNode::Init(Device* device)
 {
     m_texture = TextureManager::DEBUG_GetNext(nullptr);
     m_textureLayer = 0;
@@ -131,7 +131,7 @@ void DebugPass::Init(Device* device)
     DebugQuad::Init(device);
 }
 
-void DebugPass::Done(Device* device)
+void DebugGraphNode::Done(Device* device)
 {
     DebugText::Done(device);
     DebugLocator::Done(device);
@@ -143,7 +143,7 @@ void DebugPass::Done(Device* device)
     m_texture = nullptr;
 }
 
-void DebugPass::SetBorders(int borderTop, int borderBot)
+void DebugGraphNode::SetBorders(int borderTop, int borderBot)
 {
     int displayH = Device::Get()->GetUnscaledHeight();
 
@@ -155,18 +155,18 @@ void DebugPass::SetBorders(int borderTop, int borderBot)
     m_borderTop *= 2.0f;
 }
 
-void DebugPass::FrameReset()
+void DebugGraphNode::FrameReset()
 {
     m_debugQueue->Reset();
 }
 
-void DebugPass::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
+void DebugGraphNode::SetStats(const FrameStats& frameStats, const glm::vec2& resolution)
 {
     m_frameStats = frameStats;
     m_resolution = resolution;
 }
 
-void DebugPass::SetPassTimings(const PassTimingVector& timings)
+void DebugGraphNode::SetPassTimings(const PassTimingVector& timings)
 {
     const size_t historySize = 8;
 
@@ -209,7 +209,7 @@ void DebugPass::SetPassTimings(const PassTimingVector& timings)
 // handle changing before we get anywhere near the rendering process.
 // note: there is still a danger a detach/attach cycle can happen during Acquire
 //       so we should still validate m_texture later
-void DebugPass::Update(const TemplateData& templateData)
+void DebugGraphNode::Update(const TemplateData& templateData)
 {
     if (m_texture)
     {
@@ -248,7 +248,7 @@ void DebugPass::Update(const TemplateData& templateData)
     m_needsZBufferConvertInv = !m_needsZBufferConvert;
 }
 
-void DebugPass::GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
+void DebugGraphNode::GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
 {
 #ifdef DEBUG_RENDER_TEXTURE
     if (subPassIndex == m_copyZBufferSubPassIndex || subPassIndex == m_overlaySubPassIndexDefault || subPassIndex == m_overlaySubPassIndexZBuffer)
@@ -302,7 +302,7 @@ void DebugPass::GetAdditionalTransitions(const int subPassIndex, const std::vect
 #endif
 }
 
-void DebugPass::NextTexture()
+void DebugGraphNode::NextTexture()
 {
 #if 1 // multiple layer support
     ++m_textureLayer;
@@ -316,8 +316,8 @@ void DebugPass::NextTexture()
 #endif
 }
 
-// called when the View which contains us (often part of a SceneRendererPass) begins
-void DebugPass::BeginView(Device* device)
+// called when the View which contains us (often part of a SceneGraphNode) begins
+void DebugGraphNode::BeginView(Device* device)
 {
     //
     DebugText::BeginView();
@@ -405,13 +405,13 @@ void DebugPass::BeginView(Device* device)
     m_beginViewCalled = true;
 }
 
-void DebugPass::SetCamera(Camera* camera)
+void DebugGraphNode::SetCamera(Camera* camera)
 {
     DebugText::SetViewMatrix(camera->GetViewMatrix(), camera->GetProjMatrix());
 }
 
 // called at start of Pass
-void DebugPass::Begin(Device* device)
+void DebugGraphNode::Begin(Device* device)
 {
     // HACK: PreRender() gets called per subpass, but isn't told the subpass index, so we have to hack something in << we should get the callbackid
     // it's also a bit weird that Render() gets a full 'RenderData
@@ -419,7 +419,7 @@ void DebugPass::Begin(Device* device)
 }
 
 // SubPass PreRender
-void DebugPass::PreRenderSubPass(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID)
+void DebugGraphNode::PreRenderSubPass(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID)
 {
     if (callbackID != Callback_Overlay)
         return;
@@ -464,7 +464,7 @@ void DebugPass::PreRenderSubPass(Device* device, const std::vector<Texture*>& in
 #endif
 }
 
-void DebugPass::RenderDebugQueue()
+void DebugGraphNode::RenderDebugQueue()
 {
     // flush out the debug queue (note: just handing over the vertex/index buffers would be way faster, later)
     glm::vec3* vertices = m_debugQueue->m_vertices;
@@ -482,9 +482,9 @@ void DebugPass::RenderDebugQueue()
 }
 
 // SubPass callback
-void DebugPass::RenderSubPass(Device* device, const RenderData& renderData)
+void DebugGraphNode::RenderSubPass(Device* device, const RenderData& renderData)
 {
-    assertm(m_beginViewCalled, "DebugPass didn't receive a Beginview() call");
+    assertm(m_beginViewCalled, "DebugGraphNode didn't receive a Beginview() call");
 
     switch (renderData.m_callbackID)
     {
@@ -506,7 +506,7 @@ void DebugPass::RenderSubPass(Device* device, const RenderData& renderData)
 }
 
 // called at end of Pass
-void DebugPass::End(Device* device)
+void DebugGraphNode::End(Device* device)
 {
     DebugQuad::PostRender(device);
     device->EnablePerDrawVertexCounting(true);

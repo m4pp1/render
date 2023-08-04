@@ -49,9 +49,9 @@ void CameraInput::Init()
     g_firstUpdate = true;
 }
 
-// helper class to avoid having to make DebugPass depdendant on us
-// remember to register the initable *after* DebugPass
-// tbh we could also have Render() callback things and have it called before DebugPass
+// helper class to avoid having to make DebugGraphNode depdendant on us
+// remember to register the initable *after* DebugGraphNode
+// tbh we could also have Render() callback things and have it called before DebugGraphNode
 class CameraViewportTextCallback : public DeviceInitable
 {
 public:

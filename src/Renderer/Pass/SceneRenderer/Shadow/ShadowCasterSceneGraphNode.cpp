@@ -1,7 +1,7 @@
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneGraphNode.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowUtil.h"
-#include "Renderer/Pass/Utility/DebugPass.h"
+#include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
@@ -20,14 +20,14 @@ constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
 constexpr int ExtraSceneRendererFlags = 0;
 #endif
 
-ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
-    : SceneRendererPass(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
+ShadowCasterSceneGraphNode::ShadowCasterSceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
+    : SceneGraphNode(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
     , m_captureCamera(true)
     , m_debugQueue(nullptr)
     , m_queuedOrthoZFar(-1)
 {
-    m_shadowCallback.m_pass = this;
+    m_shadowCallback.m_node = this;
 
     // beware: this setup is fudged for TERRAIN_TEST, rather than the general case
     // options can be overridden externally via GetShadowConstants()
@@ -81,7 +81,7 @@ ShadowCasterSceneRendererPass::ShadowCasterSceneRendererPass(const char* sceneNa
     RegisterRangedInt("Shadows.debugCascade", m_shadowConstants.m_cpp.debugCascade, -1, ShadowConstants::NumCascades - 1);
 }
 
-void ShadowCasterSceneRendererPass::InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum)
+void ShadowCasterSceneGraphNode::InitShadowParams(const bool forceCameraAt, const bool dynamicFrustum)
 {
     m_shadowConstants.m_cpp.inited = true;
 
@@ -93,16 +93,16 @@ void ShadowCasterSceneRendererPass::InitShadowParams(const bool forceCameraAt, c
     m_shadowConstants.m_hlsl.m_shadowBias = 0.05f;
 }
 
-void ShadowCasterSceneRendererPass::OverrideZFar(const float zFar)
+void ShadowCasterSceneGraphNode::OverrideZFar(const float zFar)
 {
     m_queuedOrthoZFar = zFar;
 }
 
-void ShadowCasterSceneRendererPass::TweakEventRaised(int id)
+void ShadowCasterSceneGraphNode::TweakEventRaised(int id)
 {
 }
 
-void ShadowCasterSceneRendererPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ShadowCasterSceneGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
@@ -142,9 +142,9 @@ void ShadowCasterSceneRendererPass::GatherSubPassSetups(const TemplateData& temp
     m_aspectRatio = w / h;
 }
 
-void ShadowCasterSceneRendererPass::Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
+void ShadowCasterSceneGraphNode::Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
 {
-    SceneRendererPass::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
+    SceneGraphNode::Attach_SetOutputTextures(device, outputTextures, customSamplerSetups);
 
     if (m_shadowCallback.m_attachData.m_textureSampler != nullptr)
         return; // shim since we are called per subpass
@@ -160,7 +160,7 @@ void ShadowCasterSceneRendererPass::Attach_SetOutputTextures(Device* device, con
     m_captureCamera = true;
 }
 
-void ShadowCasterSceneRendererPass::Detach(Device* device)
+void ShadowCasterSceneGraphNode::Detach(Device* device)
 {
     if (m_shadowCallback.m_attachData.m_textureSampler == nullptr)
         return; // shim since we are called per subpass
@@ -169,7 +169,7 @@ void ShadowCasterSceneRendererPass::Detach(Device* device)
 }
 
 // retain some data we'll need during the Render() passes
-void ShadowCasterSceneRendererPass::SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos)
+void ShadowCasterSceneGraphNode::SetupForCascades(Camera* sceneCamera, const Light& light, const glm::vec3* hitPos)
 {
     m_sceneCamera = sceneCamera;
 
@@ -198,7 +198,7 @@ void ShadowCasterSceneRendererPass::SetupForCascades(Camera* sceneCamera, const 
     m_light = light;
 }
 
-void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
+void ShadowCasterSceneGraphNode::ReConfigure(const int layer)
 {
     if (!layer)
         m_debugQueue->AddSphere(m_hitPos, 1.0f);
@@ -210,19 +210,19 @@ void ShadowCasterSceneRendererPass::ReConfigure(const int layer)
     m_shadowFrameData.m_lightData.m_cascades[layer].m_proj = m_lightCamera.GetProjMatrix();
 }
 
-void ShadowCasterSceneRendererPass::Begin(Device* device)
+void ShadowCasterSceneGraphNode::Begin(Device* device)
 {
 #ifdef CASCADING_SHADOW_MAPS
 #else
     ReConfigure(0);
 #endif
 
-    SceneRendererPass::Begin(device);
+    SceneGraphNode::Begin(device);
 
     m_shadowFrameData.m_lightData.m_lightIndex = 0;
 }
 
-void ShadowCasterSceneRendererPass::RenderSubPass(Device* device, const RenderData& renderData)
+void ShadowCasterSceneGraphNode::RenderSubPass(Device* device, const RenderData& renderData)
 {
     ScopedDebugEvent scope(device, GetSceneRenderPassName((SceneRenderPass)SceneRenderPass_Shadow));
 
@@ -240,9 +240,9 @@ void ShadowCasterSceneRendererPass::RenderSubPass(Device* device, const RenderDa
     RenderScene(device, SceneRenderPass_Shadow);
 }
 
-void ShadowCasterSceneRendererPass::End(Device* device)
+void ShadowCasterSceneGraphNode::End(Device* device)
 {
-    SceneRendererPass::End(device);
+    SceneGraphNode::End(device);
 
     m_shadowFrameData.m_hlsl = m_shadowConstants.m_hlsl;
 }

@@ -1,5 +1,5 @@
-// custom SceneRendererPass for shadow rendering
-// ultimately we could roll this is into [Forward|Deferred]SceneRendererPass
+// custom SceneGraphNode for shadow rendering
+// ultimately we could roll this is into [Forward|Deferred]SceneGraphNode
 // currently it feels right that it's separate, largely because it uses its own camera
 //
 // "shadow mapping"
@@ -9,7 +9,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCallback.h"
-#include "Renderer/Pass/SceneRenderer/SceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/SceneGraphNode.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Core/Camera/Shadows.h"
@@ -19,14 +19,14 @@
 class DebugPass;
 class DebugQueue;
 
-class ShadowCasterSceneRendererPass : public SceneRendererPass
+class ShadowCasterSceneGraphNode : public SceneGraphNode
 {
 public:
     friend struct ShadowCallback;
 
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
-    ShadowCasterSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
+    ShadowCasterSceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
     ShadowConstants& GetShadowConstants() { return m_shadowConstants; }
     void SetDebugQueue(DebugQueue* debugQueue) { m_debugQueue = debugQueue; }

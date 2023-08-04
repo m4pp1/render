@@ -4,16 +4,16 @@
 
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneRendererPass.h"
+#include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneGraphNode.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
-class ForwardSceneRendererPass : public ShadowReceiverSceneRendererPass
+class ForwardSceneRendererPass : public ShadowReceiverSceneGraphNode
 {
 public:
     ForwardSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags)
-        : ShadowReceiverSceneRendererPass(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0)
+        : ShadowReceiverSceneGraphNode(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0)
         , m_shadowCallback(shadowCallback)
     {
     }

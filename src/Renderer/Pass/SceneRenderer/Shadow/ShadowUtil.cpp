@@ -131,7 +131,7 @@ struct FrustumPoints
             // - https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-coordinates
             //   says top of screen is positive, bottom of screen is negative
             // - gl ndc z clip range is -1 to 1, dx is 0 to 1 says https://github.com/Microsoft/DirectXMath/issues/45
-            //   0 also looks correct using CalculateFrustumPoints() in DebugPass.cpp
+            //   0 also looks correct using CalculateFrustumPoints() in DebugGraphNode.cpp
             // - values below were reordered given the above notes to match the order used by the useLegacy path
             const float zNear = 0;
             static glm::vec4 ndcCoordinates[8]

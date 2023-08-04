@@ -17,7 +17,7 @@
 
 float ambient = 0.2f; // note: overridden by Sample
 
-//#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugPass
+//#define USE_STUB_PASS // nb. need to comment CameraView::DebugRender() out of DebugGraphNode
 //#define SKINANDBONES_REF_TEST
 //#define TERRAIN_TEST_GOD_RAYS
 //#define TERRAIN_TEST_WATER_EDGE
@@ -330,8 +330,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
 #ifdef USE_STUB_PASS
         m_graph->Setup_AddPass(new StubPass);
-        m_graph->Setup_AddPass(m_debugPass = new DebugPass);
-        m_device->RegisterInitable(m_debugPass);
+        m_graph->Setup_AddPass(m_debugGraphNode = new DebugGraphNode);
+        m_device->RegisterInitable(m_debugGraphNode);
 
         m_device->Attach();
 #else
@@ -341,31 +341,31 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         if (m_options.m_shadows)
         {
             shadowDepthName = "mainShadowDepth";
-            m_shadowCasterSceneRenderPass = new ShadowCasterSceneRendererPass(
+            m_shadowCasterSceneGraphNode = new ShadowCasterSceneGraphNode(
                 "mainShadow",
                 DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
                 1,                                      // TODO: no downscale support?
                 shadowDepthName,
                 0);
-            m_graph->Setup_AddPass(m_shadowCasterSceneRenderPass);
+            m_graph->Setup_AddPass(m_shadowCasterSceneGraphNode);
 
-            ShadowConstants& shadowConstants = m_shadowCasterSceneRenderPass->GetShadowConstants();
+            ShadowConstants& shadowConstants = m_shadowCasterSceneGraphNode->GetShadowConstants();
             if (sample.m_terrainTest)
             {
                 bool dynamicFrustum = true; // true = attempt to calculate clip rect, rather than using a hardcoded one
-                m_shadowCasterSceneRenderPass->InitShadowParams(false, dynamicFrustum);
+                m_shadowCasterSceneGraphNode->InitShadowParams(false, dynamicFrustum);
                 shadowConstants.m_cpp.distanceOverride = 20.0f;
             }
             else
             {
                 // no point setting any cascade distances if we pass dynamicFrustum==false, aka useFixedOrthoBounds), see comment by check
-                m_shadowCasterSceneRenderPass->InitShadowParams(true, false);
+                m_shadowCasterSceneGraphNode->InitShadowParams(true, false);
             }
 
-            shadowCallback = &(m_shadowCasterSceneRenderPass->GetShadowCallback());
+            shadowCallback = &(m_shadowCasterSceneGraphNode->GetShadowCallback());
         }
         else
-            m_shadowCasterSceneRenderPass = nullptr;
+            m_shadowCasterSceneGraphNode = nullptr;
 
         int allPassSceneRendererFlags = 0;
 
@@ -379,11 +379,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             if (deviceSupportsClipDistance)
             {
                 const int reflectionDownsample = 1;//2;
-                m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
-                m_graph->Setup_AddPass(m_reflectionSceneRenderPass);
+                m_reflectionSceneGraphNode = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
+                m_graph->Setup_AddPass(m_reflectionSceneGraphNode);
             }
             else
-                m_reflectionSceneRenderPass = nullptr;
+                m_reflectionSceneGraphNode = nullptr;
         }
 
         const int mainPassSceneRendererFlags = allPassSceneRendererFlags | SceneRendererFlags_RunInitables;
@@ -398,13 +398,13 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneRenderPass = new DeferredSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
+            m_mainSceneGraphNode = new DeferredSceneGraphNode("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
         }
         else
         {
-            m_mainSceneRenderPass = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags);
+            m_mainSceneGraphNode = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags);
         }
-        m_graph->Setup_AddPass(m_mainSceneRenderPass);
+        m_graph->Setup_AddPass(m_mainSceneGraphNode);
 
         GodRaysPass* godRaysPass = nullptr;
         WaterPass* waterPass = nullptr;
@@ -414,11 +414,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             m_graph->Setup_AddPass(waterPass);
         }
 
-        m_debugPass = new DebugPass;
-        m_device->RegisterInitable(m_debugPass);
+        m_debugGraphNode = new DebugGraphNode;
+        m_device->RegisterInitable(m_debugGraphNode);
 
         if (m_options.m_shadows)
-            m_shadowCasterSceneRenderPass->SetDebugQueue(m_debugPass->GetDebugQueue());
+            m_shadowCasterSceneGraphNode->SetDebugQueue(m_debugGraphNode->GetDebugQueue());
 
         if (m_options.m_postProc)
         {
@@ -464,8 +464,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             }
         }
 
-        m_graph->Setup_AddPass(m_debugPass);
-        m_graph->Setup_AddPass(new CopyPass); // TODO: can we remove this?
+        m_graph->Setup_AddPass(m_debugGraphNode);
+        m_graph->Setup_AddPass(new CopyGraphNode); // TODO: can we remove this?
 
         {
             Timer timer;
@@ -648,10 +648,10 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
     }
 
 #ifdef ANDROID
-    if (m_options.m_windowed && m_debugPass)
+    if (m_options.m_windowed && m_debugGraphNode)
     {
         const AndroidApplicationInitData& androidInitData = (const AndroidApplicationInitData&)initData;
-        m_debugPass->SetBorders(androidInitData.m_borderTop, androidInitData.m_borderBot);
+        m_debugGraphNode->SetBorders(androidInitData.m_borderTop, androidInitData.m_borderBot);
     }
 #endif
 }
@@ -686,7 +686,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 #else
     Input::Update(dt);
 
-    m_debugPass->FrameReset();
+    m_debugGraphNode->FrameReset();
 
     CameraInput::Update(m_device, m_camera, dt);
 
@@ -733,24 +733,24 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     resolution /= UseGBufferOnlyHalfRes() ? 2.0f : 1.0f;
     m_dtSmoother.Update(dt);
     dt = m_dtSmoother.Get();
-    m_debugPass->SetStats(lastFrameStats, resolution); // render stats
+    m_debugGraphNode->SetStats(lastFrameStats, resolution); // render stats
 
     PassTimingVector timings;
     m_device->PopulatePassTimings(timings); // on vulkan this information is actually updated after BeginFrame(), but a little latency seems ok
-    m_debugPass->SetPassTimings(timings);
+    m_debugGraphNode->SetPassTimings(timings);
 
     m_device->BeginFrame();
 
     m_scene->ApplySceneLightsToViewLighting(m_device->GetLightingConfig(), viewLighting);
 
-    if (sample.m_terrainTest && m_reflectionSceneRenderPass)
-        m_reflectionSceneRenderPass->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
+    if (sample.m_terrainTest && m_reflectionSceneGraphNode)
+        m_reflectionSceneGraphNode->Configure(m_reflectionView, m_camera, m_scene, viewLighting);
 
     if (m_options.m_shadows)
     {
         Camera fixedApectRatioCamera(*m_camera);
         Camera::PerspectiveVars persp;
-        persp.m_aspect = m_shadowCasterSceneRenderPass->GetAspectRatio();
+        persp.m_aspect = m_shadowCasterSceneGraphNode->GetAspectRatio();
         persp.m_fovy = m_camera->GetFOV();
         persp.m_zNear = m_camera->GetZNear();
         persp.m_zFar = m_camera->GetZFar();
@@ -769,7 +769,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
             if (maxDist)
             {
                 //Log("hit at dist %.02f\n", maxDist);
-                m_shadowCasterSceneRenderPass->OverrideZFar(maxDist);
+                m_shadowCasterSceneGraphNode->OverrideZFar(maxDist);
                 hitPlane = true;
             }
         }
@@ -777,15 +777,15 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
         if (!hitPlane)
         {
             // TODO: set hit pos to be some arbitrary far distance from the camera (eg. far clip) along the camera ray
-            //m_shadowCasterSceneRenderPass->SetHitPos(hitPos);
+            //m_shadowCasterSceneGraphNode->SetHitPos(hitPos);
         }
 
         const Light& globalLight = m_defaultGlobalLights->GetGlobalLight();
-        m_shadowCasterSceneRenderPass->SetupForCascades(&fixedApectRatioCamera, globalLight, hitPlane ? &hitPos : nullptr);
-        m_shadowCasterSceneRenderPass->Configure(m_mainView, &fixedApectRatioCamera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
+        m_shadowCasterSceneGraphNode->SetupForCascades(&fixedApectRatioCamera, globalLight, hitPlane ? &hitPos : nullptr);
+        m_shadowCasterSceneGraphNode->Configure(m_mainView, &fixedApectRatioCamera, m_scene, viewLighting); // we'll call Configure() again internally to change the camera, but everything else remains
     }
 
-    m_mainSceneRenderPass->Configure(m_mainView, m_camera, m_scene, viewLighting);
+    m_mainSceneGraphNode->Configure(m_mainView, m_camera, m_scene, viewLighting);
 #endif // USE_STUB_PASS
 
     if (sample.m_worldTest)
@@ -849,7 +849,7 @@ void RenderApplication::DoneScene()
 {
     m_device->Detach();
     m_device->UnregisterInitable(m_cameraInputViewportCallback);
-    m_device->UnregisterInitable(m_debugPass);
+    m_device->UnregisterInitable(m_debugGraphNode);
 
 #ifdef USE_STUB_PASS
     delete m_graph;
