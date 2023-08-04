@@ -433,6 +433,8 @@ void Device::SetCamera(Camera* camera, glm::vec3 cameraOffset, const bool runIni
 
     cb.m_depthPlanes.x = zFar / (zFar - zNear);
     cb.m_depthPlanes.y = (-zFar * zNear) / (zFar - zNear);
+    cb.m_zNear = zNear;
+    cb.m_zFar = zFar;
 
     cb.m_specPowerRange.x = Device::s_specPowerRangeMin;
     cb.m_specPowerRange.y = Device::s_specPowerRangeMax;

@@ -7,6 +7,10 @@ VK_BINDING(ViewDescriptorSetBinding_GlobalUniforms, DescriptorSet_View) cbuffer 
 {
     matrix g_mView, g_mProj;
     matrix g_mInvView, g_mInvProj;
+
     float2 g_vDepthPlanes;
+    float  g_zNear, g_zFar;
+
     float2 g_specPowerRange;
+    float2 g_perViewPadding;
 }

@@ -11,8 +11,12 @@ struct PerViewConstantBuffer
 {
     glm::matrix         m_view, m_proj;
     glm::matrix         m_invView, m_invProj;
+
     glm::vec2           m_depthPlanes;
+    float               m_zNear, m_zFar;
+
     glm::vec2           m_specPowerRange;
+    glm::vec2           m_padding;
 };
 
 // see cbPerObjectGeneric in GenericVertex.hlsl
