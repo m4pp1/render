@@ -357,7 +357,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 }
 
-void WaterPass::Render(Device* device, const RenderData& renderData)
+void WaterPass::RenderSubPass(Device* device, const RenderData& renderData)
 {
     switch (renderData.m_callbackID)
     {

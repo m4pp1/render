@@ -18,7 +18,7 @@ public:
     {
     }
 
-    void Render(Device* device, const RenderData& renderData)
+    void RenderSubPass(Device* device, const RenderData& renderData) override
     {
         for (int pass = SceneRenderPass_SkyBox; pass < num_SceneRenderPass; ++pass) // note: skip SceneRenderPass_Shadow, which is handled elsewhere
         {

@@ -29,9 +29,9 @@ public:
 
 protected:
     // Pass interface
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups);
-    void Attach(Device* device) { UpdateScreenSize(device); }
-    void Render(Device* device, const RenderData& renderData);
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void Attach(Device* device) override { UpdateScreenSize(device); }
+    void RenderSubPass(Device* device, const RenderData& renderData) override;
 
     enum PassID
     {
