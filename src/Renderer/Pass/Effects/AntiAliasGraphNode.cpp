@@ -1,8 +1,8 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/AntiAliasPass.h"
+#include "Renderer/Pass/Effects/AntiAliasGraphNode.h"
 #include "RenderAPI/Device.h"
 
-AntiAliasPass::AntiAliasPass()
+AntiAliasGraphNode::AntiAliasGraphNode()
     : GraphNode("AntiAlias")
 {
     SetEnabled(false); // generally not worth enabling
@@ -16,7 +16,7 @@ AntiAliasPass::AntiAliasPass()
     RegisterRangedFloat("PostProc.AntiAlias.extraBlur", m_fragCB.m_extraBlur, 0.0f, 2.0f);
 }
 
-void AntiAliasPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void AntiAliasGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     SubPassSetup setup(templateData, "aa-apply");
 
@@ -32,7 +32,7 @@ void AntiAliasPass::GatherSubPassSetups(const TemplateData& templateData, std::v
     subPassSetups.push_back(setup);
 }
 
-void AntiAliasPass::Update(const TemplateData& templateData)
+void AntiAliasGraphNode::Update(const TemplateData& templateData)
 {
     Device* device = Device::Get(); // clunky, but pixel size is scaled by 'm_offsetScale'
 

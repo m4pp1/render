@@ -4,12 +4,12 @@
 
 class View;
 
-class TAAPass : public GraphNode
+class TAAGraphNode : public GraphNode
 {
 public:
     static const bool VelocityU8 = true;
 
-    TAAPass(View* view);
+    TAAGraphNode(View* view);
 
 protected:
     static const int downScale = 4;

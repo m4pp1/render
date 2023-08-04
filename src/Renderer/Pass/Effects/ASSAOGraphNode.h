@@ -8,10 +8,10 @@
     #define SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION 0
 #endif
 
-class ASSAOPass : public GraphNode
+class ASSAOGraphNode : public GraphNode
 {
 public:
-    ASSAOPass(const bool startEnabled);
+    ASSAOGraphNode(const bool startEnabled);
 
 protected:
     static const int downScale = 4;

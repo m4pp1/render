@@ -19,7 +19,7 @@
  */
 
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/ToneMapPass.h"
+#include "Renderer/Pass/Effects/ToneMapGraphNode.h"
 #include "RenderAPI/Device.h"
 
 #define TONEMAP_DEBUG
@@ -35,7 +35,7 @@ GraphNode::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quad
     { { 0.9f, 0.9f,     0 },{ 1, 0 } },
 };
 
-ToneMapPass::ToneMapPass()
+ToneMapGraphNode::ToneMapGraphNode()
     : GraphNode("ToneMap")
     , m_tau(0.85f)
 {
@@ -66,7 +66,7 @@ ToneMapPass::ToneMapPass()
     RegisterRangedFloat("PostProc.ToneMap.Tau (luminance adaption rate)", m_tau, 0, 1);
 }
 
-void ToneMapPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     std::string lastPass = AddReduceSubPasses(templateData, subPassSetups);
     AddOneShotLastLowerstSubPass(templateData, subPassSetups, lastPass);
@@ -96,7 +96,7 @@ void ToneMapPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     }
 }
 
-void ToneMapPass::Update(const TemplateData& templateData)
+void ToneMapGraphNode::Update(const TemplateData& templateData)
 {
     m_adaptedLumFragCB.m_dt = 1.0f / 60.0f; // TODO: fix me
     m_adaptedLumFragCB.m_tau = m_tau;
@@ -107,7 +107,7 @@ void ToneMapPass::Update(const TemplateData& templateData)
     m_applyFragUB.m_dirty = true;
 }
 
-std::string ToneMapPass::AddReduceSubPasses(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+std::string ToneMapGraphNode::AddReduceSubPasses(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     std::string lastPassName;
     unsigned int inputW = templateData.m_width;
@@ -180,7 +180,7 @@ std::string ToneMapPass::AddReduceSubPasses(const TemplateData& templateData, st
     return lastPassName;
 }
 
-void ToneMapPass::AddOneShotLastLowerstSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName)
+void ToneMapGraphNode::AddOneShotLastLowerstSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName)
 {
     // since adapt needs to reference lastLowest before it's been written
     // we need to create the output early, but only initialise it once.
@@ -197,7 +197,7 @@ void ToneMapPass::AddOneShotLastLowerstSubPass(const TemplateData& templateData,
     subPassSetups.push_back(setup);
 }
 
-void ToneMapPass::AddAdaptSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName)
+void ToneMapGraphNode::AddAdaptSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName)
 {
     SubPassSetup setup(templateData, "tonemap-adapt");
 
@@ -212,7 +212,7 @@ void ToneMapPass::AddAdaptSubPass(const TemplateData& templateData, std::vector<
     subPassSetups.push_back(setup);
 }
 
-void ToneMapPass::AddToneMapSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::AddToneMapSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     SubPassSetup setup(templateData, "tonemap-apply");
     std::string defines;
@@ -231,7 +231,7 @@ void ToneMapPass::AddToneMapSubPass(const TemplateData& templateData, std::vecto
     subPassSetups.push_back(setup);
 }
 
-void ToneMapPass::AddUpdateLastLowestSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::AddUpdateLastLowestSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     SubPassSetup passSetup(templateData, "tonemap-update-last-lowest");
 
@@ -243,7 +243,7 @@ void ToneMapPass::AddUpdateLastLowestSubPass(const TemplateData& templateData, s
     subPassSetups.push_back(passSetup);
 }
 
-void ToneMapPass::AddDebugSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::AddDebugSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     SubPassSetup setup(templateData, "tonemap-debug");
 #ifdef TONEMAP_DEBUG

@@ -15,11 +15,11 @@ struct ShaderCodeSetup;
 class PipelineState;
 class Material;
 
-class WaterPass : public GraphNode
+class WaterGraphNode : public GraphNode
 {
 public:
-    WaterPass(Device* device, const bool hasReflectPass, const bool halfResolution);
-    ~WaterPass();
+    WaterGraphNode(Device* device, const bool hasReflectPass, const bool halfResolution);
+    ~WaterGraphNode();
 
 	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
 

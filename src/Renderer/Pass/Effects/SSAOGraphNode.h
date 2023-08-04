@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
 
-class SSAOPass : public GraphNode
+class SSAOGraphNode : public GraphNode
 {
 public:
-    SSAOPass(Device* device, const bool startEnabled);
+    SSAOGraphNode(Device* device, const bool startEnabled);
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;

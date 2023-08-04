@@ -14,16 +14,16 @@ class TextureSampler;
 class ConstantBuffer;
 class UnitSphere;
 //class DepthStencilState;
-class WaterPass;
-class GodRaysPass;
+class WaterGraphNode;
+class GodRaysGraphNode;
 class PipelineState;
 
 class LandscapeSceneObject : public SceneObject, public TweakClass
 {
 public:
-	friend class WaterPass;
+	friend class WaterGraphNode;
 
-    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass);
+    LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass);
     ~LandscapeSceneObject();
 
     float           CalculateCameraFarClip(const Camera& sceneCamera, glm::vec3& hitPos);
@@ -57,9 +57,9 @@ private:
         float               m_horizonLow;
     };
 
-    Terrain*        m_terrain;
-    WaterPass*      m_water;
-    GodRaysPass*    m_godRaysPass;
+    Terrain*            m_terrain;
+    WaterGraphNode*     m_waterGraphNode;
+    GodRaysGraphNode*   m_godRaysGraphNode;
 
     SkyPixelCB      m_skyCBCopy;
 

@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
 
-class ChromaticShiftPass : public GraphNode
+class AntiAliasGraphNode : public GraphNode
 {
 public:
-    ChromaticShiftPass();
+    AntiAliasGraphNode();
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
@@ -14,9 +14,11 @@ protected:
 private:
     struct FragConstantBufferData
     {
-        glm::vec2           m_bulge;
+        glm::vec2           m_pixelSize;
+        float               m_extraBlur;
     };
 
+    float m_offsetScale;
     FragConstantBufferData m_fragCB;
     UniformData m_fragUB;
 };

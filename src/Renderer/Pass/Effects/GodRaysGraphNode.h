@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
 
-class GodRaysPass : public GraphNode
+class GodRaysGraphNode : public GraphNode
 {
 public:
-    GodRaysPass();
+    GodRaysGraphNode();
 
     void SetSunVars(const glm::vec3& sunPosition, const float sunRadius) { m_sunPosition = sunPosition; m_sunRadius = sunRadius; }
 

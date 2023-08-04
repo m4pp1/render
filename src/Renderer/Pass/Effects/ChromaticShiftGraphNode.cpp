@@ -1,8 +1,8 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/ChromaticShiftPass.h"
+#include "Renderer/Pass/Effects/ChromaticShiftGraphNode.h"
 #include "RenderAPI/Device.h"
 
-ChromaticShiftPass::ChromaticShiftPass()
+ChromaticShiftGraphNode::ChromaticShiftGraphNode()
     : GraphNode("ChromaticShift")
 {
     SetEnabled(false);
@@ -16,7 +16,7 @@ ChromaticShiftPass::ChromaticShiftPass()
     RegisterRangedFloat("PostProc.ChromaticShift.B", m_fragCB.m_bulge.y, 0, 2);
 }
 
-void ChromaticShiftPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ChromaticShiftGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     SubPassSetup setup(templateData, "cs-apply");
 
@@ -31,7 +31,7 @@ void ChromaticShiftPass::GatherSubPassSetups(const TemplateData& templateData, s
     subPassSetups.push_back(setup);
 }
 
-void ChromaticShiftPass::Update(const TemplateData& templateData)
+void ChromaticShiftGraphNode::Update(const TemplateData& templateData)
 {
     m_fragUB.m_dirty = true;
 }

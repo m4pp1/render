@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
 
-class BloomPass : public GraphNode
+class BloomGraphNode : public GraphNode
 {
 public:
-    BloomPass();
+    BloomGraphNode();
 
 protected:
     static const int downScale = 4;

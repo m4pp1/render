@@ -394,7 +394,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
             #ifdef USE_TAA
             if (m_options.m_postProc)
-                velocityFormat = TAAPass::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
+                velocityFormat = TAAGraphNode::VelocityU8 ? VelocityFormat_U8 : VelocityFormat_U16;
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
@@ -406,11 +406,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         }
         m_graph->Setup_AddPass(m_mainSceneGraphNode);
 
-        GodRaysPass* godRaysPass = nullptr;
-        WaterPass* waterPass = nullptr;
+        GodRaysGraphNode* godRaysPass = nullptr;
+        WaterGraphNode* waterPass = nullptr;
         if (sample.m_terrainTest && m_options.m_terrainWater)
         {
-            waterPass = new WaterPass(m_device, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
+            waterPass = new WaterGraphNode(m_device, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
             m_graph->Setup_AddPass(waterPass);
         }
 
@@ -422,11 +422,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (m_options.m_postProc)
         {
-            m_graph->Setup_AddPass(new ToneMapPass);
+            m_graph->Setup_AddPass(new ToneMapGraphNode);
 
             if (m_options.m_deferred)
             {
-                m_graph->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
+                m_graph->Setup_AddPass(new ToonShaderGraphNode(m_device)); // needs diffuse and lighting output textures
 
                 #ifdef USE_INTEL_SSAO
                 bool enableIntelSSAO = true;
@@ -440,26 +440,26 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 enableLegacySSAO = false;
                 #endif
 
-                m_graph->Setup_AddPass(new ASSAOPass(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
-                m_graph->Setup_AddPass(new SSAOPass(m_device, enableLegacySSAO));   // needs normals
+                m_graph->Setup_AddPass(new ASSAOGraphNode(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
+                m_graph->Setup_AddPass(new SSAOGraphNode(m_device, enableLegacySSAO));   // needs normals
             }
 
-            m_graph->Setup_AddPass(new BloomPass);
+            m_graph->Setup_AddPass(new BloomGraphNode);
 
             if (sample.m_terrainTest)
             {
-                godRaysPass = new GodRaysPass;
+                godRaysPass = new GodRaysGraphNode;
                 m_graph->Setup_AddPass(godRaysPass);
             }
 
-            m_graph->Setup_AddPass(new ChromaticShiftPass);
+            m_graph->Setup_AddPass(new ChromaticShiftGraphNode);
 
             if (m_options.m_deferred) // velocity and normals only available in deferred
             {
                 #ifdef USE_TAA
-                m_graph->Setup_AddPass(new TAAPass(m_mainView));
+                m_graph->Setup_AddPass(new TAAGraphNode(m_mainView));
                 #else
-                m_graph->Setup_AddPass(new AntiAliasPass);
+                m_graph->Setup_AddPass(new AntiAliasGraphNode);
                 #endif
             }
         }
@@ -693,7 +693,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     if (sample.m_terrainTest)
     {
         // during scene update, we'll call LandscapeSceneObject::Update()
-        // (confusingly?) this will call WaterPass::LandscapeUpdate()
+        // (confusingly?) this will call WaterGraphNode::LandscapeUpdate()
         // which uses ReflectionView::Water_GetVars() to read g_ReflectionView->m_camera().
         // so we need to update ReflectionView's camera before Scene::Update()
         if (m_reflectionView)

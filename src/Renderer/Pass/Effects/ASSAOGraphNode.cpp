@@ -2,7 +2,7 @@
 // portions you need are in Projects/ASSAO/ASSAO/
 
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/ASSAOPass.h"
+#include "Renderer/Pass/Effects/ASSAOGraphNode.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
@@ -15,7 +15,7 @@
 #define SSA_STRINGIZIZER( x )                       SSA_STRINGIZIZER_( x )
 #define SSA_STRINGIZIZER_( x )                      #x
 
-ASSAOPass::ASSAOPass(const bool startEnabled)
+ASSAOGraphNode::ASSAOGraphNode(const bool startEnabled)
     : GraphNode("ASSAO")
 {
     SetEnabled(startEnabled);
@@ -40,7 +40,7 @@ ASSAOPass::ASSAOPass(const bool startEnabled)
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
-void ASSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     unsigned int halfW  = templateData.m_width / 2;
     unsigned int halfH = templateData.m_height / 2;
@@ -349,7 +349,7 @@ float Clamp(const float val, const float min, const float max)
     return std::min(std::max(val, min), max);
 }
 
-void ASSAOPass::Update(const TemplateData& templateData)
+void ASSAOGraphNode::Update(const TemplateData& templateData)
 {
     Camera* camera = Device::Get()->GetCamera();
 
@@ -360,7 +360,7 @@ void ASSAOPass::Update(const TemplateData& templateData)
     }
 }
 
-void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* camera, const int pass, ASSAOConstants& constants, UniformData& uniformData)
+void ASSAOGraphNode::UpdateConstants(const TemplateData& templateData, class Camera* camera, const int pass, ASSAOConstants& constants, UniformData& uniformData)
 {
     // replaces 'inputs'
     bool MatricesRowMajorOrder = true;  // their samples default to this
@@ -502,7 +502,7 @@ void ASSAOPass::UpdateConstants(const TemplateData& templateData, class Camera* 
     uniformData.m_dirty = true;
 }
 
-void ASSAOPass::TweakEventRaised(int id)
+void ASSAOGraphNode::TweakEventRaised(int id)
 {
     if (id == Callback_QualityChanged)
     {

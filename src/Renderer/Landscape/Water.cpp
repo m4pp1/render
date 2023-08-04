@@ -37,9 +37,9 @@
 // unnecessary
 //#define WATER_LINEARISE_DEPTH_PASS
 
-int WaterPass::m_subDiv = 256;
+int WaterGraphNode::m_subDiv = 256;
 
-WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass, const bool halfResolution)
+WaterGraphNode::WaterGraphNode(Device* device/*, const char* seaMask*/, const bool hasReflectPass, const bool halfResolution)
     : GraphNode("water")
     , m_hasReflectPass(hasReflectPass)
     , m_halfResolutionTarget(halfResolution)
@@ -211,7 +211,7 @@ WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasRefl
     RegisterRangedFloat("Landscape.Water.Reflect.FresnelPower (power to raise fresnel effect too)", m_reflectionPixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
-void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void WaterGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
 #ifdef WATER_USE_LOWRES_SOURCE
     const char* downscaleTarget = "downscaleTarget";
@@ -357,7 +357,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 }
 
-void WaterPass::RenderSubPass(Device* device, const RenderData& renderData)
+void WaterGraphNode::RenderSubPass(Device* device, const RenderData& renderData)
 {
     switch (renderData.m_callbackID)
     {
@@ -371,7 +371,7 @@ void WaterPass::RenderSubPass(Device* device, const RenderData& renderData)
     }
 }
 
-WaterPass::~WaterPass()
+WaterGraphNode::~WaterGraphNode()
 {
     delete m_vertexBuffer;
     delete m_indexBuffer;
@@ -383,7 +383,7 @@ WaterPass::~WaterPass()
 #endif
 }
 
-void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix)
+void WaterGraphNode::LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix)
 {
     m_vertexCBCopy.m_waterVars.m_time += dt;
     m_landscapeMatrix = landscapeMatrix;
@@ -408,7 +408,7 @@ void WaterPass::LandscapeUpdate(Device* device, const float dt, const glm::matri
     m_reflectionFragUB.m_dirty = true;
 }
 
-void WaterPass::UpdateScreenSize(Device* device)
+void WaterGraphNode::UpdateScreenSize(Device* device)
 {
     int downscale = m_halfResolutionDepthBuffer ? 2 : 1;
     unsigned int w = device->GetWidth()  / downscale;
@@ -419,7 +419,7 @@ void WaterPass::UpdateScreenSize(Device* device)
 }
 
 //void Water::Render(Device * device, const DirectX::XMMATRIX& matrix, Texture* target) const
-void WaterPass::RenderRefraction(Device* device) const
+void WaterGraphNode::RenderRefraction(Device* device) const
 {
     ScopedDebugEvent marker(device, "Water");
 
@@ -471,7 +471,7 @@ void WaterPass::RenderRefraction(Device* device) const
     }
 }
 
-void WaterPass::RenderReflection(Device* device) const
+void WaterGraphNode::RenderReflection(Device* device) const
 {
     device->SetObjectRenderData(ObjectRenderData((glm::matrix&)m_landscapeMatrix));
 

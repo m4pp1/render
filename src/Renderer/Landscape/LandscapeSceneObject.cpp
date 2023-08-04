@@ -4,7 +4,7 @@
 #include "Renderer/Landscape/Water.h"
 //#include "Renderer/Feature/PostProcess/PostProcessStack.h"
 //#include "Renderer/Feature/PostProcess/PostProcess.h"
-#include "Renderer/Pass/Effects/GodRaysPass.h"
+#include "Renderer/Pass/Effects/GodRaysGraphNode.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Scene/SceneFlags.h"
@@ -35,7 +35,7 @@
 
 static float gFarZClamp = 15.0f;
 
-LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterPass* waterPass, GodRaysPass* godRaysPass)
+LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass)
     : SceneObject()
     , m_scale(20.0f)
 #if 0 // band testing
@@ -166,19 +166,19 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
     m_terrain = new Terrain(device, heightMap);
 #endif
 //#ifdef USE_WATER
-//    m_water = new Water(device, seaMask);
-//    waterPass->SetWater(m_water);
+//    m_waterGraphNode = new Water(device, seaMask);
+//    waterPass->SetWater(m_waterGraphNode);
 //#endif
-    m_water = waterPass;
-    m_godRaysPass = godRaysPass;
+    m_waterGraphNode = waterPass;
+    m_godRaysGraphNode = godRaysPass;
 
     // override sea level
     #ifdef USE_TERRAIN
-    if (m_water)
+    if (m_waterGraphNode)
     {
-        float seaLevel = m_water->GetSeaLevel();
+        float seaLevel = m_waterGraphNode->GetSeaLevel();
         m_terrain->OverrideSeaLevel(seaLevel);
-        m_water->SetSeaLevel(seaLevel);
+        m_waterGraphNode->SetSeaLevel(seaLevel);
     }
     #endif
 
@@ -209,7 +209,7 @@ LandscapeSceneObject::~LandscapeSceneObject()
     delete m_terrain;
 #endif
 //#ifdef USE_WATER
-//    delete m_water;
+//    delete m_waterGraphNode;
 //#endif
 }
 
@@ -287,11 +287,11 @@ float LandscapeSceneObject::CalculateCameraFarClip(const Camera& sceneCamera, gl
 
 void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVector)
 {
-    float seaLevel = m_water ? GetSeaLevel() : 0;
+    float seaLevel = m_waterGraphNode ? GetSeaLevel() : 0;
 
     m_matrix = glm::scale(glm::vec3(m_scale, m_heightScale, m_scale)); // y is weird, surely this would be more useful as: m_scale * m_heightScale
 #ifdef USE_WATER
-    if (m_water && m_water->HasReflectPass())
+    if (m_waterGraphNode && m_waterGraphNode->HasReflectPass())
         ReflectionView::Landscape_SetVars(seaLevel, m_matrix);
 #endif
 
@@ -303,8 +303,8 @@ void LandscapeSceneObject::Update(const float dt, const glm::vec3 &globalLightVe
 
     m_terrain->LandscapeUpdate(seaLevel);
 #ifdef USE_WATER
-    if (m_water)
-        m_water->LandscapeUpdate(Device::Get(), dt, m_matrix);
+    if (m_waterGraphNode)
+        m_waterGraphNode->LandscapeUpdate(Device::Get(), dt, m_matrix);
 #endif
 
     glm::vec3 pos(globalLightVector);
@@ -350,8 +350,8 @@ void LandscapeSceneObject::Render(Device* device, const ObjectRenderData& object
 
 void LandscapeSceneObject::RenderSky(Device* device) const
 {
-    if (m_godRaysPass) // null on ANDROID
-        m_godRaysPass->SetSunVars(m_sunPosition, m_sunScale);
+    if (m_godRaysGraphNode) // null on ANDROID
+        m_godRaysGraphNode->SetSunVars(m_sunPosition, m_sunScale);
 
     //device->PushDepthStencilState(m_skyDepthStencilState, 0);
 
@@ -406,14 +406,14 @@ void LandscapeSceneObject::RenderWater(Device* device) const
 {
 // water is now rendered via pass system
 //#ifdef USE_WATER
-//    m_water->Render(device, m_matrix, device->GetTransparentPassTarget());
+//    m_waterGraphNode->Render(device, m_matrix, device->GetTransparentPassTarget());
 //#endif
 }
 
 float LandscapeSceneObject::GetSeaLevel() const
 {
 #ifdef USE_WATER
-    return m_water->GetSeaLevel();
+    return m_waterGraphNode->GetSeaLevel();
 #else
     return 0;
 #endif

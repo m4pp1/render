@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/GodRaysPass.h"
+#include "Renderer/Pass/Effects/GodRaysGraphNode.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/MiscGLM.h"
@@ -8,7 +8,7 @@ extern GraphNode::Vertex s_quadVertexBuffer[4]; // cheeky extern to GraphPass.cp
 
 //#define GODRAYS_LEGACY
 
-GodRaysPass::GodRaysPass() 
+GodRaysGraphNode::GodRaysGraphNode() 
     : GraphNode("GodRays")
     , m_sunGlareScale(0.1f)
 {
@@ -25,7 +25,7 @@ GodRaysPass::GodRaysPass()
     RegisterRangedFloat3("PostProc.GodRays.Colour",         m_glowCB.m_colour, TweakClass::AxisType_RGB, 0, 1);
 }
 
-void GodRaysPass::Begin(Device* device)
+void GodRaysGraphNode::Begin(Device* device)
 {
     Camera* camera = device->GetCamera();
     const glm::matrix& viewMatrix = camera->GetViewMatrix();
@@ -37,7 +37,7 @@ void GodRaysPass::Begin(Device* device)
     UpdateGlowConstantBuffer(viewProjMatrix);
 }
 
-void GodRaysPass::UpdateOcclusionVertexBuffer(const glm::matrix& viewProj, const float cameraAspect)
+void GodRaysGraphNode::UpdateOcclusionVertexBuffer(const glm::matrix& viewProj, const float cameraAspect)
 {
     for (unsigned int i = 0; i < 4; ++i)
     {
@@ -56,14 +56,14 @@ void GodRaysPass::UpdateOcclusionVertexBuffer(const glm::matrix& viewProj, const
     m_buildOcclusionVertexData.m_dirty = true;
 }
 
-void GodRaysPass::UpdateOcclusionConstantBuffer(Device* device)
+void GodRaysGraphNode::UpdateOcclusionConstantBuffer(Device* device)
 {
     m_maskCB.m_screenSize.x = (float)device->GetWidth();
     m_maskCB.m_screenSize.y = (float)device->GetHeight();
     m_maskUB.m_dirty = true;
 }
 
-void GodRaysPass::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
+void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
 {
     // transform sun position to screen space
     glm::vec3 sunVec = glm::transform(m_sunPosition, viewProj); // TODO: better off just making m_sunPosition a vec4 with .w=1?
@@ -80,7 +80,7 @@ void GodRaysPass::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
     m_glowUB.m_dirty = true;
 }
 
-void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void GodRaysGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     const char* occlusionTextureName = "GodRaysOcclusion";
     const char* blendTextureName = "GodRaysBlend";

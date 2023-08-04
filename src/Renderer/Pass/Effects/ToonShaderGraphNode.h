@@ -2,10 +2,10 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
 
-class ToonShaderPass : public GraphNode
+class ToonShaderGraphNode : public GraphNode
 {
 public:
-    ToonShaderPass(Device* device);
+    ToonShaderGraphNode(Device* device);
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;

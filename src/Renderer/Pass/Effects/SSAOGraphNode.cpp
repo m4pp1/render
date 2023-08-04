@@ -4,16 +4,16 @@
 // - both depth and normal sampler should use clamp addressing due to disk sample. check this
 
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/SSAOPass.h"
+#include "Renderer/Pass/Effects/SSAOGraphNode.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 
-const char* SSAOPass::g_randomTextureFilename = "RandomNormal.jpg";
+const char* SSAOGraphNode::g_randomTextureFilename = "RandomNormal.jpg";
 
 #define SSAO_DOWNSCALE
 
-SSAOPass::SSAOPass(Device* device, const bool startEnabled)
+SSAOGraphNode::SSAOGraphNode(Device* device, const bool startEnabled)
     : GraphNode("SSAO")
 {
     SetEnabled(startEnabled);
@@ -42,7 +42,7 @@ SSAOPass::SSAOPass(Device* device, const bool startEnabled)
     TextureManager::Free(randomNormalTexture);
 }
 
-void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void SSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
 #ifdef SSAO_DOWNSCALE
     {
@@ -96,12 +96,12 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
 #endif
 }
 
-void SSAOPass::Update(const TemplateData& templateData)
+void SSAOGraphNode::Update(const TemplateData& templateData)
 {
     m_pixelUB.m_dirty = true; // TODO: could likely go in UpdateScreenSize() if we're sure tweak would also dirty it
 }
 
-void SSAOPass::UpdateScreenSize(Device* device)
+void SSAOGraphNode::UpdateScreenSize(Device* device)
 {
     m_pixelCB.g_screenSize.x = (float)device->GetWidth();
     m_pixelCB.g_screenSize.y = (float)device->GetHeight();

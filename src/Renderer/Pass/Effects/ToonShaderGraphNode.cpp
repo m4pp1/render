@@ -5,10 +5,10 @@
 //   (though this complicates coupling)
 
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/ToonShaderPass.h"
+#include "Renderer/Pass/Effects/ToonShaderGraphNode.h"
 #include "RenderAPI/Device.h"
 
-ToonShaderPass::ToonShaderPass(Device* device)
+ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
     : GraphNode("ToonShader")
 {
     SetEnabled(false);
@@ -22,7 +22,7 @@ ToonShaderPass::ToonShaderPass(Device* device)
     UpdateScreenSize(device);
 }
 
-void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToonShaderGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     // first pass: toon shading. re-lights using threshold( lum(lighting_output) / lum(diffuse) )
     {
@@ -63,13 +63,13 @@ void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::
     }
 }
 
-void ToonShaderPass::Update(const TemplateData& templateData)
+void ToonShaderGraphNode::Update(const TemplateData& templateData)
 {
     // TODO: could likely go in UpdateScreenSize() if we're sure tweak would also dirty it
     m_outlineUB.m_dirty = true;
 }
 
-void ToonShaderPass::UpdateScreenSize(Device* device)
+void ToonShaderGraphNode::UpdateScreenSize(Device* device)
 {
     m_outlineCB.m_pixelSize.x = 1.0f / (float)device->GetWidth();
     m_outlineCB.m_pixelSize.y = 1.0f / (float)device->GetHeight();

@@ -4,10 +4,10 @@
 
 class Texture;
 
-class ToneMapPass : public GraphNode
+class ToneMapGraphNode : public GraphNode
 {
 public:
-    ToneMapPass();
+    ToneMapGraphNode();
 
 protected:
     const bool DummyPass = false;

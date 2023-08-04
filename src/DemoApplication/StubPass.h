@@ -5,7 +5,7 @@ class StubPass : public GraphNode
 {
 public:
     StubPass()
-        : GraphNode("StubPass")
+        : GraphNode("Stub")
     {
     }
 

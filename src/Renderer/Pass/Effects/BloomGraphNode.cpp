@@ -1,7 +1,7 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/BloomPass.h"
+#include "Renderer/Pass/Effects/BloomGraphNode.h"
 
-BloomPass::BloomPass()
+BloomGraphNode::BloomGraphNode()
     : GraphNode("Bloom")
 {
     for (size_t subPass = 0; subPass < num_BlurSubPass; ++subPass)
@@ -14,7 +14,7 @@ BloomPass::BloomPass()
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
-void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void BloomGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     unsigned int width = templateData.m_width / downScale;
     unsigned int height = templateData.m_height / downScale;
@@ -64,7 +64,7 @@ void BloomPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
     }
 }
 
-void BloomPass::Update(const TemplateData& templateData)
+void BloomGraphNode::Update(const TemplateData& templateData)
 {
     unsigned int width = templateData.m_width / downScale;
     unsigned int height = templateData.m_height / downScale;

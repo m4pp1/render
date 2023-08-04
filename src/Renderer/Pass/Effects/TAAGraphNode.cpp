@@ -3,14 +3,14 @@
 // - WriteVelocityInSkyBox in DeferredSceneRenderPass.cpp
 
 #include "stdafx.h"
-#include "Renderer/Pass/Effects/TAAPass.h"
+#include "Renderer/Pass/Effects/TAAGraphNode.h"
 #include "Renderer/View/View.h"
 
 #define TAA_JITTER
 #define TAA_BLUR
 #define TAA_DOUBLE_BUFFER
 
-TAAPass::TAAPass(View* view)
+TAAGraphNode::TAAGraphNode(View* view)
     : GraphNode("TAA")
     , m_view(view)
     , m_frame(0)
@@ -23,7 +23,7 @@ TAAPass::TAAPass(View* view)
     RegisterRangedFloat("PostProc.TAA.JitterMaxDist", m_CB.m_jitterMaxDist, 0.005f, 0.05f);
 }
 
-void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void TAAGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
 {
     std::string defines;
     #ifdef TAA_JITTER
@@ -140,14 +140,14 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
     #endif
 }
 
-void TAAPass::Attach(Device* device) 
+void TAAGraphNode::Attach(Device* device) 
 { 
     GraphNode::Attach(device);
 
     m_frame = 0;
 }
 
-void TAAPass::Update(const TemplateData& templateData)
+void TAAGraphNode::Update(const TemplateData& templateData)
 {
 #ifdef TAA_JITTER
     glm::vec3 offset;
