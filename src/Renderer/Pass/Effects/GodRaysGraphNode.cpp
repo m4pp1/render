@@ -80,7 +80,7 @@ void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
     m_glowUB.m_dirty = true;
 }
 
-void GodRaysGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     const char* occlusionTextureName = "GodRaysOcclusion";
     const char* blendTextureName = "GodRaysBlend";
@@ -90,10 +90,10 @@ void GodRaysGraphNode::GatherSubPassSetups(const TemplateData& templateData, std
 #ifdef GODRAYS_LEGACY
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
-        SubPassSetup setup(templateData, "godrays-build-occlusion");
+        PassSetup setup(templateData, "godrays-build-occlusion");
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
         setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear); // TODO: could be single channel?
-        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        setup.AddDepthOutput(PassSetup::AttachmentNameDepth);
         setup.SetOutputLoadOp(LoadOp_Clear);
         setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
 
@@ -104,28 +104,28 @@ void GodRaysGraphNode::GatherSubPassSetups(const TemplateData& templateData, std
         setup.SetDepthTest(false);
         setup.SetDepthWrite(false);
         setup.SetStencilTest(Pass::StencilTest_IfClear);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 
     // use this texture as a mask and apply glow effect
     {
-        SubPassSetup setup(templateData, "godrays-apply-glow");
+        PassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, Pass::LoadOp_Load); // use 'clear before draw' to visualise in renderdoc
+        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add, Pass::LoadOp_Load); // use 'clear before draw' to visualise in renderdoc
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(ShaderData("GodRaysPixel.hlsl", &m_glowUB));
 
         setup.SetIsResult();
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 #else
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
-        SubPassSetup setup(templateData, "godrays-build-occlusion");
+        PassSetup setup(templateData, "godrays-build-occlusion");
         glm::vec4 zero(0);
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
-        setup.AddFragStencilPassInput("g_maskTexture", SubPassSetup::AttachmentNameDepth);
+        setup.AddFragStencilPassInput("g_maskTexture", PassSetup::AttachmentNameDepth);
         setup.AddColourOutput(occlusionTextureName, BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_R_U8_Linear, &zero);
         setup.SetSize(effectW, effectH);
 
@@ -133,13 +133,13 @@ void GodRaysGraphNode::GatherSubPassSetups(const TemplateData& templateData, std
         setup.SetFragShader(FragShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
 
         setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 
     // use this texture as a mask and apply glow effect to another low resolution texture
     // tbh, we could probably make this a mono texture then multiply it by the sun colour in the final pass
     {
-        SubPassSetup setup(templateData, "godrays-calc-glow");
+        PassSetup setup(templateData, "godrays-calc-glow");
         setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
         setup.AddColourOutput(blendTextureName, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
         setup.SetSize(effectW, effectH);
@@ -147,20 +147,20 @@ void GodRaysGraphNode::GatherSubPassSetups(const TemplateData& templateData, std
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
 
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 
     // now blend the low resolution texture to the full resolution source
     {
-        SubPassSetup setup(templateData, "godrays-apply-glow");
+        PassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_colourTexture", blendTextureName);
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, GraphNode::LoadOp_Load);
+        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add, GraphNode::LoadOp_Load);
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
 
         setup.SetIsResult();
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 #endif
 }

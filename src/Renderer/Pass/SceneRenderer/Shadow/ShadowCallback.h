@@ -17,7 +17,7 @@ struct ShadowCallback : IShadowCallback
     ShadowAttachData m_attachData;
 
     // sub-pass gather time callback
-    void ApplyToSubPassSetup(GraphNode::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+    void ApplyToSubPassSetup(GraphNode::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
 
     // IShadowCallback implementation, called by RenderAPI
     const ShadowAttachData* GetAttachData() override { return &m_attachData; }

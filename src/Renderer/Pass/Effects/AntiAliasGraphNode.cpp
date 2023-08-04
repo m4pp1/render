@@ -16,11 +16,11 @@ AntiAliasGraphNode::AntiAliasGraphNode()
     RegisterRangedFloat("PostProc.AntiAlias.extraBlur", m_fragCB.m_extraBlur, 0.0f, 2.0f);
 }
 
-void AntiAliasGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void AntiAliasGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-    SubPassSetup setup(templateData, "aa-apply");
+    PassSetup setup(templateData, "aa-apply");
 
-    setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+    setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
     setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
     setup.AddColourOutput("aaTarget");
 
@@ -29,7 +29,7 @@ void AntiAliasGraphNode::GatherSubPassSetups(const TemplateData& templateData, s
 
     setup.SetIsResult();
 
-    subPassSetups.push_back(setup);
+    passSetups.push_back(setup);
 }
 
 void AntiAliasGraphNode::Update(const TemplateData& templateData)

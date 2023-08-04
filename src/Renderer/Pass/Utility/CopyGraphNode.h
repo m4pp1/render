@@ -9,14 +9,14 @@ public:
     CopyGraphNode() : GraphNode("copy") {}
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override
     {
-        SubPassSetup setup(templateData, "copy");
-        setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        PassSetup setup(templateData, "copy");
+        setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         setup.AddColourOutput("copyTarget");
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         setup.SetIsResult();
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 };

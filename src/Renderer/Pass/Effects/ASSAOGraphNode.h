@@ -16,7 +16,7 @@ public:
 protected:
     static const int downScale = 4;
 
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
     void Update(const TemplateData& templateData) override;
 
     void TweakEventRaised(int id) override;

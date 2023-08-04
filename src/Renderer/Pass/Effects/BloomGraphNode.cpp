@@ -14,7 +14,7 @@ BloomGraphNode::BloomGraphNode()
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
-void BloomGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     unsigned int width = templateData.m_width / downScale;
     unsigned int height = templateData.m_height / downScale;
@@ -24,43 +24,43 @@ void BloomGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
     const char* vBlurTarget = "vblur";
 
     {
-        SubPassSetup reduce(templateData, "bloom-reduce");
-        reduce.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        PassSetup reduce(templateData, "bloom-reduce");
+        reduce.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         reduce.AddColourOutput(reduceTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
         reduce.SetVertShader("CopyVertex.hlsl");
         reduce.SetFragShader("CopyPixel.hlsl");
         reduce.SetSize(width, height);
-        subPassSetups.push_back(reduce);
+        passSetups.push_back(reduce);
     }
 
     {
-        SubPassSetup hBlur(templateData, "bloom-hblur");
+        PassSetup hBlur(templateData, "bloom-hblur");
         hBlur.AddFragColourPassInput("g_colourTexture", reduceTarget);
         hBlur.AddColourOutput(hBlurTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
         hBlur.SetVertShader(VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
         hBlur.SetFragShader(FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_H]));
         hBlur.SetSize(width, height);
-        subPassSetups.push_back(hBlur);
+        passSetups.push_back(hBlur);
     }
 
     {
-        SubPassSetup vBlur(templateData, "bloom-vblur");
+        PassSetup vBlur(templateData, "bloom-vblur");
         vBlur.AddFragColourPassInput("g_colourTexture", hBlurTarget);
         vBlur.AddColourOutput(vBlurTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
         vBlur.SetVertShader(VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
         vBlur.SetFragShader(FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_V]));
         vBlur.SetSize(width, height);
-        subPassSetups.push_back(vBlur);
+        passSetups.push_back(vBlur);
     }
 
     {
-        SubPassSetup resolve(templateData, "bloom-add");
+        PassSetup resolve(templateData, "bloom-add");
         resolve.AddFragColourPassInput("g_colourTexture", vBlurTarget);
-        resolve.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, LoadOp_Load);
+        resolve.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add, LoadOp_Load);
         resolve.SetVertShader("CopyVertex.hlsl");
         resolve.SetFragShader(FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
         resolve.SetIsResult();
-        subPassSetups.push_back(resolve);
+        passSetups.push_back(resolve);
     }
 }
 

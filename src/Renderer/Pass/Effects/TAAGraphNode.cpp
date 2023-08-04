@@ -23,7 +23,7 @@ TAAGraphNode::TAAGraphNode(View* view)
     RegisterRangedFloat("PostProc.TAA.JitterMaxDist", m_CB.m_jitterMaxDist, 0.005f, 0.05f);
 }
 
-void TAAGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void TAAGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     std::string defines;
     #ifdef TAA_JITTER
@@ -40,57 +40,57 @@ void TAAGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::ve
 
     // first frame only: populate 'odd frame'
     {
-        SubPassSetup subpass(templateData, "taa-init");
-        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddColourOutput(bufferNames[1], BlendMode_None, LoadOp_DontCare);
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader("CopyPixel.hlsl");
-        subpass.SetOneShot();
-        subPassSetups.push_back(subpass);
+        PassSetup pass(templateData, "taa-init");
+        pass.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+        pass.AddColourOutput(bufferNames[1], BlendMode_None, LoadOp_DontCare);
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader("CopyPixel.hlsl");
+        pass.SetOneShot();
+        passSetups.push_back(pass);
     }
 
     // even frames
     {
-        SubPassSetup subpass(templateData, "taa-apply-even");
-        subpass.AddFragColourPassInput("g_currFrameTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddFragColourPassInput("g_prevFrameTexture", bufferNames[1]);
-        subpass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
+        PassSetup pass(templateData, "taa-apply-even");
+        pass.AddFragColourPassInput("g_currFrameTexture", PassSetup::AttachmentNameSource);
+        pass.AddFragColourPassInput("g_prevFrameTexture", bufferNames[1]);
+        pass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
 
-        subpass.AddColourOutput(bufferNames[0]);
+        pass.AddColourOutput(bufferNames[0]);
 
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
 
-        subpass.SetEnabledFlagPtr(&m_evenFrame);
+        pass.SetEnabledFlagPtr(&m_evenFrame);
 
-        subPassSetups.push_back(subpass);
+        passSetups.push_back(pass);
     }
 
     // odd frames
     {
-        SubPassSetup subpass(templateData, "taa-apply-odd");
-        subpass.AddFragColourPassInput("g_currFrameTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddFragColourPassInput("g_prevFrameTexture", bufferNames[0]);
-        subpass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
+        PassSetup pass(templateData, "taa-apply-odd");
+        pass.AddFragColourPassInput("g_currFrameTexture", PassSetup::AttachmentNameSource);
+        pass.AddFragColourPassInput("g_prevFrameTexture", bufferNames[0]);
+        pass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
 
-        subpass.AddColourOutput(bufferNames[1]);
+        pass.AddColourOutput(bufferNames[1]);
 
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
 
-        subpass.SetEnabledFlagPtr(&m_oddFrame);
+        pass.SetEnabledFlagPtr(&m_oddFrame);
 
-        subPassSetups.push_back(subpass);
+        passSetups.push_back(pass);
     }
 
     // because we have to have a single result, we add a fake here
     // this conceptually writes to the 'LastEnabled' (ie. either even or odd)
     {
-        SubPassSetup subpass(templateData, "taa-apply-dummy");
-        subpass.AddColourOutput(SubPassSetup::AttachmentNameLastEnabled, BlendMode_None, GraphNode::LoadOp_Load); // hacky: explicitly pass load even though we don't actually render
-        subpass.SetRenderCallback(1);
-        subpass.SetIsResult();
-        subPassSetups.push_back(subpass);
+        PassSetup pass(templateData, "taa-apply-dummy");
+        pass.AddColourOutput(PassSetup::AttachmentNameLastEnabled, BlendMode_None, GraphNode::LoadOp_Load); // hacky: explicitly pass load even though we don't actually render
+        pass.SetRenderCallback(1);
+        pass.SetIsResult();
+        passSetups.push_back(pass);
     }
     #else
     const char* output_prev = "taa-prev";
@@ -98,13 +98,13 @@ void TAAGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::ve
 
     // first frame only: populate 'other frame'
     {
-        SubPassSetup subpass(templateData, "taa-init");
-        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader("CopyPixel.hlsl");
-        subpass.SetOneShot();
-        subPassSetups.push_back(subpass);
+        PassSetup pass(templateData, "taa-init");
+        pass.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+        pass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader("CopyPixel.hlsl");
+        pass.SetOneShot();
+        passSetups.push_back(pass);
     }
 
     // inputs: 
@@ -115,27 +115,27 @@ void TAAGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::ve
     // - output prior to taa (for next frame)
 
     {
-        SubPassSetup subpass(templateData, "taa-apply");
-        subpass.AddFragColourPassInput("g_currFrameTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddFragColourPassInput("g_prevFrameTexture", output_prev);
-        subpass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
+        PassSetup pass(templateData, "taa-apply");
+        pass.AddFragColourPassInput("g_currFrameTexture", PassSetup::AttachmentNameSource);
+        pass.AddFragColourPassInput("g_prevFrameTexture", output_prev);
+        pass.AddFragColourPassInput("g_velocityTexture", "mainScene-velocity");
 
-        subpass.AddColourOutput(output_pass);
+        pass.AddColourOutput(output_pass);
 
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
-        subpass.SetIsResult();
-        subPassSetups.push_back(subpass);
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader(FragShaderData("TAAPixel.hlsl", &m_UB, defines.c_str()));
+        pass.SetIsResult();
+        passSetups.push_back(pass);
     }
 
     // copy for next frame (if we could 'swap' textures this wouldn't be necessary)
     {
-        SubPassSetup subpass(templateData, "taa-copy");
-        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader("CopyPixel.hlsl");
-        subPassSetups.push_back(subpass);
+        PassSetup pass(templateData, "taa-copy");
+        pass.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+        pass.AddColourOutput(output_prev, BlendMode_None, LoadOp_DontCare);
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader("CopyPixel.hlsl");
+        passSetups.push_back(pass);
     }
     #endif
 }

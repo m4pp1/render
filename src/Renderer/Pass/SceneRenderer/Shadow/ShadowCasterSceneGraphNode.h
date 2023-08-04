@@ -46,7 +46,7 @@ public:
     void End(Device* device) override;
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
     void TweakEventRaised(int id) override;
 
 private:

@@ -66,14 +66,14 @@ ToneMapGraphNode::ToneMapGraphNode()
     RegisterRangedFloat("PostProc.ToneMap.Tau (luminance adaption rate)", m_tau, 0, 1);
 }
 
-void ToneMapGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-    std::string lastPass = AddReduceSubPasses(templateData, subPassSetups);
-    AddOneShotLastLowerstSubPass(templateData, subPassSetups, lastPass);
-    AddAdaptSubPass(templateData, subPassSetups, lastPass);
-    AddToneMapSubPass(templateData, subPassSetups);
-    AddUpdateLastLowestSubPass(templateData, subPassSetups);
-    AddDebugSubPass(templateData, subPassSetups);
+    std::string lastPass = AddReducePasses(templateData, passSetups);
+    AddOneShotLastLowerstPass(templateData, passSetups, lastPass);
+    AddAdaptPass(templateData, passSetups, lastPass);
+    AddToneMapPass(templateData, passSetups);
+    AddUpdateLastLowestPass(templateData, passSetups);
+    AddDebugPass(templateData, passSetups);
 
     float halfWidth =
         (s_reducedQuadVertexBuffer[1].pos.y - s_reducedQuadVertexBuffer[0].pos.y) *
@@ -86,13 +86,13 @@ void ToneMapGraphNode::GatherSubPassSetups(const TemplateData& templateData, std
     if (DummyPass)
     {
         // dummy pass, because we need an output
-        SubPassSetup setup(templateData, "tonemap-final");
-        setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        PassSetup setup(templateData, "tonemap-final");
+        setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         setup.AddColourOutput("dummyTarget");
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         setup.SetIsResult();
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 }
 
@@ -107,7 +107,7 @@ void ToneMapGraphNode::Update(const TemplateData& templateData)
     m_applyFragUB.m_dirty = true;
 }
 
-std::string ToneMapGraphNode::AddReduceSubPasses(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+std::string ToneMapGraphNode::AddReducePasses(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     std::string lastPassName;
     unsigned int inputW = templateData.m_width;
@@ -150,11 +150,11 @@ std::string ToneMapGraphNode::AddReduceSubPasses(const TemplateData& templateDat
 
         char passName[256];
         sprintf(passName, "tonemap-reduce-%d", i);
-        SubPassSetup setup(templateData, passName);
+        PassSetup setup(templateData, passName);
 
         char inputName[256], outputName[256];
         if (!i)
-            strcpy(inputName, SubPassSetup::AttachmentNameSource);
+            strcpy(inputName, PassSetup::AttachmentNameSource);
         else
             sprintf(inputName, "Reduce%d", i - 1);
         sprintf(outputName, "Reduce%d", i);
@@ -165,7 +165,7 @@ std::string ToneMapGraphNode::AddReduceSubPasses(const TemplateData& templateDat
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         setup.SetSize(outputW, outputH);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
 
         inputW = outputW;
         inputH = outputH;
@@ -180,26 +180,26 @@ std::string ToneMapGraphNode::AddReduceSubPasses(const TemplateData& templateDat
     return lastPassName;
 }
 
-void ToneMapGraphNode::AddOneShotLastLowerstSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName)
+void ToneMapGraphNode::AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName)
 {
     // since adapt needs to reference lastLowest before it's been written
     // we need to create the output early, but only initialise it once.
     //
     // we could clear it, if we wanted a fade up from black, but since we rebuild the postproc entirely whenever a PostProcess is toggled
     // it's less distracting to just copy the current value
-    SubPassSetup setup(templateData, "tonemap-oneshot-last-lowest");
+    PassSetup setup(templateData, "tonemap-oneshot-last-lowest");
     setup.AddFragColourPassInput("g_colourTexture", lastPassName.c_str());
     setup.AddColourOutput("tonemap-last-lowest");
     setup.SetVertShader("CopyVertex.hlsl");
     setup.SetFragShader("CopyPixel.hlsl");
     setup.SetSize(1, 1);
     setup.SetOneShot();
-    subPassSetups.push_back(setup);
+    passSetups.push_back(setup);
 }
 
-void ToneMapGraphNode::AddAdaptSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups, const std::string& lastPassName)
+void ToneMapGraphNode::AddAdaptPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName)
 {
-    SubPassSetup setup(templateData, "tonemap-adapt");
+    PassSetup setup(templateData, "tonemap-adapt");
 
     m_adaptedLumFragUB.Init("cbEffect", &m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
 
@@ -209,19 +209,19 @@ void ToneMapGraphNode::AddAdaptSubPass(const TemplateData& templateData, std::ve
     setup.SetVertShader(VertShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
     setup.SetFragShader(FragShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
     setup.SetSize(1, 1);
-    subPassSetups.push_back(setup);
+    passSetups.push_back(setup);
 }
 
-void ToneMapGraphNode::AddToneMapSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::AddToneMapPass(const TemplateData& templateData, std::vector<PassSetup>& subPassSetups)
 {
-    SubPassSetup setup(templateData, "tonemap-apply");
+    PassSetup setup(templateData, "tonemap-apply");
     std::string defines;
 
     defines += ",DYNAMIC_EXPOSURE";
 
     m_applyFragUB.Init("cbEffect", &m_applyFragCB, sizeof(m_applyFragCB));
 
-    setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+    setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
     setup.AddFragColourPassInput("g_downscaleTexture", "tonemap-adapt");
     setup.AddColourOutput("tonemap-output");
     setup.SetVertShader("CopyVertex.hlsl");
@@ -231,21 +231,21 @@ void ToneMapGraphNode::AddToneMapSubPass(const TemplateData& templateData, std::
     subPassSetups.push_back(setup);
 }
 
-void ToneMapGraphNode::AddUpdateLastLowestSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-    SubPassSetup passSetup(templateData, "tonemap-update-last-lowest");
+    PassSetup passSetup(templateData, "tonemap-update-last-lowest");
 
     passSetup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt");
     passSetup.AddColourOutput("tonemap-last-lowest"); // why "lowest", i can't even remember :S
     passSetup.SetVertShader("CopyVertex.hlsl");
     passSetup.SetFragShader("CopyPixel.hlsl");
     passSetup.SetSize(1, 1);
-    subPassSetups.push_back(passSetup);
+    passSetups.push_back(passSetup);
 }
 
-void ToneMapGraphNode::AddDebugSubPass(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToneMapGraphNode::AddDebugPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-    SubPassSetup setup(templateData, "tonemap-debug");
+    PassSetup setup(templateData, "tonemap-debug");
 #ifdef TONEMAP_DEBUG
     std::string defines;
     defines += ",TONEMAP_DEBUG";
@@ -263,5 +263,5 @@ void ToneMapGraphNode::AddDebugSubPass(const TemplateData& templateData, std::ve
     setup.SetFragShader("CopyPixel.hlsl");
 #endif
     setup.SetConstVertexData(s_reducedQuadVertexBuffer);
-    subPassSetups.push_back(setup);
+    passSetups.push_back(setup);
 }

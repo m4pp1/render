@@ -33,7 +33,7 @@ public:
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
     void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;

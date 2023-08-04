@@ -9,14 +9,14 @@ public:
     {
     }
 
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override
     {
-        SubPassSetup setup(templateData, "copy");
+        PassSetup setup(templateData, "copy");
         setup.AddFragFileInput("g_colourTexture", "texture.jpg");
         setup.AddColourOutput("stubTarget");
         setup.SetVertShader("StubVertex.hlsl");
         setup.SetFragShader("StubPixel.hlsl");
         setup.SetIsResult();
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 };

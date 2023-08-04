@@ -9,8 +9,8 @@ class TiledLighting
 public:
     TiledLighting(const char* sceneName);
 
-    void AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups, const int preCallbackID);
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups);
+    void AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphNode::PassSetup>& passSetups, const int preCallbackID);
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::PassSetup>& passSetups);
 
     void Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights);
 

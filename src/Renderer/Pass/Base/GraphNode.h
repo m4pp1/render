@@ -3,7 +3,7 @@
 // but you can also define RenderCallbacks
 // 
 // user derives GraphNode
-// - implements GatherSubPassSetups() to define passes
+// - implements GatherPassSetups() to define passes
 // - additional UniformData can be supplied and triggered for update
 // Graph
 // - add your PostProcess here
@@ -162,7 +162,7 @@ public:
         }
     };
 
-    struct SubPassSetup // TODO: PassSetup
+    struct PassSetup
     {
     private:
         struct OutputRef;
@@ -175,7 +175,7 @@ public:
         static constexpr const char* AttachmentNameDepth        = "depth";
 
         // probably a helper ctor is more useful
-        SubPassSetup(const TemplateData& templateData, const char* name)
+        PassSetup(const TemplateData& templateData, const char* name)
             : m_name(name)
             , m_renderCallbackID(-1)
             , m_constVertexData(nullptr)
@@ -387,7 +387,7 @@ public:
     // (all methods act on the entire Pass unless "SubPass" is part of the method name)
     //
 
-    virtual void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) = 0;
+    virtual void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) = 0;
 
     virtual void Attach(Device* device) {}
 

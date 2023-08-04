@@ -30,13 +30,13 @@ public:
     ~DeferredSceneGraphNode();
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
     void Attach(Device* device) override;
     void RenderSubPass(Device* device, const RenderData& renderData) override;
     void Detach(Device* device) override;
 
 private:
-    void SetupGenericOutputPass(SubPassSetup& passSetup, const LoadOp loadOp = LoadOp_DontCare) const;
+    void SetupGenericOutputPass(PassSetup& passSetup, const LoadOp loadOp = LoadOp_DontCare) const;
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;

@@ -22,18 +22,18 @@ ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
     UpdateScreenSize(device);
 }
 
-void ToonShaderGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ToonShaderGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     // first pass: toon shading. re-lights using threshold( lum(lighting_output) / lum(diffuse) )
     {
-        SubPassSetup setup(templateData, "shading");
+        PassSetup setup(templateData, "shading");
 
         TextureSamplerSetup toonLumSamplerSetup;
         toonLumSamplerSetup.m_interpolate = false;
         toonLumSamplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         toonLumSamplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-        setup.AddFragColourPassInput(   "g_lightingTexture",   SubPassSetup::AttachmentNameSource);
+        setup.AddFragColourPassInput(   "g_lightingTexture",   PassSetup::AttachmentNameSource);
         setup.AddFragColourPassInput(   "g_diffuseTexture",    "mainScene-diffuse"); // TODO: hack, pass scene name instead
         setup.AddFragFileInput(         "g_toonLumTexture",    "ToonLum.bmp", true, &toonLumSamplerSetup);
 
@@ -42,16 +42,16 @@ void ToonShaderGraphNode::GatherSubPassSetups(const TemplateData& templateData, 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphNode::FragShaderData("ToonShadingPixel.hlsl"));
 
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 
     // second pass: add outline by neighbour sampling, looking for normal and depth discontinuities
     {
-        SubPassSetup setup(templateData, "outline");
+        PassSetup setup(templateData, "outline");
 
         setup.AddFragColourPassInput("g_colourTexture", "toonShaderOutput");
         setup.AddFragColourPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
-        setup.AddFragDepthPassInput ("g_depthTexture",  SubPassSetup::AttachmentNameDepth);
+        setup.AddFragDepthPassInput ("g_depthTexture",  PassSetup::AttachmentNameDepth);
 
         setup.AddColourOutput("toonOutlineOutput");
         setup.SetIsResult();
@@ -59,7 +59,7 @@ void ToonShaderGraphNode::GatherSubPassSetups(const TemplateData& templateData, 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphNode::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
 
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 }
 

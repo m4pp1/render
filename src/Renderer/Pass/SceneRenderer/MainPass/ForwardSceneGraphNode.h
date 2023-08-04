@@ -29,9 +29,9 @@ public:
     }
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override
     {
-        SubPassSetup setup(templateData, GetName());
+        PassSetup setup(templateData, GetName());
 
         if (m_shadowCallback)
             m_shadowCallback->ApplyToSubPassSetup(setup, m_pipelineStateVariant);
@@ -43,7 +43,7 @@ protected:
         setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale);
         setup.SetPipelineStateVariant(m_pipelineStateVariant);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 
 private:

@@ -30,7 +30,7 @@ GraphNode::Vertex s_quadVertexBuffer[NumVertex] =
     { {  1,  1, 0 },{ 1, 0 } },
 };
 
-GraphPass::GraphPass(const GraphNode::SubPassSetup& passSetup)
+GraphPass::GraphPass(const GraphNode::PassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
     , m_numAttachmentRefs(0)

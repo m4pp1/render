@@ -28,7 +28,7 @@ private:
     //void        Attach_CreateDepthStencil(Device* device);
     GraphPass*  Attach_AddNode(Device* device, GraphNode* node, GraphPass* sourcePass);
     Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourcePass, GraphPass* lastEnabledPass);
-    GraphPass*  Attach_AddPassSetup(const GraphNode::SubPassSetup& subPassSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect);
+    GraphPass*  Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect);
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags();

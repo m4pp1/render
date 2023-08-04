@@ -104,7 +104,7 @@ struct GraphPass
     static const int Flag_DepthWrite        = 0x40;
     static const int Flag_StencilClear      = 0x80;
 
-    GraphPass(const GraphNode::SubPassSetup& passSetup);
+    GraphPass(const GraphNode::PassSetup& passSetup);
 
     // data assigned during setup
     std::string                 m_name;

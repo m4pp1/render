@@ -16,11 +16,11 @@ ChromaticShiftGraphNode::ChromaticShiftGraphNode()
     RegisterRangedFloat("PostProc.ChromaticShift.B", m_fragCB.m_bulge.y, 0, 2);
 }
 
-void ChromaticShiftGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ChromaticShiftGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-    SubPassSetup setup(templateData, "cs-apply");
+    PassSetup setup(templateData, "cs-apply");
 
-    setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+    setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
     setup.AddColourOutput("csTarget"); // TODO: if you use a previous pass name (eg. ssaoTarget) this breaks
 
     setup.SetVertShader(GraphNode::VertShaderData("CopyVertex.hlsl"));
@@ -28,7 +28,7 @@ void ChromaticShiftGraphNode::GatherSubPassSetups(const TemplateData& templateDa
 
     setup.SetIsResult();
 
-    subPassSetups.push_back(setup);
+    passSetups.push_back(setup);
 }
 
 void ChromaticShiftGraphNode::Update(const TemplateData& templateData)

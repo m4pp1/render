@@ -65,14 +65,14 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    std::vector<GraphNode::SubPassSetup> passSetups;
-    node->GatherSubPassSetups(templateData, passSetups);
+    std::vector<GraphNode::PassSetup> passSetups;
+    node->GatherPassSetups(templateData, passSetups);
 
     GraphPass* lastEnabledPass = sourcePass;
     GraphPass* outputPass = nullptr;
     bool isNewEffect = true;
     size_t numResult = 0;
-    for (const GraphNode::SubPassSetup& passSetup : passSetups)
+    for (const GraphNode::PassSetup& passSetup : passSetups)
     {
         GraphPass* subPass = Attach_AddPassSetup(passSetup, sourcePass, lastEnabledPass, node, isNewEffect);
 
@@ -90,7 +90,7 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     return outputPass;
 }
 
-GraphPass* Graph::Attach_AddPassSetup(const GraphNode::SubPassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect)
+GraphPass* Graph::Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect)
 {
     GraphPass* pass = new GraphPass(passSetup);
 
@@ -112,7 +112,7 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::SubPassSetup& passSetup, 
 
     const glm::vec4 defaultClearColour(Device::s_clearColour);
     bool firstResult = true;
-    for (const GraphNode::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
+    for (const GraphNode::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
         assert(outputRef.m_names.size() == 1);
         const char* outputName = outputRef.m_names[0].c_str();
@@ -147,10 +147,10 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::SubPassSetup& passSetup, 
         if (outputRef.m_skipDescriptorWrite)
             attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
 
-        if (!strcmp(outputName, GraphNode::SubPassSetup::AttachmentNameSource))
+        if (!strcmp(outputName, GraphNode::PassSetup::AttachmentNameSource))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
-        if (!strcmp(outputName, GraphNode::SubPassSetup::AttachmentNameLastEnabled))
+        if (!strcmp(outputName, GraphNode::PassSetup::AttachmentNameLastEnabled))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsLastEnabledPass;
 
         if (passSetup.m_isResult && firstResult)
@@ -172,11 +172,11 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::SubPassSetup& passSetup, 
 
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (const GraphNode::SubPassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
+        for (const GraphNode::PassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
         {
             switch (inputRef.m_type)
             {
-                case GraphNode::SubPassSetup::InputRef::PassInput:
+                case GraphNode::PassSetup::InputRef::PassInput:
                 {
                     assert(inputRef.m_names.size() == 1);
                     const char* inputName = inputRef.m_names[0].c_str();
@@ -241,17 +241,17 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::SubPassSetup& passSetup, 
                     if (inputRef.m_skipDescriptorWrite)
                         attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
 
-                    if (inputRef.m_aspect == GraphNode::SubPassSetup::InputRef::Stencil)
+                    if (inputRef.m_aspect == GraphNode::PassSetup::InputRef::Stencil)
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadStencil;
 
-                    if (!strcmp(inputName, GraphNode::SubPassSetup::AttachmentNameSource))
+                    if (!strcmp(inputName, GraphNode::PassSetup::AttachmentNameSource))
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
                     pass->m_passInputs.push_back(attachmentRef);
                 }
                 break;
 
-                case GraphNode::SubPassSetup::InputRef::File:
+                case GraphNode::PassSetup::InputRef::File:
                 {
                     FileInput fileInput;
 
@@ -278,9 +278,9 @@ Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, G
 {
     // check for trivial searches
     GraphPass* passToSearch = nullptr;
-    if (!strcmp(findAttachmentName, GraphNode::SubPassSetup::AttachmentNameSource))
+    if (!strcmp(findAttachmentName, GraphNode::PassSetup::AttachmentNameSource))
         passToSearch = sourcePass;
-    else if (!strcmp(findAttachmentName, GraphNode::SubPassSetup::AttachmentNameLastEnabled))
+    else if (!strcmp(findAttachmentName, GraphNode::PassSetup::AttachmentNameLastEnabled))
         passToSearch = lastEnabledPass;
 
     if (passToSearch != nullptr)

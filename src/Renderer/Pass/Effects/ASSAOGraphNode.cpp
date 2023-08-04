@@ -40,7 +40,7 @@ ASSAOGraphNode::ASSAOGraphNode(const bool startEnabled)
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
-void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     unsigned int halfW  = templateData.m_width / 2;
     unsigned int halfH = templateData.m_height / 2;
@@ -81,34 +81,34 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
 
     const uint32_t mipLevels = (qualityLevel > 1) ? SSAO_DEPTH_MIP_LEVELS : 1;
     {
-        SubPassSetup subpass(templateData, "assao-prepare-depths");
+        PassSetup pass(templateData, "assao-prepare-depths");
 
         // added g_depthTexture here and it didn't error on dx. why
-        subpass.AddFragDepthPassInput("g_DepthSource", SubPassSetup::AttachmentNameDepth); 
-        subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+        pass.AddFragDepthPassInput("g_DepthSource", PassSetup::AttachmentNameDepth); 
+        pass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
         if (qualityLevel >= 0)
         {
-            subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
-            subpass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+            pass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+            pass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
         }
-        subpass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+        pass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
 
         #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
-        subpass.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
+        pass.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
         #else
-        subpass.SetVertShader("CopyVertex.hlsl");
+        pass.SetVertShader("CopyVertex.hlsl");
         #endif
         // we just need the ub for g_ASSAOConsts.DepthUnpackConsts (ie. it's legitimate to pass it)
-        subpass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
+        pass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
 
-        subpass.SetSize(halfW, halfH);
+        pass.SetSize(halfW, halfH);
 
-        subPassSetups.push_back(subpass);
+        passSetups.push_back(pass);
     }
 
     if (qualityLevel > 1)
     {
-        SubPassSetup subpass(templateData, "assao-depth-mips");
+        PassSetup subpass(templateData, "assao-depth-mips");
 
         const char* sourceNames[4] =
         {
@@ -131,50 +131,50 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
             char passName[256];
             sprintf(passName, "assao-depth-mips-%d", i);
 
-            SubPassSetup subpass(templateData, passName);
+            PassSetup pass(templateData, passName);
 
             // ok these imply our outputs and inputs need to be able to take mip levels
             // outputs: m_halfDepthsMipViews[0..3][i].RTV
             // inputs : m_halfDepthsMipViews[0..3][i - 1].SRV
             // shader : m_pixelShaderPrepareDepthMip[i - 1] << actually PSPrepareDepthMip[i]
 
-            subpass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
-            subpass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
-            subpass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
-            subpass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
 
-            subpass.AddFragColourPassInput(sourceNames[0], halfDepths[0], i - 1, 0);
-            subpass.AddFragColourPassInput(sourceNames[1], halfDepths[1], i - 1, 0);
-            subpass.AddFragColourPassInput(sourceNames[2], halfDepths[2], i - 1, 0);
-            subpass.AddFragColourPassInput(sourceNames[3], halfDepths[3], i - 1, 0);
+            pass.AddFragColourPassInput(sourceNames[0], halfDepths[0], i - 1, 0);
+            pass.AddFragColourPassInput(sourceNames[1], halfDepths[1], i - 1, 0);
+            pass.AddFragColourPassInput(sourceNames[2], halfDepths[2], i - 1, 0);
+            pass.AddFragColourPassInput(sourceNames[3], halfDepths[3], i - 1, 0);
 
-            subpass.SetVertShader("CopyVertex.hlsl");
-            subpass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
+            pass.SetVertShader("CopyVertex.hlsl");
+            pass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
 
-            subPassSetups.push_back(subpass);
+            passSetups.push_back(pass);
         }
     }
 
     const char* finalRT = "g_FinalSSAO";
-    for (int pass = 0; pass < 4; ++pass)
+    for (int passIndex = 0; passIndex < 4; ++passIndex)
     {
         char passName[256];
 
-        if ((qualityLevel < 0) && ((pass == 1 || pass == 2)))
+        if ((qualityLevel < 0) && ((passIndex == 1 || passIndex == 2)))
         {
             // fudge: we can skip these passes, but writing something to keep SubPass from grumping
             // since we only write to layer 0 and 2 that means layers 1 and 2 don't have consistent 'isFirstReference'
             // as a workaround i have this dummy pass which writes /something/ there
-            sprintf(passName, "assao-pass-%d-fudge", pass);
+            sprintf(passName, "assao-pass-%d-fudge", passIndex);
 
-            SubPassSetup subpass(templateData, passName);
-            subpass.AddColourOutput(finalRT, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, 1, pass);
+            PassSetup pass(templateData, passName);
+            pass.AddColourOutput(finalRT, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, 1, passIndex);
 
-            subpass.SetVertShader("CopyVertex.hlsl");
-            subpass.SetFragShader(GraphNode::FragShaderData("WritePixel.hlsl"));
-            subpass.SetSize(halfW, halfH);
+            pass.SetVertShader("CopyVertex.hlsl");
+            pass.SetFragShader(GraphNode::FragShaderData("WritePixel.hlsl"));
+            pass.SetSize(halfW, halfH);
 
-            subPassSetups.push_back(subpass);
+            passSetups.push_back(pass);
             continue;
         }
 
@@ -187,25 +187,25 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
 
         // generate
         {
-            sprintf(passName, "assao-pass-%d-generate", pass);
-            SubPassSetup subpass(templateData, passName);
+            sprintf(passName, "assao-pass-%d-generate", passIndex);
+            PassSetup pass(templateData, passName);
 
             // added g_depthTexture here and it didn't error on dx. why
             // ok, i /will/ use normals, but largely because i can't uav output from previous pass
-            subpass.AddFragColourPassInput("g_ViewspaceDepthSource", halfDepths[pass]);
-            subpass.AddFragColourPassInput("g_NormalmapSource", "mainScene-normal");
+            pass.AddFragColourPassInput("g_ViewspaceDepthSource", halfDepths[passIndex]);
+            pass.AddFragColourPassInput("g_NormalmapSource", "mainScene-normal");
 
-            subpass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
-            subpass.AddFragCustomSampler("g_ViewspaceDepthTapSampler", viewspaceDepthTapSampler);
+            pass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
+            pass.AddFragCustomSampler("g_ViewspaceDepthTapSampler", viewspaceDepthTapSampler);
 
             // can be r16_float, but we don't have that atm
             // note: currently we only use the first mip level, making space for later
             // RG8_UNORM would be fine
-            const char* output  = (blurPasses == 0) ? finalRT : pingRT;
-            uint32_t numLayers  = (blurPasses == 0) ? 4       : 1;      // TODO: shouldn't this be ?1:4
-            uint32_t layerIndex = (blurPasses == 0) ? pass    : 0;
+            const char* output  = (blurPasses == 0) ? finalRT  : pingRT;
+            uint32_t numLayers  = (blurPasses == 0) ? 4        : 1;      // TODO: shouldn't this be ?1:4
+            uint32_t layerIndex = (blurPasses == 0) ? passIndex: 0;
 
-            subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
+            pass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
 
             const char* generateShaderNames[5] =
             {
@@ -220,12 +220,12 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
 
             // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
             // nor about the buffer being missing when set to 9 in the hlsl
-            subpass.SetVertShader("CopyVertex.hlsl");
-            subpass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", &m_UB[pass], defines, generateShaderName, "ps_5_0"));
+            pass.SetVertShader("CopyVertex.hlsl");
+            pass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, generateShaderName, "ps_5_0"));
 
-            subpass.SetSize(halfW, halfH);
+            pass.SetSize(halfW, halfH);
 
-            subPassSetups.push_back(subpass);
+            passSetups.push_back(pass);
         }
 
         // blur
@@ -235,18 +235,18 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
 
             for (int i = 0; i < blurPasses; ++i)
             {
-                sprintf(passName, "assao-pass-%d-blur-%d", pass, i);
-                SubPassSetup subpass(templateData, passName);
+                sprintf(passName, "assao-pass-%d-blur-%d", passIndex, i);
+                PassSetup pass(templateData, passName);
 
-                subpass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0/*, pass << we only have 1 layer, don't use pass */);
-                subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
-                subpass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
+                pass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0/*, pass << we only have 1 layer, don't use pass */);
+                pass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
+                pass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
 
                 // as per pingPongHalfResultsB, format could be better
-                const char* output  = (i == (blurPasses-1)) ? finalRT : pongRT;
-                uint32_t numLayers  = (i == (blurPasses-1)) ? 4       : 1;
-                uint32_t layerIndex = (i == (blurPasses-1)) ? pass    : 0;
-                subpass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
+                const char* output  = (i == (blurPasses-1)) ? finalRT  : pongRT;
+                uint32_t numLayers  = (i == (blurPasses-1)) ? 4        : 1;
+                uint32_t layerIndex = (i == (blurPasses-1)) ? passIndex: 0;
+                pass.AddColourOutput(output, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
 
                 const char* blurShaderName;
                 if (qualityLevel > 0)
@@ -262,12 +262,12 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
                 else
                     blurShaderName = "PSNonSmartBlur";
 
-                subpass.SetVertShader("CopyVertex.hlsl");
-                subpass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", &m_UB[pass], defines, blurShaderName, "ps_5_0"));
+                pass.SetVertShader("CopyVertex.hlsl");
+                pass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, blurShaderName, "ps_5_0"));
 
-                subpass.SetSize(halfW, halfH);
+                pass.SetSize(halfW, halfH);
 
-                subPassSetups.push_back(subpass);
+                passSetups.push_back(pass);
 
                 std::swap(pingRT, pongRT);
             }
@@ -277,48 +277,48 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
 #if 0
     // apply: to something only visible in rdoc which can't mess up output
     {
-        SubPassSetup subpass(templateData, "assao-non-smart-half-apply");
+        PassSetup pass(templateData, "assao-non-smart-half-apply");
 
-        subpass.AddFragColourPassInput("g_FinalSSAO", "final");
-        subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
+        pass.AddFragColourPassInput("g_FinalSSAO", "final");
+        pass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
-        subpass.AddColourOutput("assao-out", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
+        pass.AddColourOutput("assao-out", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
 
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "PSNonSmartHalfApply", "ps_5_0"));
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "PSNonSmartHalfApply", "ps_5_0"));
 
-        subpass.SetSize(halfW, halfH);
+        pass.SetSize(halfW, halfH);
 
-        subPassSetups.push_back(subpass);
+        subPassSetups.push_back(pass);
     }
 
     // add a dummy copy otherwise it'll use a reduced output in the next pass (we don't actually have an output)
     {
-        SubPassSetup subpass(templateData, "assao-dummy-copy");
+        PassSetup pass(templateData, "assao-dummy-copy");
 
-        subpass.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
-        subpass.AddColourOutput("dummy-out");
+        pass.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+        pass.AddColourOutput("dummy-out");
 
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader("CopyPixel.hlsl");
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader("CopyPixel.hlsl");
 
-        subpass.SetIsResult();
-        subPassSetups.push_back(subpass);
+        pass.SetIsResult();
+        subPassSetups.push_back(pass);
     }
 #else
     // apply: to source, as a multiply
     {
-        SubPassSetup subpass(templateData, "assao-apply");
+        PassSetup pass(templateData, "assao-apply");
 
-        subpass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllLayers); // expects Texture2DArray, so give all slices
-        subpass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
+        pass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllLayers); // expects Texture2DArray, so give all slices
+        pass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
-        subpass.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Multiply, GraphNode::LoadOp_Load); // blend with original pass input
+        pass.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Multiply, GraphNode::LoadOp_Load); // blend with original pass input
         
         #if 1 // looks a bit severe on the skybox, so add stencil test
-        subpass.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
-        subpass.SetDepthWrite(false); // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
-        subpass.SetStencilTest(GraphNode::StencilTest_IfSet);
+        pass.AddDepthOutput(PassSetup::AttachmentNameDepth);
+        pass.SetDepthWrite(false); // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
+        pass.SetStencilTest(GraphNode::StencilTest_IfSet);
         #endif
 
         const char* applyShaderName;
@@ -334,12 +334,12 @@ void ASSAOGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
             ub = &m_UB[0];
         }
 
-        subpass.SetVertShader("CopyVertex.hlsl");
-        subpass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, "ps_5_0"));
+        pass.SetVertShader("CopyVertex.hlsl");
+        pass.SetFragShader(GraphNode::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, "ps_5_0"));
 
-        subpass.SetIsResult();
+        pass.SetIsResult();
 
-        subPassSetups.push_back(subpass);
+        passSetups.push_back(pass);
     }
 #endif
 }

@@ -102,7 +102,7 @@ void ShadowCasterSceneGraphNode::TweakEventRaised(int id)
 {
 }
 
-void ShadowCasterSceneGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
@@ -126,7 +126,7 @@ void ShadowCasterSceneGraphNode::GatherSubPassSetups(const TemplateData& templat
         char name[64];
         sprintf_s(name, "%s layer %d", GetName(), i);
 
-        SubPassSetup setup(templateData, name);
+        PassSetup setup(templateData, name);
         if (WriteColourBuffer)
             setup.AddColourOutput(GetName(), BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
         setup.AddDepthOutput(m_depthName, 1, 0, numShadowPasses, i);
@@ -136,7 +136,7 @@ void ShadowCasterSceneGraphNode::GatherSubPassSetups(const TemplateData& templat
         setup.SetStencilClear(true); // also force depth clear
         setup.SetSize(w, h);
         setup.SetPipelineStateVariant(m_pipelineStateVariant);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 
     m_aspectRatio = w / h;

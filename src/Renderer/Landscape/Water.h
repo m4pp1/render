@@ -29,7 +29,7 @@ public:
 
 protected:
     // Pass interface
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
     void Attach(Device* device) override { UpdateScreenSize(device); }
     void RenderSubPass(Device* device, const RenderData& renderData) override;
 

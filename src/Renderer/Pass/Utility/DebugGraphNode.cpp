@@ -37,9 +37,9 @@ DebugGraphNode::~DebugGraphNode()
     delete m_debugQueue;
 }
 
-void DebugGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
 {
-    const char* overlayTarget = SubPassSetup::AttachmentNameSource;
+    const char* overlayTarget = PassSetup::AttachmentNameSource;
 
     int subPassIndex = 0;
     m_copyZBufferSubPassIndex = -1;
@@ -47,22 +47,22 @@ void DebugGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
     m_overlaySubPassIndexZBuffer = -1;
 
     {
-        SubPassSetup setup(templateData, "copy if zbuffer");
+        PassSetup setup(templateData, "copy if zbuffer");
         setup.AddColourOutput("debugpass_fixed_zbuffer");
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
         setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
 
         m_copyZBufferSubPassIndex = subPassIndex; subPassIndex++;
     }
 
     {
-        SubPassSetup setup(templateData, "debug with depthtest");
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
-        setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth);
+        PassSetup setup(templateData, "debug with depthtest");
+        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
+        setup.AddDepthOutput(PassSetup::AttachmentNameDepth);
         setup.SetRenderCallback(Callback_DepthTest);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
         subPassIndex++;
     }
 
@@ -76,44 +76,44 @@ void DebugGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
         //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
         overlayTarget = "debugNativeResOutput";
 
-        SubPassSetup setup(templateData, "upscale to native");
+        PassSetup setup(templateData, "upscale to native");
         setup.SetSize(templateData.m_width * downscale, templateData.m_height * downscale);
-        setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);
+        setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
         setup.AddColourOutput(overlayTarget);
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
         subPassIndex++;
     }
 
     // default overlay
     {
-        SubPassSetup setup(templateData, "debug overlay default");
+        PassSetup setup(templateData, "debug overlay default");
         setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
         setup.SetRenderCallback(Callback_Overlay);
         setup.SetEnabledFlagPtr(&m_needsZBufferConvertInv);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
         m_overlaySubPassIndexDefault = subPassIndex; subPassIndex++;
     }
 
     // overlay for zbuffer texture
     {
-        SubPassSetup setup(templateData, "debug overlay zbuffer");
+        PassSetup setup(templateData, "debug overlay zbuffer");
         setup.AddFragColourPassInput("g_dummyInput", "debugpass_fixed_zbuffer");
         setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
         setup.SetRenderCallback(Callback_Overlay);
         setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
         m_overlaySubPassIndexZBuffer = subPassIndex; subPassIndex++;
     }
 
     // clunky pass so we only have a single result
     {
-        SubPassSetup setup(templateData, "noop");
+        PassSetup setup(templateData, "noop");
         setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
         setup.SetRenderCallback(Callback_NoOp);
         setup.SetIsResult();
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
         subPassIndex++;
     }
 }

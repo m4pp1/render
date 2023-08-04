@@ -35,7 +35,7 @@ TiledLighting::TiledLighting(const char* sceneName)
     m_lightSB.m_numStructs = MaxLights;
 }
 
-void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups, const int preCallbackID)
+void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphNode::PassSetup>& passSetups, const int preCallbackID)
 {
     char passName[256];
 
@@ -50,7 +50,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::Te
 #endif
 
         sprintf(passName, "%s-tiles", sceneName);
-        GraphNode::SubPassSetup passSetup(templateData, passName);
+        GraphNode::PassSetup passSetup(templateData, passName);
         passSetup.SetSize(m_tilesX, m_tilesY);
         passSetup.SetDepth(m_tilesZ);
         passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
@@ -59,7 +59,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::Te
     }
 }
 
-void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups)
+void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::PassSetup>& passSetups)
 {
     char passName[256];
 
@@ -75,7 +75,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         TextureSamplerSetup noInterpolateSamplerSetup;
         noInterpolateSamplerSetup.m_interpolate = false;
 
-        GraphNode::SubPassSetup passSetup(templateData, passName);
+        GraphNode::PassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
         passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
