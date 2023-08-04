@@ -2,13 +2,13 @@
 // generally they'll be full-screen and it'll do most of the work for you,
 // but you can also define RenderCallbacks
 // 
-// user derives Pass
+// user derives GraphNode
 // - implements GatherSubPassSetups() to define passes
 // - additional UniformData can be supplied and triggered for update
-// PassChain
+// Graph
 // - add your PostProcess here
 // - On Attach() it populates it's SubPass array
-// SubPass contains
+// GraphPass contains
 // - Vertex buffer
 // - Material (textures & UBOs)
 // - Pipeline (blend, rasteriser etc state)
@@ -311,7 +311,7 @@ public:
                 }
             }
 
-            // PassChain -> AttachmentRef
+            // Graph -> AttachmentRef
             OutputType                  m_type;
             DeviceRenderTargetFormat    m_format;
             LoadOp                      m_loadOp;
@@ -412,7 +412,7 @@ public:
         Texture*        m_texture;      // texture pointer, or
         const char*     m_name;         // texture name
         TextureViewData m_viewData;
-        const char*     m_samplerName;  // specifying a sampler name tells PassChain to create a material for you, despite this being a temporary texture
+        const char*     m_samplerName;  // specifying a sampler name tells Graph to create a material for you, despite this being a temporary texture
         bool            m_optional = false;
     };
     virtual bool MayNeedAdditionalTransitions() { return false; }
@@ -451,7 +451,7 @@ protected:
         virtual void EnableToggled() {}
     };
 
-    void AttachToPassChain(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; } // TODO: AttachToGraph()
+    void AttachToGraph(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; }
 
     void TweakEventRaised(int id) override
     {

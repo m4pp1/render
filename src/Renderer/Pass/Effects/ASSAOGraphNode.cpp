@@ -517,7 +517,7 @@ void ASSAOGraphNode::TweakEventRaised(int id)
         }
         else
         {
-            // cheekily trigger full PassChain update
+            // cheekily trigger full Graph update
             id = Callback_BaseToggled;
         }
     }

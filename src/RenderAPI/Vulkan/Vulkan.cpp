@@ -228,7 +228,7 @@ void Vulkan::RecreateSwapChain()
 
     // note: Detach() and Attach() calls need to be made on the Device in this case
     // this ensures 'DeviceAttachable's get their Detach() call.
-    // this is particularly important for PassChain, which creates FrameBuffers which reference the 'VkImage's from the swap chain.
+    // this is particularly important for Graph, which creates FrameBuffers which reference the 'VkImage's from the swap chain.
     // it will call our Vulkan::Detach()/Attach() afterwards
     Device* device = Device::Get();
 
@@ -736,7 +736,7 @@ void Vulkan::BeginMainCommandBuffer()
 
     ResetQueryPool();
 
-    // client needs to start a pass, eg. with PassChain.Begin(device)
+    // client needs to start a pass, eg. with Graph.Begin(device)
 }
 
 void Vulkan::EndCopyCommandBuffer()
@@ -802,7 +802,7 @@ void Vulkan::Present(bool isQuitting)
 
     m_currCommandBuffer = nullptr;
     m_copyCommandBuffer = nullptr;
-    gVulkan.m_currPipeline = nullptr; // this is sane, but wndproc can also cause PassChain to be recreated which could delete ref to this
+    gVulkan.m_currPipeline = nullptr; // this is sane, but wndproc can also cause Graph to be recreated which could delete ref to this
 
     //
     m_descriptorPoolManager->Tick();

@@ -661,7 +661,7 @@ const VulkanPass::SetupToPass* VulkanPass::FindOrCreateRenderPass(const PassSetu
         if (input.m_isFirstUse)
         {
             // reasonable 'first use this frame' layout
-            // used render targets are transitioned back to 'write' at the end of the frame by PassChain::Attach_SetNextLayoutsFromNeedLayouts()
+            // used render targets are transitioned back to 'write' at the end of the frame by Graph::Attach_SetNextLayoutsFromNeedLayouts()
             bool isTarget =
                 deviceTexture->GetType() == Texture::RenderTarget ||
                 deviceTexture->GetType() == Texture::DepthBuffer;

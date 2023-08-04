@@ -1,4 +1,4 @@
-// we will have one PassChain, which can contain multiple scenes
+// we will have one Graph, which can contain multiple scenes
 // which simplifies inter-scene references
 
 #include "stdafx.h"

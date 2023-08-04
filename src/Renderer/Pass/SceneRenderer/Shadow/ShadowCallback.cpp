@@ -4,7 +4,7 @@
 
 void ShadowCallback::ApplyToSubPassSetup(GraphNode::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
-    // explicitly adding a pass input will ensure the image has been transitioned properly by PassChain
+    // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
     const char* shadowMapName = m_node->m_depthName;
     shadowReceiverSubPassSetup.AddFragDepthPassInput("g_shadowTexture", shadowMapName, true);

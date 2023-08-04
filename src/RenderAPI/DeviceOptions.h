@@ -17,6 +17,6 @@
 #define SRGB_PRESENT
 
 // it's possible to downscale the target, 
-// assumption is this will be used to render the entire passchain at a reduced resolution
+// assumption is this will be used to render the entire render graph at a reduced resolution
 // then it'll be scaled up when applied to the swapchain
 #define DEVICE_USE_DOWNSCALE

@@ -37,7 +37,7 @@ void Graph::Attach(Device* device)
     for (GraphNode* pass : m_passes)
     {
         pass->Attach(device);
-        pass->AttachToPassChain(this);
+        pass->AttachToGraph(this);
 
         //if (pass->IsEnabled()) // TODO: #StaticPassRelic
             sourceSubPass = Attach_AddPass(device, pass, sourceSubPass);
@@ -695,7 +695,7 @@ void Graph::Detach(Device* device)
 {
     for (GraphNode* pass : m_passes)
     {
-        pass->AttachToPassChain(nullptr);
+        pass->AttachToGraph(nullptr);
         pass->Detach(device);
     }
 

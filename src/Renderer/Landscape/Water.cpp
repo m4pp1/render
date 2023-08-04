@@ -389,7 +389,7 @@ void WaterGraphNode::LandscapeUpdate(Device* device, const float dt, const glm::
     m_landscapeMatrix = landscapeMatrix;
 
     // - update the vcb & set PostProcess::UniformBufferData::m_dirty
-    // - so when we call PassChain::UpdateUniformBuffers() -> SubPass::UpdateUniformBuffers(), it is read and
+    // - so when we call Graph::UpdateUniformBuffers() -> SubPass::UpdateUniformBuffers(), it is read and
     //   it will then MapUniformBuffer() the Material, copying the data to the Material's UniformBufferSlot::m_hostCurrData
     //   and set UniformBufferSlot::m_dirty
     // - finally, when we Device::SetMaterial(), the UniformBufferSlot::m_dirty flag is checked

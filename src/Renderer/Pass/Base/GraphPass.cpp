@@ -16,7 +16,7 @@
 // when we run applyLight, it is expecting the layout to be write, but it was never transitions so it asserts.
 // as a kludge, always Begin/End the passes, but use the equally hacky RenderPassSetup::m_fakePass (remove this too) to 
 // avoid actually begin/ending the vuklan pass (which would trash the data).
-// really i'm just moving the hack which was in PassChain.cpp, which forced Flag_UseRenderPass on regardless,
+// really i'm just moving the hack which was in Graph.cpp, which forced Flag_UseRenderPass on regardless,
 // but at least tiled lighting should work now
 // addendum: global search this define, it's bled into RenderPass
 #define USE_FAKE_RENDER_PASSES

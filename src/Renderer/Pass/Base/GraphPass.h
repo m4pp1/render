@@ -1,4 +1,4 @@
-// internal class for PassChain
+// internal class for Graph
 
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"

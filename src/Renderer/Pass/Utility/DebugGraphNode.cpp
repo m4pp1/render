@@ -70,7 +70,7 @@ void DebugGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
     if (downscale)
     {
         // HACK: because we SetSize(), technically all subsequent renders to this target will 
-        // have the wrong TemplateData.m_width/height - see comment in PassChain::Attach_AddPass().
+        // have the wrong TemplateData.m_width/height - see comment in Graph::Attach_AddPass().
         // in practice, only our overlay pass and copy remain and they don't read them.
         // TODO: at a push i think it might be possible to use target the backbuffer here
         //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
@@ -290,7 +290,7 @@ void DebugGraphNode::GetAdditionalTransitions(const int subPassIndex, const std:
                 AdditionalTransition transition(m_texture, &viewData);
                 if (subPassIndex == m_copyZBufferSubPassIndex && m_texture->GetType() == Texture::DepthBuffer)
                 {
-                    // specifying a sampler hints that PassChain should create a material
+                    // specifying a sampler hints that Graph should create a material
                     // - "copy zbuffer" has no other mechanic of specifying varying inputs
                     // - DebugQuad creates/destroys materials itself per frame, so doesn't have the problem
                     transition.m_samplerName = "g_depthTexture";
