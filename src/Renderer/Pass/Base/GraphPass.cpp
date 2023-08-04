@@ -38,7 +38,7 @@ GraphPass::GraphPass(const GraphNode::SubPassSetup& passSetup)
     , m_stencilTest(passSetup.m_stencilTest)
     , m_constVertexData(passSetup.m_constVertexData)
     , m_dynamicVertexData(passSetup.m_dynamicVertexData)
-    , m_ownerPass(nullptr)
+    , m_ownerNode(nullptr)
     , m_pipelineStateVariant(passSetup.m_pipelineStateVariant)
     , m_vertexBuffer(nullptr)
     , m_pipeline(nullptr)
@@ -76,7 +76,7 @@ void GraphPass::Attach(Device* device)
     std::vector<Texture*> outputs;
     for (const AttachmentRef* ref : m_outputs)
         outputs.push_back(ref->m_attachment->m_outputTexture);
-    m_ownerPass->Attach_SetOutputTextures(device, outputs, m_customSamplerSetups);
+    m_ownerNode->Attach_SetOutputTextures(device, outputs, m_customSamplerSetups);
 
     // create shaders, vertex buffers, state
     if (!(m_flags & Flag_IsCallbackPass) || m_shaderData[ShaderType_Vert].HasShader())
@@ -174,7 +174,7 @@ void GraphPass::Detach(Device* device)
         if (pair.second.m_material)
             MaterialManager::Free(pair.second.m_material);
 
-        delete pair.second.m_renderPass;
+        delete pair.second.m_pass;
     }
     m_dynamicDataMap.clear();
 }
@@ -206,7 +206,7 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
 
     // TODO: there must be a better way to do this, std::find() for a key never seems to compile
     bool found = false;
-    for (const HashToDynamicDataPair pair : m_dynamicDataMap)
+    for (const HashToDynamicDataPair& pair : m_dynamicDataMap)
         if (pair.first == stateHash)
             found = true;
 
@@ -296,7 +296,7 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
         }
         #endif
 
-        data.m_renderPass = device->CreatePass(ResourceName(m_name.c_str()), renderPassSetup);
+        data.m_pass = device->CreatePass(ResourceName(m_name.c_str()), renderPassSetup);
 
         // create Material
         size_t numValidPassInputs = 0;
@@ -462,11 +462,11 @@ void GraphPass::Begin(Device* device)
         for (const AttachmentRef* ref : m_outputs)
             if (ref->m_loadOp == GraphNode::LoadOp_Load)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
-        m_ownerPass->PreRenderSubPass(device, allInputs, tempInputs, m_callbackID);
+        m_ownerNode->PreRenderSubPass(device, allInputs, tempInputs, m_callbackID);
         // <<
 
-        assert(m_currDynamicData->m_renderPass);
-        device->BeginPass(m_currDynamicData->m_renderPass);
+        assert(m_currDynamicData->m_pass);
+        device->BeginPass(m_currDynamicData->m_pass);
     }
 }
 
@@ -513,7 +513,7 @@ void GraphPass::Render(Device* device)
             renderData.m_outputs.push_back(output);
         }
 
-        m_ownerPass->RenderSubPass(device, renderData);
+        m_ownerNode->RenderSubPass(device, renderData);
 
         for (const AttachmentRef* ref : m_outputs)
         {
@@ -547,7 +547,7 @@ void GraphPass::End(Device* device)
 #else
     if (m_flags & Flag_UseRenderPass)
 #endif
-        device->EndPass(m_currDynamicData->m_renderPass);
+        device->EndPass(m_currDynamicData->m_pass);
 
     //TODO:m_currDynamicData = nullptr;
 }

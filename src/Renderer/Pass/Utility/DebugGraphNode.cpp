@@ -70,7 +70,7 @@ void DebugGraphNode::GatherSubPassSetups(const TemplateData& templateData, std::
     if (downscale)
     {
         // HACK: because we SetSize(), technically all subsequent renders to this target will 
-        // have the wrong TemplateData.m_width/height - see comment in Graph::Attach_AddPass().
+        // have the wrong TemplateData.m_width/height - see comment in Graph::Attach_AddNode().
         // in practice, only our overlay pass and copy remain and they don't read them.
         // TODO: at a push i think it might be possible to use target the backbuffer here
         //       and remove the final copy (i /think/ we could overlay render to the backbuffer)

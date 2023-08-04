@@ -14,7 +14,6 @@ class VertexBuffer;
 class PipelineState;
 class Material;
 class Texture;
-class RenderPass;
 
 // implicitly first used as an output
 // but it's confusing to name it Target as is later used as an input
@@ -126,7 +125,7 @@ struct GraphPass
     GraphNode::VertexData*      m_dynamicVertexData;
     GraphNode::ShaderData       m_shaderData[num_ShaderType];
 
-    GraphNode*                  m_ownerPass; // TODO: rename me
+    GraphNode*                  m_ownerNode;
     int                         m_callbackID;
     const PipelineStateVariant* m_pipelineStateVariant;
 
@@ -151,7 +150,7 @@ struct GraphPass
     // dynamic data
     struct DynamicData
     {
-        Pass*                   m_renderPass; // TODO: m_pass
+        Pass*                   m_pass;
         Material*               m_material;
     };
 

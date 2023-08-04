@@ -329,8 +329,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         m_device->RegisterAttachable(m_graph);
 
 #ifdef USE_STUB_PASS
-        m_graph->Setup_AddPass(new StubPass);
-        m_graph->Setup_AddPass(m_debugGraphNode = new DebugGraphNode);
+        m_graph->Setup_AddNode(new StubPass);
+        m_graph->Setup_AddNode(m_debugGraphNode = new DebugGraphNode);
         m_device->RegisterInitable(m_debugGraphNode);
 
         m_device->Attach();
@@ -347,7 +347,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 1,                                      // TODO: no downscale support?
                 shadowDepthName,
                 0);
-            m_graph->Setup_AddPass(m_shadowCasterSceneGraphNode);
+            m_graph->Setup_AddNode(m_shadowCasterSceneGraphNode);
 
             ShadowConstants& shadowConstants = m_shadowCasterSceneGraphNode->GetShadowConstants();
             if (sample.m_terrainTest)
@@ -380,7 +380,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             {
                 const int reflectionDownsample = 1;//2;
                 m_reflectionSceneGraphNode = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
-                m_graph->Setup_AddPass(m_reflectionSceneGraphNode);
+                m_graph->Setup_AddNode(m_reflectionSceneGraphNode);
             }
             else
                 m_reflectionSceneGraphNode = nullptr;
@@ -404,14 +404,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         {
             m_mainSceneGraphNode = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags);
         }
-        m_graph->Setup_AddPass(m_mainSceneGraphNode);
+        m_graph->Setup_AddNode(m_mainSceneGraphNode);
 
         GodRaysGraphNode* godRaysPass = nullptr;
         WaterGraphNode* waterPass = nullptr;
         if (sample.m_terrainTest && m_options.m_terrainWater)
         {
             waterPass = new WaterGraphNode(m_device, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
-            m_graph->Setup_AddPass(waterPass);
+            m_graph->Setup_AddNode(waterPass);
         }
 
         m_debugGraphNode = new DebugGraphNode;
@@ -422,11 +422,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (m_options.m_postProc)
         {
-            m_graph->Setup_AddPass(new ToneMapGraphNode);
+            m_graph->Setup_AddNode(new ToneMapGraphNode);
 
             if (m_options.m_deferred)
             {
-                m_graph->Setup_AddPass(new ToonShaderGraphNode(m_device)); // needs diffuse and lighting output textures
+                m_graph->Setup_AddNode(new ToonShaderGraphNode(m_device)); // needs diffuse and lighting output textures
 
                 #ifdef USE_INTEL_SSAO
                 bool enableIntelSSAO = true;
@@ -440,32 +440,32 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 enableLegacySSAO = false;
                 #endif
 
-                m_graph->Setup_AddPass(new ASSAOGraphNode(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
-                m_graph->Setup_AddPass(new SSAOGraphNode(m_device, enableLegacySSAO));   // needs normals
+                m_graph->Setup_AddNode(new ASSAOGraphNode(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
+                m_graph->Setup_AddNode(new SSAOGraphNode(m_device, enableLegacySSAO));   // needs normals
             }
 
-            m_graph->Setup_AddPass(new BloomGraphNode);
+            m_graph->Setup_AddNode(new BloomGraphNode);
 
             if (sample.m_terrainTest)
             {
                 godRaysPass = new GodRaysGraphNode;
-                m_graph->Setup_AddPass(godRaysPass);
+                m_graph->Setup_AddNode(godRaysPass);
             }
 
-            m_graph->Setup_AddPass(new ChromaticShiftGraphNode);
+            m_graph->Setup_AddNode(new ChromaticShiftGraphNode);
 
             if (m_options.m_deferred) // velocity and normals only available in deferred
             {
                 #ifdef USE_TAA
-                m_graph->Setup_AddPass(new TAAGraphNode(m_mainView));
+                m_graph->Setup_AddNode(new TAAGraphNode(m_mainView));
                 #else
-                m_graph->Setup_AddPass(new AntiAliasGraphNode);
+                m_graph->Setup_AddNode(new AntiAliasGraphNode);
                 #endif
             }
         }
 
-        m_graph->Setup_AddPass(m_debugGraphNode);
-        m_graph->Setup_AddPass(new CopyGraphNode); // TODO: can we remove this?
+        m_graph->Setup_AddNode(m_debugGraphNode);
+        m_graph->Setup_AddNode(new CopyGraphNode); // TODO: can we remove this?
 
         {
             Timer timer;
