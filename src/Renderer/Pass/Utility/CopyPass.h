@@ -9,7 +9,7 @@ public:
     CopyPass() : Pass("copy") {}
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
     {
         SubPassSetup setup(templateData, "copy");
         setup.AddFragColourPassInput("g_colourTexture", SubPassSetup::AttachmentNameSource);

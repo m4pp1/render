@@ -12,14 +12,14 @@ public:
     {
     }
 
-    void Begin(Device* device)
+    void Begin(Device* device) override
     {
         device->Shadow_SetCallback(m_shadowCallback);
 
         SceneRendererPass::Begin(device);
     }
 
-    void End(Device* device)
+    void End(Device* device) override
     {
         SceneRendererPass::End(device);
 

@@ -29,7 +29,7 @@ public:
     }
 
 protected:
-    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups)
+    void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override
     {
         SubPassSetup setup(templateData, GetName());
 

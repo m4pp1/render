@@ -453,7 +453,7 @@ protected:
 
     void AttachToPassChain(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; }
 
-    virtual void TweakEventRaised(int id)
+    void TweakEventRaised(int id) override
     {
         if (id == 0 && m_toggledCallbackClass)
         {
