@@ -56,7 +56,7 @@ void Graph::Attach(Device* device)
 //    m_depthStencil = device->CreateDepthBuffer(ResourceName("DepthStencil"), device->GetWidth(), device->GetHeight());
 //}
 
-GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sourceSubPass)
+GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sourcePass)
 {
     assert(!m_attached);
 
@@ -65,66 +65,66 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    std::vector<GraphNode::SubPassSetup> subPassSetups;
-    node->GatherSubPassSetups(templateData, subPassSetups);
+    std::vector<GraphNode::SubPassSetup> passSetups;
+    node->GatherSubPassSetups(templateData, passSetups);
 
-    GraphPass* lastEnabledSubPass = sourceSubPass;
-    GraphPass* outputSubPass = nullptr;
+    GraphPass* lastEnabledPass = sourcePass;
+    GraphPass* outputPass = nullptr;
     bool isNewEffect = true;
     size_t numResult = 0;
-    for (const GraphNode::SubPassSetup& subPassSetup : subPassSetups)
+    for (const GraphNode::SubPassSetup& passSetup : passSetups)
     {
-        GraphPass* subPass = Attach_AddSubPassSetup(subPassSetup, sourceSubPass, lastEnabledSubPass, node, isNewEffect);
+        GraphPass* subPass = Attach_AddPassSetup(passSetup, sourcePass, lastEnabledPass, node, isNewEffect);
 
-        if (subPassSetup.m_isResult)
+        if (passSetup.m_isResult)
         {
             numResult++;
-            outputSubPass = subPass;
+            outputPass = subPass;
         }
 
-        lastEnabledSubPass = subPass;
+        lastEnabledPass = subPass;
         isNewEffect = false;
     }
     assertm(numResult == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
 
-    return outputSubPass;
+    return outputPass;
 }
 
-GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassSetup, GraphPass* sourceSubPass, GraphPass* lastEnabledSubPass, GraphNode* node, const bool isNewEffect)
+GraphPass* Graph::Attach_AddPassSetup(const GraphNode::SubPassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect)
 {
-    GraphPass* subPass = new GraphPass(subPassSetup);
+    GraphPass* pass = new GraphPass(passSetup);
 
-    if (subPassSetup.m_name == "mainScene-applyLight" ||
-        subPassSetup.m_name == "ssao-calc")
-        subPass = subPass;
+    if (passSetup.m_name == "mainScene-applyLight" ||
+        passSetup.m_name == "ssao-calc")
+        pass = pass;
 
     if (isNewEffect)
-        subPass->m_flags |= GraphPass::Flag_IsNewEffect;
+        pass->m_flags |= GraphPass::Flag_IsNewEffect;
 
-    subPass->m_ownerNode = node;
-    if (subPassSetup.m_renderCallbackID != -1)
+    pass->m_ownerNode = node;
+    if (passSetup.m_renderCallbackID != -1)
     {
-        subPass->m_flags |= GraphPass::Flag_IsCallbackPass;
-        subPass->m_callbackID = subPassSetup.m_renderCallbackID;
+        pass->m_flags |= GraphPass::Flag_IsCallbackPass;
+        pass->m_callbackID = passSetup.m_renderCallbackID;
     }
 
-    subPass->m_externalEnabledFlagPtr = subPassSetup.m_enabledFlagPtr;
+    pass->m_externalEnabledFlagPtr = passSetup.m_enabledFlagPtr;
 
     const glm::vec4 defaultClearColour(Device::s_clearColour);
     bool firstResult = true;
-    for (const GraphNode::SubPassSetup::OutputRef& outputRef : subPassSetup.m_outputs)
+    for (const GraphNode::SubPassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
         assert(outputRef.m_names.size() == 1);
         const char* outputName = outputRef.m_names[0].c_str();
 
-        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourceSubPass, lastEnabledSubPass);
+        Attachment* attachment = Attach_FindAttachmentByName(outputName, sourcePass, lastEnabledPass);
         if (!attachment)
         {
             attachment = new Attachment(outputName); // TODO: should pass below to ctor
             attachment->m_renderTargetFormat = outputRef.m_format;
-            attachment->m_width = subPassSetup.m_width;
-            attachment->m_height = subPassSetup.m_height;
-            attachment->m_depth = subPassSetup.m_depth;
+            attachment->m_width = passSetup.m_width;
+            attachment->m_height = passSetup.m_height;
+            attachment->m_depth = passSetup.m_depth;
             attachment->m_numMips = outputRef.m_numMips;
             attachment->m_numLayers = outputRef.m_numLayers;
             attachment->m_type = outputRef.m_type;
@@ -132,7 +132,7 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
             m_attachments.push_back(attachment);
         }
 
-        AttachmentRef* attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
+        AttachmentRef* attachmentRef = &pass->m_attachmentRefs[pass->m_numAttachmentRefs++];
 
         attachmentRef->m_attachment = attachment;
         attachmentRef->m_viewData = outputRef.m_viewData;
@@ -142,7 +142,7 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
         if (outputRef.m_blendMode != BlendMode_None)
-            assertm(attachmentRef->m_loadOp == GraphNode::LoadOp_Load, "subpass %s output %s specifies a blend mode, but LoadOp isn\'t load", subPassSetup.m_name.c_str(), outputName);
+            assertm(attachmentRef->m_loadOp == GraphNode::LoadOp_Load, "pass %s output %s specifies a blend mode, but LoadOp isn\'t load", passSetup.m_name.c_str(), outputName);
 
         if (outputRef.m_skipDescriptorWrite)
             attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
@@ -153,26 +153,26 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
         if (!strcmp(outputName, GraphNode::SubPassSetup::AttachmentNameLastEnabled))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsLastEnabledPass;
 
-        if (subPassSetup.m_isResult && firstResult)
+        if (passSetup.m_isResult && firstResult)
         {
             attachmentRef->m_flags |= AttachmentRef::Flag_IsResult;
-            subPass->m_flags |= GraphPass::Flag_IsResult;
+            pass->m_flags |= GraphPass::Flag_IsResult;
             firstResult = false;
         }
 
-        subPass->m_outputs.push_back(attachmentRef);
+        pass->m_outputs.push_back(attachmentRef);
 
 #if 0//def VULKAN << this was breaking deferred lighting
-        subPass->m_flags |= SubPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
+        pass->m_flags |= SubPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
 #else
         if (attachment->m_type != GraphNode::CPU)
-            subPass->m_flags |= GraphPass::Flag_UseRenderPass;
+            pass->m_flags |= GraphPass::Flag_UseRenderPass;
 #endif
     }
 
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (const GraphNode::SubPassSetup::InputRef& inputRef : subPassSetup.m_inputs[shaderType])
+        for (const GraphNode::SubPassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
         {
             switch (inputRef.m_type)
             {
@@ -183,15 +183,15 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
 
                     assert(shaderType == ShaderType_Frag);
 
-                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourceSubPass, lastEnabledSubPass);
-                    assertm(attachment, "%s: could not find attachment %s", subPassSetup.m_name.c_str(), inputName);
+                    Attachment* attachment = Attach_FindAttachmentByName(inputName, sourcePass, lastEnabledPass);
+                    assertm(attachment, "%s: could not find attachment %s", passSetup.m_name.c_str(), inputName);
 
                     // search to see if this has been referenced as an output
                     // (this is really only intended to ensure depthstencils share an AttachmentRef)
                     AttachmentRef* attachmentRef = nullptr;
-                    for (int i = 0; i < subPass->m_numAttachmentRefs; ++i)
+                    for (int i = 0; i < pass->m_numAttachmentRefs; ++i)
                     {
-                        AttachmentRef* prevAttachmentRef = &subPass->m_attachmentRefs[i];
+                        AttachmentRef* prevAttachmentRef = &pass->m_attachmentRefs[i];
 
                         if (prevAttachmentRef->m_attachment == attachment)
                         {
@@ -225,7 +225,7 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
                     else
                     {
                         // create new attachmentRef
-                        attachmentRef = &subPass->m_attachmentRefs[subPass->m_numAttachmentRefs++];
+                        attachmentRef = &pass->m_attachmentRefs[pass->m_numAttachmentRefs++];
 
                         attachmentRef->m_attachment = attachment;
                         attachmentRef->m_needLayout = TextureLayout_Read;
@@ -247,7 +247,7 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
                     if (!strcmp(inputName, GraphNode::SubPassSetup::AttachmentNameSource))
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
-                    subPass->m_passInputs.push_back(attachmentRef);
+                    pass->m_passInputs.push_back(attachmentRef);
                 }
                 break;
 
@@ -260,33 +260,33 @@ GraphPass* Graph::Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassS
                     fileInput.m_forceLinear = inputRef.m_forceLinear;
                     fileInput.m_samplerSetup = inputRef.m_samplerSetup;
 
-                    subPass->m_fileInputs[shaderType].push_back(fileInput);
+                    pass->m_fileInputs[shaderType].push_back(fileInput);
                 }
                 break;
             }
         }
     }
 
-    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : subPassSetup.m_customSamplerSetups)
-        subPass->m_customSamplerSetups.push_back(samplerSetup);
+    for (const MaterialSetup::CustomSamplerSetup& samplerSetup : passSetup.m_customSamplerSetups)
+        pass->m_customSamplerSetups.push_back(samplerSetup);
 
-    m_passes.push_back(subPass);
-    return subPass;
+    m_passes.push_back(pass);
+    return pass;
 }
 
-Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourcePass, GraphPass* lastEnabledSubPass)
+Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourcePass, GraphPass* lastEnabledPass)
 {
     // check for trivial searches
-    GraphPass* subPassToSearch = nullptr;
+    GraphPass* passToSearch = nullptr;
     if (!strcmp(findAttachmentName, GraphNode::SubPassSetup::AttachmentNameSource))
-        subPassToSearch = sourcePass;
+        passToSearch = sourcePass;
     else if (!strcmp(findAttachmentName, GraphNode::SubPassSetup::AttachmentNameLastEnabled))
-        subPassToSearch = lastEnabledSubPass;
+        passToSearch = lastEnabledPass;
 
-    if (subPassToSearch != nullptr)
+    if (passToSearch != nullptr)
     {
         // chose the first non-depth output from the subpass
-        for (AttachmentRef* attachmentRef : subPassToSearch->m_outputs)
+        for (AttachmentRef* attachmentRef : passToSearch->m_outputs)
             if (attachmentRef->m_attachment->IsDepth() == false)
                 return attachmentRef->m_attachment;
 
@@ -294,8 +294,8 @@ Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, G
     }
 
     // full scan
-    for (GraphPass* subPass : m_passes)
-        for (AttachmentRef* attachmentRef : subPass->m_outputs)
+    for (GraphPass* pass : m_passes)
+        for (AttachmentRef* attachmentRef : pass->m_outputs)
             if (attachmentRef->m_attachment->m_name == findAttachmentName)
                 return attachmentRef->m_attachment;
 
@@ -319,15 +319,15 @@ size_t Graph::Attach_FindAttachmentIndex(const Attachment* findAttachment) const
 
 void Graph::Attach_SetPresentFlags()
 {
-    GraphPass* lastSubPass = nullptr;
-    for (GraphPass* subPass : m_passes)
-        if (subPass->m_flags & GraphPass::Flag_IsResult)
-            lastSubPass = subPass;
+    GraphPass* lastPass = nullptr;
+    for (GraphPass* pass : m_passes)
+        if (pass->m_flags & GraphPass::Flag_IsResult)
+            lastPass = pass;
 
-    assert(lastSubPass);
-    //lastSubPass->m_flags |= SubPass::Flag_IsPresent;
+    assert(lastPass);
+    //lastPass->m_flags |= SubPass::Flag_IsPresent;
 
-    for (AttachmentRef* attachmentRef : lastSubPass->m_outputs)
+    for (AttachmentRef* attachmentRef : lastPass->m_outputs)
         if (attachmentRef->m_attachment->IsDepth())
             ;
         else
@@ -341,19 +341,19 @@ void Graph::Attach_SetDynamicSubPassInputs()
     Attachment* lastResultAttachment = nullptr;
     Attachment* lastSubPassOutputAttachment = nullptr;
     GraphNode* lastPass = nullptr;
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
         // skip anything disabled
-        if (subPass->m_isEnabled == false)
+        if (pass->m_isEnabled == false)
             continue;
 
-        if (subPass->m_ownerNode != lastPass)
+        if (pass->m_ownerNode != lastPass)
         {
             lastSubPassOutputAttachment = nullptr;
-            lastPass = subPass->m_ownerNode;
+            lastPass = pass->m_ownerNode;
         }
 
-        for (AttachmentRef& ref : subPass->m_attachmentRefs)
+        for (AttachmentRef& ref : pass->m_attachmentRefs)
         {
             if (ref.m_flags & AttachmentRef::Flag_ReadsAttachmentSource)
             {
@@ -369,11 +369,11 @@ void Graph::Attach_SetDynamicSubPassInputs()
         }
 
         // next two pieces of logic have some fairly crummy assumptions that the first output isn't depth
-        if (subPass->m_flags & GraphPass::Flag_IsResult)
-            lastResultAttachment = subPass->m_outputs[0]->m_attachment;
+        if (pass->m_flags & GraphPass::Flag_IsResult)
+            lastResultAttachment = pass->m_outputs[0]->m_attachment;
 
-        if (subPass->m_isEnabled)
-            lastSubPassOutputAttachment = subPass->m_outputs[0]->m_attachment;
+        if (pass->m_isEnabled)
+            lastSubPassOutputAttachment = pass->m_outputs[0]->m_attachment;
     }
 }
 
@@ -393,9 +393,9 @@ int FindAttachmentInArray(const std::vector<Attachment*>& attachments, const Att
 void Graph::Attach_SetNextLayoutsFromNeedLayouts()
 {
     // reset AttachmentRef state
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        for (AttachmentRef& ref : subPass->m_attachmentRefs)
+        for (AttachmentRef& ref : pass->m_attachmentRefs)
         {
             ref.m_flags &= ~AttachmentRef::Flag_IsFirstReference;
             ref.m_needLayout = ref.m_nextLayout = num_TextureLayout;
@@ -416,22 +416,22 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
     std::vector<AttachmentState> attachmentStates;
     attachmentStates.resize(m_attachments.size() + m_tempAttachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
         // skip anything disabled
-        if (subPass->m_isEnabled == false)
+        if (pass->m_isEnabled == false)
             continue;
 
-        if (subPass->m_name == "debug")
+        if (pass->m_name == "debug")
             printf("plap\n");
 
         // calculate m_needLayout
-        for (AttachmentRef* ref : subPass->m_outputs)
+        for (AttachmentRef* ref : pass->m_outputs)
         {
             ref->m_needLayout = TextureLayout_Write;
         }
 
-        for (AttachmentRef* ref : subPass->m_passInputs)
+        for (AttachmentRef* ref : pass->m_passInputs)
         {
             if (ref->m_needLayout == TextureLayout_Write)
             {
@@ -446,9 +446,9 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
         }
 
         // for subresources we accessed, set their previous usage's m_nextLayout
-        for(size_t i = 0; i < subPass->m_numAttachmentRefsIncludingTemps; ++i)
+        for(size_t i = 0; i < pass->m_numAttachmentRefsIncludingTemps; ++i)
         {
-            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+            AttachmentRef* ref = &pass->m_attachmentRefs[i];
 
             // find out which attachment index it is
             Attachment* attachment = ref->m_attachment;
@@ -514,11 +514,11 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
     }
 
     // set sensible defaults for anything we didn't re-reference
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        for (size_t i = 0; i < subPass->m_numAttachmentRefsIncludingTemps; ++i)
+        for (size_t i = 0; i < pass->m_numAttachmentRefsIncludingTemps; ++i)
         {
-            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+            AttachmentRef* ref = &pass->m_attachmentRefs[i];
 
             if (ref->m_nextLayout == num_TextureLayout)
             {
@@ -578,15 +578,15 @@ void Graph::Attach_DebugDumpNeedNextOutputs()
     };
 
     Log("NEW FRAME\n");
-    for (SubPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        Log("%s\n", subPass->m_name.c_str());
-        for (size_t i = 0; i < subPass->m_numAttachmentRefsIncludingTemps; ++i)
+        Log("%s\n", pass->m_name.c_str());
+        for (size_t i = 0; i < pass->m_numAttachmentRefsIncludingTemps; ++i)
         {
-            AttachmentRef* ref = &subPass->m_attachmentRefs[i];
+            AttachmentRef* ref = &pass->m_attachmentRefs[i];
             Helper::DumpAttachmentRef("IN ", ref);
         }
-        for (AttachmentRef* ref : subPass->m_outputs)
+        for (AttachmentRef* ref : pass->m_outputs)
         {
             Helper::DumpAttachmentRef("OUT", ref);
         }
@@ -597,11 +597,11 @@ void Graph::Attach_DebugDumpNeedNextOutputs()
 // TODO: move function to match call order?
 void Graph::Attach_SetCanBindAsInputFlags()
 {
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        Texture* firstOutput = subPass->m_outputs[0]->m_attachment->m_outputTexture;
+        Texture* firstOutput = pass->m_outputs[0]->m_attachment->m_outputTexture;
 
-        for (const AttachmentRef* attachmentRef : subPass->m_outputs)
+        for (const AttachmentRef* attachmentRef : pass->m_outputs)
         {
             const Attachment* attachment = attachmentRef->m_attachment;
 
@@ -610,7 +610,7 @@ void Graph::Attach_SetCanBindAsInputFlags()
                 attachment->m_outputTexture->GetHeight() == firstOutput->GetHeight());
         }
 
-        for (AttachmentRef* attachmentRef : subPass->m_passInputs)
+        for (AttachmentRef* attachmentRef : pass->m_passInputs)
         {
             const Attachment* attachment = attachmentRef->m_attachment;
             bool hasSwizzle = attachment->m_outputTexture->GetFlags() & Texture::Flag_HasSwizzle;
@@ -687,8 +687,8 @@ void Graph::Attach_CreateRenderTargets(Device* device)
 
 void Graph::Attach_AttachSubPasses(Device* device)
 {
-    for (GraphPass* subPass : m_passes)
-        subPass->Attach(device);
+    for (GraphPass* pass : m_passes)
+        pass->Attach(device);
 }
 
 void Graph::Detach(Device* device)
@@ -699,8 +699,8 @@ void Graph::Detach(Device* device)
         node->Detach(device);
     }
 
-    for (GraphPass* subPass : m_passes)
-        subPass->Detach(device);
+    for (GraphPass* pass : m_passes)
+        pass->Detach(device);
 
     //delete m_depthStencil;
     //m_depthStencil = nullptr;
@@ -728,8 +728,8 @@ void Graph::Detach(Device* device)
     }
     m_attachments.clear();
 
-    for (GraphPass* subPass : m_passes)
-        delete subPass;
+    for (GraphPass* pass : m_passes)
+        delete pass;
     m_passes.clear();
 
     m_attached = false;
@@ -747,29 +747,29 @@ void Graph::Begin(Device* device)
 #endif
 
     // set enabled flags from owner (and handle one-shot)
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        bool enabled = subPass->m_ownerNode->m_enabled;
+        bool enabled = pass->m_ownerNode->m_enabled;
 
-        if (subPass->m_flags & GraphPass::Flag_OneShot)
+        if (pass->m_flags & GraphPass::Flag_OneShot)
         {
-            if (subPass->m_renderCount > 0)
-                subPass->m_renderCount--;
+            if (pass->m_renderCount > 0)
+                pass->m_renderCount--;
             else
                 enabled = false;
         }
 
-        subPass->m_isEnabled = enabled;
+        pass->m_isEnabled = enabled;
     }
 
     // reset temp related things
     m_tempAttachments.clear();
     m_tempAttachments.reserve(MaxTempAttachments);
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        subPass->m_numAttachmentRefsIncludingTemps = subPass->m_numAttachmentRefs;
+        pass->m_numAttachmentRefsIncludingTemps = pass->m_numAttachmentRefs;
 
-        std::vector<AttachmentRef*>& subPassInputs = subPass->m_passInputs;
+        std::vector<AttachmentRef*>& subPassInputs = pass->m_passInputs;
         for (std::vector<AttachmentRef*>::iterator iter = subPassInputs.begin(); iter != subPassInputs.end();)
             if ((*iter)->m_flags & AttachmentRef::Flag_IsTempInput)
                 iter = subPassInputs.erase(iter);
@@ -783,20 +783,20 @@ void Graph::Begin(Device* device)
     templateData.m_width = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    for (GraphNode* pass : m_nodes)
-        pass->Update(templateData);
+    for (GraphNode* node : m_nodes)
+        node->Update(templateData);
 
     // apply m_externalEnabledFlagPtr, if exists
-    for (GraphPass* subPass : m_passes)
-        if (subPass->m_externalEnabledFlagPtr)
-            subPass->m_isEnabled &= *subPass->m_externalEnabledFlagPtr;
+    for (GraphPass* pass : m_passes)
+        if (pass->m_externalEnabledFlagPtr)
+            pass->m_isEnabled &= *pass->m_externalEnabledFlagPtr;
 
     // mark attachments which have been written to
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        if (subPass->m_isEnabled)
+        if (pass->m_isEnabled)
         {
-            for (AttachmentRef* ref : subPass->m_outputs)
+            for (AttachmentRef* ref : pass->m_outputs)
             {
                 int attachmentIndex = FindAttachmentInArray(m_attachments, ref->m_attachment);
                 writtenAttachments[attachmentIndex] = true;
@@ -827,26 +827,26 @@ void Graph::Begin(Device* device)
         if (node->MayNeedAdditionalTransitions())
         {
             // gather our subpasses, if only to reduce indent level
-            std::vector<GraphPass*> subPasses;
-            for (GraphPass* subPass : m_passes)
-                if (subPass->m_ownerNode == node)
-                    subPasses.push_back(subPass);
+            std::vector<GraphPass*> passes;
+            for (GraphPass* pass : m_passes)
+                if (pass->m_ownerNode == node)
+                    passes.push_back(pass);
 
             // per subpass
-            int subPassIndex = 0;
-            for (GraphPass* subPass : subPasses)
+            int passIndex = 0;
+            for (GraphPass* pass : passes)
             {
                 // gather attachments
                 std::vector<Texture*> inputTextures, outputTextures;
 
-                for (const AttachmentRef* attachmentRef : subPass->m_passInputs)
+                for (const AttachmentRef* attachmentRef : pass->m_passInputs)
                     inputTextures.push_back(attachmentRef->m_attachment->m_outputTexture); // m_outputTexture is a very weird name :P
-                for (const AttachmentRef* attachmentRef : subPass->m_outputs)
+                for (const AttachmentRef* attachmentRef : pass->m_outputs)
                     outputTextures.push_back(attachmentRef->m_attachment->m_outputTexture);
 
                 // get whatever additional transitions it might need
                 std::vector<GraphNode::AdditionalTransition> additionalTransitions;
-                node->GetAdditionalTransitions(subPassIndex, inputTextures, outputTextures, additionalTransitions);
+                node->GetAdditionalTransitions(passIndex, inputTextures, outputTextures, additionalTransitions);
 
                 if (additionalTransitions.size())
                 {
@@ -905,8 +905,8 @@ void Graph::Begin(Device* device)
 
                         // search its m_attachmentRefs[] to make sure there is no existing reference to this
                         bool found = false;
-                        for (int ai = 0; ai < subPass->m_numAttachmentRefs; ++ai)
-                            if (subPass->m_attachmentRefs[ai].m_attachment == attachment)
+                        for (int ai = 0; ai < pass->m_numAttachmentRefs; ++ai)
+                            if (pass->m_attachmentRefs[ai].m_attachment == attachment)
                                 found = true;
                         assertm(!found, "pass \'%s\' attempting an additional transition on \'%s\', which is already one of it\'s attachments", node->m_name, attachment->m_name.c_str());
 
@@ -914,8 +914,8 @@ void Graph::Begin(Device* device)
                         // most of the members won't be used as it
                         // - isn't an output
                         // - won't be part of the Material we create
-                        assert(subPass->m_numAttachmentRefsIncludingTemps < GraphPass::MaxAttachmentRefs);
-                        AttachmentRef& ref = subPass->m_attachmentRefs[subPass->m_numAttachmentRefsIncludingTemps++];
+                        assert(pass->m_numAttachmentRefsIncludingTemps < GraphPass::MaxAttachmentRefs);
+                        AttachmentRef& ref = pass->m_attachmentRefs[pass->m_numAttachmentRefsIncludingTemps++];
                         ref = AttachmentRef();
                         ref.m_samplerName = transition.m_samplerName;
                         ref.m_attachment = attachment;
@@ -925,11 +925,11 @@ void Graph::Begin(Device* device)
                         ref.m_flags = flags;
 
                         // add it to m_passInputs[]
-                        subPass->m_passInputs.push_back(&ref);
+                        pass->m_passInputs.push_back(&ref);
                     }
                 }
 
-                subPassIndex++;
+                passIndex++;
             }
         }
     }
@@ -942,29 +942,29 @@ void Graph::Begin(Device* device)
     Attach_DebugDumpNeedNextOutputs();
 
     // decide if we need to rebuild anything for the new state
-    for (GraphPass* subPass : m_passes)
+    for (GraphPass* pass : m_passes)
     {
-        uint32_t stateHash = subPass->CalculateStateHash();
+        uint32_t stateHash = pass->CalculateStateHash();
 
-        if (subPass->m_isEnabled == false)
+        if (pass->m_isEnabled == false)
             continue;
 
-        //if (stateHash != subPass->m_stateHash) << tbh as this is now generally just a key lookup, we're not saving much
+        //if (stateHash != pass->m_stateHash) << tbh as this is now generally just a key lookup, we're not saving much
         {
-            subPass->SetStateHash(device, stateHash);
+            pass->SetStateHash(device, stateHash);
         }
     }
 
     // update the buffers, but don't touch the dirty flags
     // a UniformData may be used by multiple Passes and they all need to update their internal buffers
-    for (GraphPass* subPass : m_passes)
-        if (subPass->m_isEnabled)
-            subPass->UpdateBuffers(device);
+    for (GraphPass* pass : m_passes)
+        if (pass->m_isEnabled)
+            pass->UpdateBuffers(device);
 
     // now all have been updated, clear the flags
-    for (GraphPass* subPass : m_passes)
-        if (subPass->m_isEnabled)
-            subPass->ClearDirtyFlags();
+    for (GraphPass* pass : m_passes)
+        if (pass->m_isEnabled)
+            pass->ClearDirtyFlags();
 }
 
 void Graph::PostProcessAndEnd(Device* device)
@@ -973,10 +973,10 @@ void Graph::PostProcessAndEnd(Device* device)
 
     for (size_t passIndex = 0; passIndex < m_passes.size(); ++passIndex)
     {
-        GraphPass* subPass = m_passes[passIndex];
+        GraphPass* pass = m_passes[passIndex];
 
-        GraphNode* nextNode = subPass->m_ownerNode;
-        if (currPass != subPass->m_ownerNode)
+        GraphNode* nextNode = pass->m_ownerNode;
+        if (currPass != pass->m_ownerNode)
         {
             if (currPass)
                 EndNode(device, currPass);
@@ -985,11 +985,11 @@ void Graph::PostProcessAndEnd(Device* device)
             currPass = nextNode;
         }
 
-        if (subPass->m_isEnabled)
+        if (pass->m_isEnabled)
         {
-            subPass->Begin(device);
-            subPass->Render(device);
-            subPass->End(device);
+            pass->Begin(device);
+            pass->Render(device);
+            pass->End(device);
         }
     }
 
