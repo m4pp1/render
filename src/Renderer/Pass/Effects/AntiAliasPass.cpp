@@ -3,7 +3,7 @@
 #include "RenderAPI/Device.h"
 
 AntiAliasPass::AntiAliasPass()
-    : Pass("AntiAlias")
+    : GraphNode("AntiAlias")
 {
     SetEnabled(false); // generally not worth enabling
 
@@ -24,8 +24,8 @@ void AntiAliasPass::GatherSubPassSetups(const TemplateData& templateData, std::v
     setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
     setup.AddColourOutput("aaTarget");
 
-    setup.SetVertShader(Pass::VertShaderData("DeferredLightingVertex.hlsl"));
-    setup.SetFragShader(Pass::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
+    setup.SetVertShader(GraphNode::VertShaderData("DeferredLightingVertex.hlsl"));
+    setup.SetFragShader(GraphNode::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
 
     setup.SetIsResult();
 

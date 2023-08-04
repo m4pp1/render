@@ -116,7 +116,7 @@ struct Vulkan
     SwapChain           m_swapChain;
 
     static const size_t MaxOutputsPerDefaultRenderPass = 4;
-    VulkanRenderPass*   m_defaultRenderPass[MaxOutputsPerDefaultRenderPass + 1];
+    VulkanRenderPass*   m_defaultRenderPass[MaxOutputsPerDefaultRenderPass + 1]; // TODO: m_defaultPass
     VulkanTexture*      m_dummyOutputTexture;
 
     // probably try and avoid this as it's a bit mad

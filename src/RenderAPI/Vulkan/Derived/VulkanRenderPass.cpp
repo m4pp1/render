@@ -16,7 +16,7 @@
 
 std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
 
-void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
+void VulkanRenderPass::SetupToPass::Dump(const PassSetup& setup) const
 {
     #ifdef DEBUG_LOG_RENDER_PASS
     struct Help
@@ -137,7 +137,7 @@ void VulkanRenderPass::SetupToPass::Dump(const RenderPassSetup& setup) const
     #endif
 }
 
-class VulkanRenderPassSetupHasher : public RenderPassSetupHasher
+class VulkanRenderPassSetupHasher : public PassSetupHasher
 {
 public:
     void Hash(Texture* texture)
@@ -162,7 +162,7 @@ private:
 };
 
 VulkanRenderPass::VulkanRenderPass(
-    const RenderPassSetup& renderPassSetup,
+    const PassSetup& renderPassSetup,
     const SwapChain& swapChain)
     : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
     , m_name(renderPassSetup.m_name)
@@ -181,7 +181,7 @@ VulkanRenderPass::VulkanRenderPass(
     Texture* firstTexture = renderPassSetup.m_outputs[0].m_texture;
     VkExtent2D extent = { firstTexture->GetWidth(), firstTexture->GetHeight() };
 
-    const RenderPassSetup::Output& firstOutput = renderPassSetup.m_outputs[0];
+    const PassSetup::Output& firstOutput = renderPassSetup.m_outputs[0];
 #ifdef USE_BUFFER_PER_SWAP_INDEX
     m_vkFramebuffers.resize(swapChain.GetNum());
 
@@ -200,7 +200,7 @@ VulkanRenderPass::VulkanRenderPass(
         size_t transitionIndex = 0;
         bool buildTransitions = (swapIndex == 0); // we only want to do this once
 
-        for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
+        for (const PassSetup::Output output : renderPassSetup.m_outputs)
         {
             VulkanTexture* deviceTexture = (VulkanTexture*)output.m_texture;
             size_t refSwapIndex = deviceTexture->TranslateSwapIndex(swapIndex);
@@ -212,7 +212,7 @@ VulkanRenderPass::VulkanRenderPass(
                 m_textureTransitions.push_back(TextureTransition(setupToPass->m_transitions[transitionIndex++], output.m_texture, output.m_viewData));
         }
 
-        for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+        for (const PassSetup::Input& input : renderPassSetup.m_inputs)
         {
             if (input.m_canBindAsInput)
             {
@@ -248,7 +248,7 @@ VulkanRenderPass::VulkanRenderPass(
         VK_CHECK(vkCreateFramebuffer(gVulkan.GetVkDevice(), &framebufferInfo, nullptr, &m_vkFramebuffers[swapIndex]));
     }
 
-    for (const RenderPassSetup::Output output : renderPassSetup.m_outputs)
+    for (const PassSetup::Output output : renderPassSetup.m_outputs)
     {
         VkClearValue clearValue;
 
@@ -346,7 +346,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
     if (m_renderPassSetup.m_fakePass == false)
     {
-        RenderPassSetup::Output firstOutput = m_renderPassSetup.m_outputs[0];
+        PassSetup::Output firstOutput = m_renderPassSetup.m_outputs[0];
 
         VkRenderPassBeginInfo renderPassInfo = {};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -375,7 +375,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
 
         // >> workaround for UNASSIGNED-BestPractices-vkCmdBeginRenderPass-ClearValueWithoutLoadOpClear
         bool anyLoadOpClear = false;
-        for (const RenderPassSetup::Output& output : m_renderPassSetup.m_outputs)
+        for (const PassSetup::Output& output : m_renderPassSetup.m_outputs)
             if (output.m_loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR)
                 anyLoadOpClear = true;
         if (!anyLoadOpClear)
@@ -460,7 +460,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
-const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const
+const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const PassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
     VulkanRenderPassSetupHasher hasher;
     renderPassSetup.Hash(hasher);
@@ -505,9 +505,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
     std::vector<VkAttachmentReference> colorAttachmentRefs;
     VkAttachmentReference depthAttachmentRef = {};
-    const RenderPassSetup::Output* depthStencil = nullptr;
+    const PassSetup::Output* depthStencil = nullptr;
 
-    for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+    for (const PassSetup::Output& output : renderPassSetup.m_outputs)
     {
         VkAttachmentReference colorAttachmentRef = {};
 
@@ -530,7 +530,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     subpass.pColorAttachments = colorAttachmentRefs.data();
 
     std::vector<VkAttachmentReference> inputAttachmentRefs;
-    for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+    for (const PassSetup::Input& input : renderPassSetup.m_inputs)
     {
         VkAttachmentReference inputAttachmentRef = {};
 
@@ -569,7 +569,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
     std::vector<VkAttachmentDescription> colorAttachments;
     uint32_t numNonDepthOutputs = 0;
 
-    for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+    for (const PassSetup::Output& output : renderPassSetup.m_outputs)
     {
         if (output.IsDepthStencil())
         {
@@ -582,9 +582,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
             switch (depthStencil->m_loadOp)
             {
-            case RenderPassSetup::LoadOp_Load:      depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-            case RenderPassSetup::LoadOp_Clear:     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-            case RenderPassSetup::LoadOp_DontCare:  depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+            case PassSetup::LoadOp_Load:      depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+            case PassSetup::LoadOp_Clear:     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+            case PassSetup::LoadOp_DontCare:  depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
             }
             depthAttachment.stencilLoadOp = depthAttachment.loadOp;
 
@@ -606,9 +606,9 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
 
             switch (output.m_loadOp)
             {
-            case RenderPassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-            case RenderPassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-            case RenderPassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+            case PassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+            case PassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+            case PassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
             }
             colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
             colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
@@ -643,7 +643,7 @@ const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(co
         bool isFirstUse;
     };
     std::vector<AttachmentAndFlag> inputAttachments;
-    for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+    for (const PassSetup::Input& input : renderPassSetup.m_inputs)
     {
         VkAttachmentDescription inputAttachment = {};
         VulkanTexture* deviceTexture = (VulkanTexture*)input.m_texture;

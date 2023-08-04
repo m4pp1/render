@@ -1,11 +1,11 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Chain/SubPass.h"
+#include "Renderer/Pass/Base/GraphPass.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"
-#include "RenderAPI/Base/Pass/RenderPass.h"
+#include "RenderAPI/Base/Pass/Pass.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 
@@ -22,7 +22,7 @@
 #define USE_FAKE_RENDER_PASSES
 
 const int NumVertex = 4;
-Pass::Vertex s_quadVertexBuffer[NumVertex] =
+GraphNode::Vertex s_quadVertexBuffer[NumVertex] =
 {
     { { -1, -1, 0 },{ 0, 1 } },
     { { -1,  1, 0 },{ 0, 0 } },
@@ -30,7 +30,7 @@ Pass::Vertex s_quadVertexBuffer[NumVertex] =
     { {  1,  1, 0 },{ 1, 0 } },
 };
 
-SubPass::SubPass(const Pass::SubPassSetup& passSetup)
+GraphPass::GraphPass(const GraphNode::SubPassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
     , m_numAttachmentRefs(0)
@@ -64,7 +64,7 @@ SubPass::SubPass(const Pass::SubPassSetup& passSetup)
     assertm((m_constVertexData != nullptr) + (m_dynamicVertexData != nullptr) <= 1, "at most one of m_constVertexData and m_dynamicVertexData should be non-null");
 }
 
-void SubPass::Attach(Device* device)
+void GraphPass::Attach(Device* device)
 {
     if (m_name == "reflectionScene")
         printf("plop\n");
@@ -99,13 +99,13 @@ void SubPass::Attach(Device* device)
         // vertex buffer
         char vbName[256];
         sprintf(vbName, "%s-vb", m_name.c_str());
-        Pass::Vertex* vertexData = s_quadVertexBuffer;
+        GraphNode::Vertex* vertexData = s_quadVertexBuffer;
         bool isDynamic = (m_dynamicVertexData && m_dynamicVertexData->m_data);
         if (m_constVertexData)
             vertexData = m_constVertexData;
         if (m_dynamicVertexData)
             vertexData = m_dynamicVertexData->m_data;
-        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (uint)sizeof(Pass::Vertex), (uint)NumVertex, layoutSetup, isDynamic);
+        m_vertexBuffer = device->CreateVertexBuffer(ResourceName(vbName), vertexData, (uint)sizeof(GraphNode::Vertex), (uint)NumVertex, layoutSetup, isDynamic);
 
         // pipeline
 
@@ -122,12 +122,12 @@ void SubPass::Attach(Device* device)
 
         switch (m_stencilTest)
         {
-            case Pass::StencilTest_None:
+            case GraphNode::StencilTest_None:
                 break;
-            case Pass::StencilTest_IfSet:
+            case GraphNode::StencilTest_IfSet:
                 pipelineStateSetup.m_depthStencil.m_stencilTest = true;
                 break;
-            case Pass::StencilTest_IfClear:
+            case GraphNode::StencilTest_IfClear:
                 pipelineStateSetup.m_depthStencil.m_stencilTest = true;
                 pipelineStateSetup.m_depthStencil.m_stencilTestFlipped = true;
                 break;
@@ -137,8 +137,8 @@ void SubPass::Attach(Device* device)
         {
             switch (attachmentRef->m_attachment->m_type)
             {
-            case Pass::OutputType::Default:
-            case Pass::OutputType::Present:
+            case GraphNode::OutputType::Default:
+            case GraphNode::OutputType::Present:
                 {
                     BlendStateSetup blendState;
 
@@ -147,8 +147,8 @@ void SubPass::Attach(Device* device)
                     pipelineStateSetup.m_perPassBlend.push_back(blendState);
                 }
                 break;
-            case Pass::OutputType::CPU:
-            case Pass::OutputType::Depth:
+            case GraphNode::OutputType::CPU:
+            case GraphNode::OutputType::Depth:
                 break;
             }
         }
@@ -163,7 +163,7 @@ void SubPass::Attach(Device* device)
         m_renderCount = (int)device->GetSwapChainLength();
 }
 
-void SubPass::Detach(Device* device)
+void GraphPass::Detach(Device* device)
 {
     delete m_vertexBuffer;
     if (m_pipeline)
@@ -181,7 +181,7 @@ void SubPass::Detach(Device* device)
 
 // add anything which would need us to recreate a RenderPass
 // tbh as we don't have any separation of RenderPass and FrameBufffer, only attachment pointers really matter
-uint32_t SubPass::CalculateStateHash() const
+uint32_t GraphPass::CalculateStateHash() const
 {
     RollingCRC crc;
     for(int ai = 0; ai < m_numAttachmentRefsIncludingTemps; ++ai)
@@ -199,7 +199,7 @@ uint32_t SubPass::CalculateStateHash() const
 
 // one SubPass can be used in a variety of ways depending on the supplied state hash.
 // we cache these, in practice we'll only cache-miss on startup or when enabled flags change
-void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
+void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
 {
     if (m_name == "copy if zbuffer")
         printf("plop\n");
@@ -216,7 +216,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
 
         // create RenderPassSetup
 
-        RenderPassSetup renderPassSetup(m_name.c_str());
+        PassSetup renderPassSetup(m_name.c_str());
 
         for (const AttachmentRef* attachmentRef : m_outputs)
         {
@@ -226,15 +226,15 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             //if (attachment->m_type == Pass::OutputType::CPU)
             //    continue;
 
-            RenderPassSetup::Output output;
+            PassSetup::Output output;
 
             output.m_name = attachment->m_name;
 
             switch (attachmentRef->m_loadOp)
             {
-            case Pass::LoadOp::LoadOp_DontCare:  output.m_loadOp = RenderPassSetup::LoadOp_DontCare;  break;
-            case Pass::LoadOp::LoadOp_Clear:     output.m_loadOp = RenderPassSetup::LoadOp_Clear;     break;
-            case Pass::LoadOp::LoadOp_Load:      output.m_loadOp = RenderPassSetup::LoadOp_Load;      break;
+            case GraphNode::LoadOp::LoadOp_DontCare:  output.m_loadOp = PassSetup::LoadOp_DontCare;  break;
+            case GraphNode::LoadOp::LoadOp_Clear:     output.m_loadOp = PassSetup::LoadOp_Clear;     break;
+            case GraphNode::LoadOp::LoadOp_Load:      output.m_loadOp = PassSetup::LoadOp_Load;      break;
             }
             // TODO: m_storeOp based on 'is it ever used again'
 
@@ -242,7 +242,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
             output.m_nextLayout = attachmentRef->m_nextLayout;
             output.m_texture = attachment->m_outputTexture;
             output.m_viewData = attachmentRef->m_viewData;
-            output.m_isPresent = (attachment->m_type == Pass::OutputType::Present);      // TODO: probably these can become 'type'
+            output.m_isPresent = (attachment->m_type == GraphNode::OutputType::Present);      // TODO: probably these can become 'type'
             output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
             if (output.IsDepthStencil())
@@ -250,7 +250,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
                 #if 1
                 // this seems simpler, it also handles first use is 'debug' and the below case
                 // if we knew we 'wrote all pixels', then DontCare would be preferable
-                output.m_loadOp = output.m_isFirstUse ? RenderPassSetup::LoadOp_Clear : RenderPassSetup::LoadOp_Load;
+                output.m_loadOp = output.m_isFirstUse ? PassSetup::LoadOp_Clear : PassSetup::LoadOp_Load;
                 #else
                 if (m_flags & Flag_StencilClear)
                     output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job
@@ -272,7 +272,7 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
         for (const AttachmentRef* attachmentRef : m_passInputs)
         {
             const Attachment* attachment = attachmentRef->m_attachment;
-            RenderPassSetup::Input input;
+            PassSetup::Input input;
 
             input.m_name = attachment->m_name;
             input.m_needLayout = attachmentRef->m_needLayout;
@@ -289,14 +289,14 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
         #ifdef USE_FAKE_RENDER_PASSES
         if ((m_flags & Flag_UseRenderPass) == 0)
         {
-            for (RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+            for (PassSetup::Output& output : renderPassSetup.m_outputs)
                 output.m_isFirstUse = false;
 
             renderPassSetup.m_fakePass = true;
         }
         #endif
 
-        data.m_renderPass = device->CreateRenderPass(ResourceName(m_name.c_str()), renderPassSetup);
+        data.m_renderPass = device->CreatePass(ResourceName(m_name.c_str()), renderPassSetup);
 
         // create Material
         size_t numValidPassInputs = 0;
@@ -363,12 +363,12 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
                     matSetup.SetTexture((ShaderType)shaderType, texSetup);
                 }
 
-                for (const Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
+                for (const GraphNode::UniformData* data : m_shaderData[shaderType].m_uniformData)
                 {
                     matSetup.AddConstantBuffer(data->m_bufferName, (ShaderType)shaderType, data->m_data, data->m_numBytes);
                 }
 
-                for (const Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
+                for (const GraphNode::StorageData* data : m_shaderData[shaderType].m_storageData)
                 {
                     MaterialSetup::StorageBufferSetup sbSetup;
                     sbSetup.m_bufferName = data->m_bufferName;
@@ -394,13 +394,13 @@ void SubPass::SetStateHash(Device* device, const uint32_t stateHash)
     m_currDynamicData = &m_dynamicDataMap[stateHash];
 }
 
-void SubPass::UpdateBuffers(Device* device)
+void GraphPass::UpdateBuffers(Device* device)
 {
     Material* material = m_currDynamicData->m_material;
 
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
+        for (GraphNode::UniformData* data : m_shaderData[shaderType].m_uniformData)
         {
             if (data->m_dirty)
             {
@@ -411,7 +411,7 @@ void SubPass::UpdateBuffers(Device* device)
             }
         }
 
-        for (Pass::StorageData* data : m_shaderData[shaderType].m_storageData)
+        for (GraphNode::StorageData* data : m_shaderData[shaderType].m_storageData)
         {
             if (data->m_dirty)
             {
@@ -426,22 +426,22 @@ void SubPass::UpdateBuffers(Device* device)
     if (m_dynamicVertexData && m_dynamicVertexData->m_dirty)
     {
         void* data = device->Map(m_vertexBuffer);
-        memcpy(data, m_dynamicVertexData->m_data, sizeof(Pass::Vertex) * NumVertex);
+        memcpy(data, m_dynamicVertexData->m_data, sizeof(GraphNode::Vertex) * NumVertex);
         device->Unmap(m_vertexBuffer);
     }
 }
 
-void SubPass::ClearDirtyFlags()
+void GraphPass::ClearDirtyFlags()
 {
     for (int shaderType = 0; shaderType < num_ShaderType; ++shaderType)
-        for(Pass::UniformData* data : m_shaderData[shaderType].m_uniformData)
+        for(GraphNode::UniformData* data : m_shaderData[shaderType].m_uniformData)
             data->m_dirty = false;
 
     if (m_dynamicVertexData)
         m_dynamicVertexData->m_dirty = false;
 }
 
-void SubPass::Begin(Device* device)
+void GraphPass::Begin(Device* device)
 {
     if (m_name == "assao-blur-pass-1-blur-1"/*"assao-apply"*/)
         m_name = m_name;
@@ -460,7 +460,7 @@ void SubPass::Begin(Device* device)
             else
                 tempInputs.push_back(ref->m_attachment->m_outputTexture);
         for (const AttachmentRef* ref : m_outputs)
-            if (ref->m_loadOp == Pass::LoadOp_Load)
+            if (ref->m_loadOp == GraphNode::LoadOp_Load)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
         m_ownerPass->PreRenderSubPass(device, allInputs, tempInputs, m_callbackID);
         // <<
@@ -470,7 +470,7 @@ void SubPass::Begin(Device* device)
     }
 }
 
-void SubPass::Render(Device* device)
+void GraphPass::Render(Device* device)
 {
     if (m_name == "mainScene-applyLight" /*"assao-depth-mips-1"*//*"assao-apply"*/)
         m_name = m_name;
@@ -490,17 +490,17 @@ void SubPass::Render(Device* device)
                 device->SetMaterial(m_currDynamicData->m_material);
         }
 
-        Pass::RenderData renderData;
+        GraphNode::RenderData renderData;
         renderData.m_callbackID = m_callbackID;
         renderData.m_input = m_currDynamicData->m_material;
 
         for (const AttachmentRef* ref : m_outputs)
         {
-            Pass::RenderData::Output output;
+            GraphNode::RenderData::Output output;
 
             switch (ref->m_attachment->m_type)
             {
-            case Pass::OutputType::CPU:
+            case GraphNode::OutputType::CPU:
                 output.m_texture = ref->m_attachment->m_stagingTexture;
                 break;
 
@@ -517,7 +517,7 @@ void SubPass::Render(Device* device)
 
         for (const AttachmentRef* ref : m_outputs)
         {
-            if (ref->m_attachment->m_type == Pass::OutputType::CPU)
+            if (ref->m_attachment->m_type == GraphNode::OutputType::CPU)
             {
                 device->CopyTexture(
                     ref->m_attachment->m_stagingTexture,
@@ -541,7 +541,7 @@ void SubPass::Render(Device* device)
         device->PopPipelineStateVariant();
 }
 
-void SubPass::End(Device* device)
+void GraphPass::End(Device* device)
 {
 #ifdef USE_FAKE_RENDER_PASSES
 #else

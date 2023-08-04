@@ -1,10 +1,10 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
 class View;
 
-class TAAPass : public Pass
+class TAAPass : public GraphNode
 {
 public:
     static const bool VelocityU8 = true;

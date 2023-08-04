@@ -24,3 +24,5 @@ classes implementing a pass derive Pass
 
 - there is basic level of dynamicness; being able to switch things on and off.
   in this cases we want to do the minimum amount of work per frame to update the chain.
+
+TODO: RENAME THIS FOLDER FROM PASS/ TO GRAPH/ - that can happen after

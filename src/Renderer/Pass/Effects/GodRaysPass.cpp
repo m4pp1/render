@@ -4,12 +4,12 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/MiscGLM.h"
 
-extern Pass::Vertex s_quadVertexBuffer[4]; // cheeky extern to SubPass.cpp
+extern GraphNode::Vertex s_quadVertexBuffer[4]; // cheeky extern to GraphPass.cpp
 
 //#define GODRAYS_LEGACY
 
 GodRaysPass::GodRaysPass() 
-    : Pass("GodRays") 
+    : GraphNode("GodRays")
     , m_sunGlareScale(0.1f)
 {
     m_buildOcclusionVertexData.m_data = m_buildOcclusionVertices;
@@ -154,7 +154,7 @@ void GodRaysPass::GatherSubPassSetups(const TemplateData& templateData, std::vec
     {
         SubPassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_colourTexture", blendTextureName);
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, Pass::LoadOp_Load);
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Add, GraphNode::LoadOp_Load);
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");

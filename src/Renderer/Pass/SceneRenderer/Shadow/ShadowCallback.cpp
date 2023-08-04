@@ -2,7 +2,7 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCallback.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneRendererPass.h"
 
-void ShadowCallback::ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
+void ShadowCallback::ApplyToSubPassSetup(GraphNode::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by PassChain
     // note: no custom sampler, the one from ShadowSceneRendererPass is used

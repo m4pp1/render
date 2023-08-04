@@ -40,7 +40,7 @@
 int WaterPass::m_subDiv = 256;
 
 WaterPass::WaterPass(Device* device/*, const char* seaMask*/, const bool hasReflectPass, const bool halfResolution)
-    : Pass("water")
+    : GraphNode("water")
     , m_hasReflectPass(hasReflectPass)
     , m_halfResolutionTarget(halfResolution)
     , m_halfResolutionDepthBuffer(halfResolution)
@@ -346,7 +346,7 @@ void WaterPass::GatherSubPassSetups(const TemplateData& templateData, std::vecto
 #ifdef WATER_USE_LOWRES_SOURCE
         setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Alpha, Pass::LoadOp_Load);
 #else
-        setup.AddColourOutput(refractTarget, BlendMode_Alpha, Pass::LoadOp_Load);
+        setup.AddColourOutput(refractTarget, BlendMode_Alpha, GraphNode::LoadOp_Load);
 #endif
         setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // need for depth test
         setup.SetVertShader(VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));

@@ -1,11 +1,11 @@
 #include "stdafx.h"
-#include "RenderAPI/Base/Pass/RenderPass.h"
+#include "RenderAPI/Base/Pass/Pass.h"
 #include "RenderAPI/DX11/DX11Globals.h"
 
-class DX11RenderPass : public RenderPass
+class DX11RenderPass : public Pass // TODO: DX11Pass
 {
 public:
-    DX11RenderPass(const RenderPassSetup& renderPassSetup)
+    DX11RenderPass(const PassSetup& renderPassSetup)
         : m_name(renderPassSetup.m_name)
         , m_fake(renderPassSetup.m_fakePass)
     {
@@ -13,24 +13,24 @@ public:
         m_depthTarget.m_clearDepthStencil = false;
         m_depthTarget.m_useReadOnlyDepthStencil = false;
 
-        for (const RenderPassSetup::Output& output : renderPassSetup.m_outputs)
+        for (const PassSetup::Output& output : renderPassSetup.m_outputs)
         {
             if (output.IsDepthStencil())
             {
                 m_depthTarget.m_texture = static_cast<DX11DepthStencilTexture*>(output.m_texture);
                 m_depthTarget.m_viewData = output.m_viewData;
-                m_depthTarget.m_clearDepthStencil = (output.m_loadOp == RenderPassSetup::LoadOp_Clear);
+                m_depthTarget.m_clearDepthStencil = (output.m_loadOp == PassSetup::LoadOp_Clear);
             }
             else
             {
                 m_targets.push_back(
                     Target(
                         static_cast<DX11RenderTargetTexture*>(output.m_texture), output.m_viewData,
-                        output.m_loadOp == RenderPassSetup::LoadOp_Clear, output.m_clearColour));
+                        output.m_loadOp == PassSetup::LoadOp_Clear, output.m_clearColour));
             }
         }
 
-        for (const RenderPassSetup::Input& input : renderPassSetup.m_inputs)
+        for (const PassSetup::Input& input : renderPassSetup.m_inputs)
             if (input.m_texture && input.m_texture == m_depthTarget.m_texture)
                 m_depthTarget.m_useReadOnlyDepthStencil = true;
     }

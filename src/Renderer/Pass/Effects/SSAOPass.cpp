@@ -14,7 +14,7 @@ const char* SSAOPass::g_randomTextureFilename = "RandomNormal.jpg";
 #define SSAO_DOWNSCALE
 
 SSAOPass::SSAOPass(Device* device, const bool startEnabled)
-    : Pass("SSAO")
+    : GraphNode("SSAO")
 {
     SetEnabled(startEnabled);
 
@@ -55,7 +55,7 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
         setup.AddColourOutput("ssaoTarget", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
 
         setup.SetVertShader("DeferredLightingVertex.hlsl");
-        setup.SetFragShader(Pass::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
+        setup.SetFragShader(GraphNode::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
 
         setup.SetSize(templateData.m_width / 2, templateData.m_height / 2); // changing the size causes a layout transition, for some reason?! i think because we can't use depth as an input+output in this case
         //setup.SetIsResult();
@@ -67,11 +67,11 @@ void SSAOPass::GatherSubPassSetups(const TemplateData& templateData, std::vector
         SubPassSetup setup(templateData, "ssao-apply");
     
         setup.AddFragColourPassInput("g_colourTexture", "ssaoTarget");
-        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Subtract, Pass::LoadOp_Load); // this should sample the input to the pass, not the subpass
+        setup.AddColourOutput(SubPassSetup::AttachmentNameSource, BlendMode_Subtract, GraphNode::LoadOp_Load); // this should sample the input to the pass, not the subpass
         //setup.AddDepthOutput(SubPassSetup::AttachmentNameDepth); // i think we need this to fudge the depth back into write << no, it's written in debug pass
     
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(Pass::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.SetFragShader(GraphNode::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
     
         setup.SetIsResult();
     

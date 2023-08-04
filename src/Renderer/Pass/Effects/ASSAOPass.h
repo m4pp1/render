@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
 #ifdef INTEL_SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION
     #define SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION 1
@@ -8,7 +8,7 @@
     #define SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION 0
 #endif
 
-class ASSAOPass : public Pass
+class ASSAOPass : public GraphNode
 {
 public:
     ASSAOPass(const bool startEnabled);

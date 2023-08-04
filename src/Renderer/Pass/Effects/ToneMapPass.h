@@ -1,10 +1,10 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
 class Texture;
 
-class ToneMapPass : public Pass
+class ToneMapPass : public GraphNode
 {
 public:
     ToneMapPass();

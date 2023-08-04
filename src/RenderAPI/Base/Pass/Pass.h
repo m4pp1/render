@@ -6,10 +6,10 @@
 #include "RenderAPI/Base/Texture/Texture.h"         // for IsDepthStencil()
 
 class Texture;
-class RenderPass;
+class Pass;
 
-// only really required for vulkan, where caching 'RenderPass'es is advantageous
-class RenderPassSetupHasher
+// only really required for vulkan, where caching 'Pass'es is advantageous
+class PassSetupHasher
 {
 public:
     virtual void Hash(Texture* texture) = 0;
@@ -22,7 +22,7 @@ public:
     }
 };
 
-struct RenderPassSetup
+struct PassSetup
 {
     enum LoadOp
     {
@@ -44,7 +44,7 @@ struct RenderPassSetup
 
         bool IsDepthStencil() const { return m_texture->GetType() == Texture::Type::DepthBuffer; }
 
-        void Hash(RenderPassSetupHasher& hasher) const
+        void Hash(PassSetupHasher& hasher) const
         {
             hasher.Hash(m_texture);
             hasher.Hash(m_needLayout);
@@ -58,7 +58,7 @@ struct RenderPassSetup
     // currently, this only really applies on Vulkan
     struct Input : public Base
     {
-        void Hash(RenderPassSetupHasher& hasher) const
+        void Hash(PassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
             hasher.Hash(m_canBindAsInput);
@@ -71,7 +71,7 @@ struct RenderPassSetup
 
     struct Output : public Base
     {
-        void Hash(RenderPassSetupHasher& hasher) const
+        void Hash(PassSetupHasher& hasher) const
         {
             Base::Hash(hasher);
             hasher.Hash(m_loadOp);
@@ -83,15 +83,15 @@ struct RenderPassSetup
         bool                    m_isPresent;
     };
 
-    RenderPassSetup() {} // don't call this, it's purely for copy ctor
+    PassSetup() {} // don't call this, it's purely for copy ctor
 
-    RenderPassSetup(const char* name)
+    PassSetup(const char* name)
         : m_name(name)
         , m_fakePass(false)
     {
     }
 
-    void Hash(RenderPassSetupHasher& hasher) const
+    void Hash(PassSetupHasher& hasher) const
     {
         for (const Input& input : m_inputs)
             input.Hash(hasher);
@@ -106,12 +106,12 @@ struct RenderPassSetup
     bool                        m_fakePass;
 };
 
-class RenderPass
+class Pass
 {
 public:
-    virtual ~RenderPass() {}
+    virtual ~Pass() {}
 
 protected:
-    RenderPass() {}
-    RenderPass(const RenderPass&);
+    Pass() {}
+    Pass(const Pass&);
 };

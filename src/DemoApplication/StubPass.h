@@ -1,11 +1,11 @@
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
-class StubPass : public Pass
+class StubPass : public GraphNode
 {
 public:
     StubPass()
-        : Pass("StubPass")
+        : GraphNode("StubPass")
     {
     }
 

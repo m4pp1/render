@@ -126,7 +126,7 @@ void DeferredSceneRendererPass::SetupGenericOutputPass(SubPassSetup& passSetup, 
         passSetup.AddColourOutput(m_positionName.c_str());
     if (m_writeVelocity)
     {
-        Pass::LoadOp velocityLoadOp = m_writeVelocityInSkyBox ? LoadOp_Load : loadOp;
+        GraphNode::LoadOp velocityLoadOp = m_writeVelocityInSkyBox ? LoadOp_Load : loadOp;
         passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, velocityLoadOp, m_velocityRenderTargetFormat, &VelocityClearColour);
     }
     passSetup.AddDepthOutput(m_depthName);
@@ -171,7 +171,7 @@ void DeferredSceneRendererPass::GatherSubPassSetups(const TemplateData& template
         sprintf(passName, "%s-opaque", GetName());
 
         SubPassSetup setup(templateData, passName);
-        SetupGenericOutputPass(setup, DebugClearGBuffer ? Pass::LoadOp_Clear : Pass::LoadOp_DontCare);
+        SetupGenericOutputPass(setup, DebugClearGBuffer ? GraphNode::LoadOp_Clear : GraphNode::LoadOp_DontCare);
         setup.SetRenderCallback(Callback_Opaque);
         subPassSetups.push_back(setup);
     }

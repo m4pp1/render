@@ -2,17 +2,17 @@
 // which simplifies inter-scene references
 
 #include "stdafx.h"
-#include "Renderer/Pass/Chain/SubPass.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphPass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 
-class PassChain : public Pass::ToggledCallbackClass, public DeviceAttachable
+class Graph : public GraphNode::ToggledCallbackClass, public DeviceAttachable
 {
 public:
-    PassChain(const ResourceName& name);
-    ~PassChain();
+    Graph(const ResourceName& name);
+    ~Graph();
     
-    void Setup_AddPass(Pass* pass) { assert(pass); m_passes.push_back(pass); }
+    void Setup_AddPass(GraphNode* pass) { assert(pass); m_passes.push_back(pass); }
 
     void Attach(Device* device);
     //Texture* GetTexture(const std::string& name) const; // hopefully placeholder
@@ -26,9 +26,9 @@ protected:
 
 private:
     //void        Attach_CreateDepthStencil(Device* device);
-    SubPass*    Attach_AddPass(Device* device, Pass* pass, SubPass* sourceSubPass);
-    Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, SubPass* sourceSubPass, SubPass* lastEnabledSubPass);
-    SubPass*    Attach_AddSubPassSetup(const Pass::SubPassSetup& subPassSetup, SubPass* sourceSubPass, SubPass* lastEnabledSubPass, Pass* pass, const bool isNewEffect);
+    GraphPass*  Attach_AddPass(Device* device, GraphNode* pass, GraphPass* sourceSubPass);
+    Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourceSubPass, GraphPass* lastEnabledSubPass);
+    GraphPass*  Attach_AddSubPassSetup(const GraphNode::SubPassSetup& subPassSetup, GraphPass* sourceSubPass, GraphPass* lastEnabledSubPass, GraphNode* pass, const bool isNewEffect);
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags();
@@ -39,18 +39,18 @@ private:
     void        Attach_CreateRenderTargets(Device* device);
     void        Attach_AttachSubPasses(Device* device);
 
-    void        BeginPass(Device* device, Pass* pass);
-    void        EndPass(Device* device, Pass* pass);
+    void        BeginPass(Device* device, GraphNode* pass);
+    void        EndPass(Device* device, GraphNode* pass);
 
     // setup
     #ifdef DEBUG_USE_OBJECT_NAMES
     std::string                     m_name;
     #endif
-    std::vector<Pass*>              m_passes;
+    std::vector<GraphNode*>         m_passes; // TODO: m_nodes[]
     bool                            m_attached;
 
     // attachment
     std::vector<Attachment*>        m_attachments;
     std::vector<Attachment>         m_tempAttachments;
-    std::vector<SubPass*>           m_subPasses;
+    std::vector<GraphPass*>         m_subPasses; // TODO: m_passes[]
 };

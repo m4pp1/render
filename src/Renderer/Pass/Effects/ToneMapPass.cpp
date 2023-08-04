@@ -26,7 +26,7 @@
 
 const int NumVertex = 4;
 const float h = 0.2f;
-Pass::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
+GraphNode::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVertexBuffer
 {
     //  position    m_texCoord
     { { 0.7f, 0.9f - h, 0 },{ 0, 1 } },
@@ -36,7 +36,7 @@ Pass::Vertex s_reducedQuadVertexBuffer[NumVertex] = // block copy of s_quadVerte
 };
 
 ToneMapPass::ToneMapPass()
-    : Pass("ToneMap")
+    : GraphNode("ToneMap")
     , m_tau(0.85f)
 {
     m_applyFragCB.m_maxLum = 0.65f;

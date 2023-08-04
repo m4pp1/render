@@ -1,12 +1,12 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
 // ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
-class CopyPass : public Pass
+class CopyPass : public GraphNode
 {
 public:
-    CopyPass() : Pass("copy") {}
+    CopyPass() : GraphNode("copy") {}
 
 protected:
     void GatherSubPassSetups(const TemplateData& templateData, std::vector<SubPassSetup>& subPassSetups) override

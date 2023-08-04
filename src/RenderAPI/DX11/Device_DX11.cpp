@@ -469,20 +469,20 @@ void Device::SetPipelineState(PipelineState* pipelineState)
     gDX11.g_currVertexShader = devicePipelineState->Set(this, gDX11.m_immediateContext, g_globalPipelineVariantStack);
 }
 
-RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
+Pass* Device::CreatePass(const ResourceName& debugName, const PassSetup& passSetup)
 {
-    return new DX11RenderPass(renderPassSetup);
+    return new DX11RenderPass(passSetup);
 }
 
-void Device::BeginPass(RenderPass* renderPass)
+void Device::BeginPass(Pass* pass)
 {
-    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)renderPass;
+    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)pass;
     deviceRenderPass->Begin(this);
 }
 
-void Device::EndPass(RenderPass* renderPass)
+void Device::EndPass(Pass* pass)
 {
-    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)renderPass;
+    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)pass;
     deviceRenderPass->End(this);
 }
 

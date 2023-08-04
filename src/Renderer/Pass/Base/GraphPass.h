@@ -1,7 +1,7 @@
 // internal class for PassChain
 
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
@@ -22,7 +22,7 @@ struct Attachment
 {
     Attachment(const char* name)
         : m_name(name)
-        , m_type(Pass::OutputType::Default)
+        , m_type(GraphNode::OutputType::Default)
         , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
         , m_width(0)
         , m_height(0)
@@ -36,11 +36,11 @@ struct Attachment
 
     // data assigned during setup
     std::string                 m_name;
-    Pass::OutputType            m_type;
+    GraphNode::OutputType       m_type;
     DeviceRenderTargetFormat    m_renderTargetFormat;
 
-    const bool                  IsDepth() const { return m_type == Pass::OutputType::Depth; }
-    const bool                  IsPresent() const { return m_type == Pass::OutputType::Present; }
+    const bool                  IsDepth() const { return m_type == GraphNode::OutputType::Depth; }
+    const bool                  IsPresent() const { return m_type == GraphNode::OutputType::Present; }
 
     // attachment data
     int                         m_width;
@@ -82,7 +82,7 @@ struct AttachmentRef
     BlendMode                   m_blendMode;
     TextureLayout               m_needLayout;
     TextureLayout               m_nextLayout;
-    Pass::LoadOp                m_loadOp;
+    GraphNode::LoadOp           m_loadOp;
     glm::vec4                   m_clearColour;
 };
 
@@ -94,7 +94,7 @@ struct FileInput
     TextureSamplerSetup         m_samplerSetup;
 };
 
-struct SubPass
+struct GraphPass
 {
     static const int Flag_IsNewEffect       = 0x01;
     static const int Flag_IsResult          = 0x02;
@@ -105,7 +105,7 @@ struct SubPass
     static const int Flag_DepthWrite        = 0x40;
     static const int Flag_StencilClear      = 0x80;
 
-    SubPass(const Pass::SubPassSetup& passSetup);
+    GraphPass(const GraphNode::SubPassSetup& passSetup);
 
     // data assigned during setup
     std::string                 m_name;
@@ -120,13 +120,13 @@ struct SubPass
     std::vector<AttachmentRef*> m_outputs;
     std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
     int                         m_flags;
-    Pass::StencilTest           m_stencilTest;
+    GraphNode::StencilTest      m_stencilTest;
 
-    Pass::Vertex*               m_constVertexData;
-    Pass::VertexData*           m_dynamicVertexData;
-    Pass::ShaderData            m_shaderData[num_ShaderType];
+    GraphNode::Vertex*          m_constVertexData;
+    GraphNode::VertexData*      m_dynamicVertexData;
+    GraphNode::ShaderData       m_shaderData[num_ShaderType];
 
-    Pass*                       m_ownerPass;
+    GraphNode*                  m_ownerPass; // TODO: rename me
     int                         m_callbackID;
     const PipelineStateVariant* m_pipelineStateVariant;
 
@@ -151,7 +151,7 @@ struct SubPass
     // dynamic data
     struct DynamicData
     {
-        RenderPass*             m_renderPass;
+        Pass*                   m_renderPass; // TODO: m_pass
         Material*               m_material;
     };
 

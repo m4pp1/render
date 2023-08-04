@@ -35,7 +35,7 @@ TiledLighting::TiledLighting(const char* sceneName)
     m_lightSB.m_numStructs = MaxLights;
 }
 
-void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int preCallbackID)
+void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups, const int preCallbackID)
 {
     char passName[256];
 
@@ -50,7 +50,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::Templat
 #endif
 
         sprintf(passName, "%s-tiles", sceneName);
-        Pass::SubPassSetup passSetup(templateData, passName);
+        GraphNode::SubPassSetup passSetup(templateData, passName);
         passSetup.SetSize(m_tilesX, m_tilesY);
         passSetup.SetDepth(m_tilesZ);
         passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
@@ -59,7 +59,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const Pass::Templat
     }
 }
 
-void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups)
+void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups)
 {
     char passName[256];
 
@@ -75,7 +75,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         TextureSamplerSetup noInterpolateSamplerSetup;
         noInterpolateSamplerSetup.m_interpolate = false;
 
-        Pass::SubPassSetup passSetup(templateData, passName);
+        GraphNode::SubPassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
         passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
@@ -85,10 +85,10 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         if (data.m_shadowCallback)
             data.m_shadowCallback->ApplyToSubPassSetup(passSetup, const_cast<PipelineStateVariant&>(data.m_applyPassPipelineStateVariant)); // TODO: kill nasty const_cast
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, Pass::LoadOp_Load);
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, GraphNode::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
-        passSetup.SetStencilTest(Pass::StencilTest_IfSet);
+        passSetup.SetStencilTest(GraphNode::StencilTest_IfSet);
 
         if (data.m_debugWritePosBuffer)
         {
@@ -99,7 +99,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
         std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";
-        Pass::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
+        GraphNode::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
         shaderData.m_storageData.push_back(&m_lightIndexSB);
         shaderData.m_storageData.push_back(&m_lightSB);
         passSetup.SetFragShader(shaderData); // cbLighting is set by default?
@@ -110,7 +110,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
     }
 }
 
-void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
+void TiledLighting::Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights)
 {
     Timer timer;
 
@@ -124,7 +124,7 @@ void TiledLighting::Render(Device* device, const Pass::RenderData& renderData, c
 }
 
 // TODO: clearly this could benefit from being split up
-void TiledLighting::FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights)
+void TiledLighting::FillTiles(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights)
 {
     Texture* tilesTexture = renderData.m_outputs[0].m_texture;
     Camera* camera = device->GetCamera();

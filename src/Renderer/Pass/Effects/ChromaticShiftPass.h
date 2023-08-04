@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
-class ChromaticShiftPass : public Pass
+class ChromaticShiftPass : public GraphNode
 {
 public:
     ChromaticShiftPass();

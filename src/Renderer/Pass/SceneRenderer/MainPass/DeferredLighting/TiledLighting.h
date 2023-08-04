@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/CommonLighting.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "RenderAPI/Core/Light/DeviceLight.h"
 
 class TiledLighting
@@ -9,13 +9,13 @@ class TiledLighting
 public:
     TiledLighting(const char* sceneName);
 
-    void AddEarlyPassSetup(const char* sceneName, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int preCallbackID);
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups);
+    void AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups, const int preCallbackID);
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups);
 
-    void Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
+    void Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights);
 
 private:
-    void FillTiles(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
+    void FillTiles(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights);
 
 private:
     std::string m_tilesName;
@@ -40,10 +40,10 @@ private:
         //DeviceLight m_light[MaxLights];
     };
     LightData m_lightData;
-    Pass::UniformData m_lightDataUB;
+    GraphNode::UniformData m_lightDataUB;
 
     int m_lightIndex[MaxLightIndex];
     DeviceLight m_light[MaxLights];
-    Pass::StorageData m_lightIndexSB;
-    Pass::StorageData m_lightSB;
+    GraphNode::StorageData m_lightIndexSB;
+    GraphNode::StorageData m_lightSB;
 };

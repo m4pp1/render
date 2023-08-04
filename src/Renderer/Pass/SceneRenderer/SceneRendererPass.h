@@ -1,6 +1,6 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h" // reluctant dep, but means we can pass stack data
@@ -13,11 +13,11 @@ constexpr int SceneRendererFlags_HasSkyBox    = 0x0001;
 constexpr int SceneRendererFlags_RunInitables = 0x0002;
 constexpr int SceneRendererFlags_SetViewPerSubPass = 0x0004;
 
-class SceneRendererPass : public Pass
+class SceneRendererPass : public GraphNode
 {
 public:
     SceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
-        : Pass(sceneName)
+        : GraphNode(sceneName)
         , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)

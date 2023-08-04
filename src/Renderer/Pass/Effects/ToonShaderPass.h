@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
-class ToonShaderPass : public Pass
+class ToonShaderPass : public GraphNode
 {
 public:
     ToonShaderPass(Device* device);

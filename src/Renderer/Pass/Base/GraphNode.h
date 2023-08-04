@@ -24,16 +24,16 @@
 #include "Tweak/TweakClass.h"
 
 class Device;
-class RenderPass;
+class Pass;
 class Material;
 class Texture;
 struct PipelineStateVariant;
 struct ShadowCallback;
 
-class Pass : public TweakClass
+class GraphNode : public TweakClass
 {
 public:
-    Pass(const char* name)
+    GraphNode(const char* name)
         : m_name(name)
         , m_enabled(true) 
         , m_toggledCallbackClass(nullptr)
@@ -42,7 +42,7 @@ public:
         sprintf(tweakName, "PostProc.%s.Enabled", m_name);
         RegisterBool(tweakName, m_enabled, 0);
     }
-    virtual ~Pass()
+    virtual ~GraphNode()
     {
     }
 
@@ -162,13 +162,13 @@ public:
         }
     };
 
-    struct SubPassSetup
+    struct SubPassSetup // TODO: PassSetup
     {
     private:
         struct OutputRef;
     public:
-        friend struct SubPass;
-        friend class PassChain;
+        friend struct GraphPass;
+        friend class Graph;
 
         static constexpr const char* AttachmentNameSource       = "source";
         static constexpr const char* AttachmentNameLastEnabled  = "lastEnabled";
@@ -441,8 +441,8 @@ public:
     const bool IsEnabled() const { return m_enabled; }
 
 protected:
-    friend class PassChain;
-
+    // this is very weird :P
+    friend class Graph;
     class ToggledCallbackClass
     {
     public:
@@ -451,7 +451,7 @@ protected:
         virtual void EnableToggled() {}
     };
 
-    void AttachToPassChain(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; }
+    void AttachToPassChain(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; } // TODO: AttachToGraph()
 
     void TweakEventRaised(int id) override
     {

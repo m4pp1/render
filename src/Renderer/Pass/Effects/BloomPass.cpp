@@ -2,7 +2,7 @@
 #include "Renderer/Pass/Effects/BloomPass.h"
 
 BloomPass::BloomPass()
-    : Pass("Bloom")
+    : GraphNode("Bloom")
 {
     for (size_t subPass = 0; subPass < num_BlurSubPass; ++subPass)
     {

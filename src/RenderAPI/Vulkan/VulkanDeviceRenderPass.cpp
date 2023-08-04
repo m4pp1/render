@@ -2,12 +2,12 @@
 #include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
 #include "RenderAPI/Device.h"
 
-RenderPass* Device::CreateRenderPass(const ResourceName& debugName, const RenderPassSetup& renderPassSetup)
+Pass* Device::CreatePass(const ResourceName& debugName, const PassSetup& renderPassSetup)
 {
     return new VulkanRenderPass(renderPassSetup, gVulkan.m_swapChain);
 }
 
-void Device::BeginPass(RenderPass* renderPass)
+void Device::BeginPass(Pass* renderPass)
 {
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
 
@@ -15,7 +15,7 @@ void Device::BeginPass(RenderPass* renderPass)
     gVulkan.m_currRenderPass = deviceRenderPass;
 }
 
-void Device::EndPass(RenderPass* renderPass)
+void Device::EndPass(Pass* renderPass)
 {
     VulkanRenderPass* deviceRenderPass = (VulkanRenderPass*)renderPass;
 

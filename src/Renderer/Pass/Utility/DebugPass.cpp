@@ -21,7 +21,7 @@
 #define DEBUG_PASS_TIME_SMOOTHING
 
 DebugPass::DebugPass()
-    : Pass("debug")
+    : GraphNode("debug")
     , m_borderTop(0)
     , m_borderBot(0)
     , m_beginViewCalled(false)

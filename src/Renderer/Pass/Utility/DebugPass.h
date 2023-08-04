@@ -6,14 +6,14 @@
 //   potentially we'd have some 'non view' lists for each, and a per-frame reset
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceTimer.h"
 #include "Maths/Smooth.h"
 
 class DebugQueue;
 
-class DebugPass : public Pass, public DeviceInitable
+class DebugPass : public GraphNode, public DeviceInitable
 {
 public:
     DebugPass();

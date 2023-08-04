@@ -1,6 +1,6 @@
 #pragma once
 #include "RenderAPI/Core/Camera/Shadows.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
 // data for Receiver pass to use to refer back to the Caster pass
 // - in practice this is a bit more than a callback, but not much more
@@ -17,7 +17,7 @@ struct ShadowCallback : IShadowCallback
     ShadowAttachData m_attachData;
 
     // sub-pass gather time callback
-    void ApplyToSubPassSetup(Pass::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+    void ApplyToSubPassSetup(GraphNode::SubPassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
 
     // IShadowCallback implementation, called by RenderAPI
     const ShadowAttachData* GetAttachData() override { return &m_attachData; }

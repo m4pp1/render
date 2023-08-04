@@ -3,7 +3,7 @@
 
 #pragma once
 #include "stdafx.h"
-#include "RenderAPI/Base/Pass/RenderPass.h"
+#include "RenderAPI/Base/Pass/Pass.h"
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 
@@ -31,11 +31,11 @@ class LogicalDevice;
 class SwapChain;
 class VulkanTexture;
 
-class VulkanRenderPass : public RenderPass
+class VulkanRenderPass : public Pass // TODO: VulkanPass
 {
 public:
     VulkanRenderPass(
-        const RenderPassSetup& renderPassSetup,
+        const PassSetup& renderPassSetup,
         const SwapChain& swapChain);
     ~VulkanRenderPass();
 
@@ -50,7 +50,7 @@ public:
 private:
     struct SetupToPass
     {
-        void Dump(const RenderPassSetup& setup) const;
+        void Dump(const PassSetup& setup) const;
 
         struct Transition
         {
@@ -66,16 +66,16 @@ private:
             bool                    m_isFirstInputUse;
         };
 
-        RenderPassSetup             m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations
+        PassSetup                   m_setup;            // tbh keeping this data is dangerous, the Texture pointers may have been deleted and by bad luck point to other valid allocations
         uint32_t                    m_crc32;
         std::vector<Transition>     m_transitions;      // stored in the order we populate 'framebufferInfo.pAttachments'
         uint32_t                    m_numNonDepthOutputs;
         VkRenderPass                m_vkRenderPass;
     };
     static std::vector<SetupToPass> s_setupToPass;
-    const SetupToPass* FindOrCreateRenderPass(const RenderPassSetup& renderPassSetup, const SwapChain& swapChain) const;
+    const SetupToPass* FindOrCreateRenderPass(const PassSetup& renderPassSetup, const SwapChain& swapChain) const;
 
-    const RenderPassSetup           m_renderPassSetup;
+    const PassSetup                 m_renderPassSetup; // TODO: m_passSetup
     std::string                     m_name;
     u32                             m_compatHash;
     std::vector<VkFramebuffer>      m_vkFramebuffers;

@@ -1,7 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/CommonLighting.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "RenderAPI/Core/Light/Light.h"
 #include "RenderAPI/Core/Light/LightingConfig.h"
 
@@ -12,10 +12,10 @@ class StencilLighting
 public:
     StencilLighting();
 
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const Pass::TemplateData& templateData, std::vector<Pass::SubPassSetup>& passSetups, const int postCallbackID);
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::SubPassSetup>& passSetups, const int postCallbackID);
 
     void Attach(Device* device);
-    void Render(Device* device, const Pass::RenderData& renderData, const Light* lights, const size_t numLights);
+    void Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights);
     void Detach(Device* device);
 
 private:

@@ -621,26 +621,26 @@ void Vulkan::InitDefaultRenderPassSetup()
 
     for (int i = 0; i <= MaxOutputsPerDefaultRenderPass; ++i)
     {
-        RenderPassSetup renderPassSetup;
+        PassSetup renderPassSetup;
         char renderPassSetupName[256];
         sprintf(renderPassSetupName, "DummyRP-%doutputs", (int)i);
         renderPassSetup.m_name = renderPassSetupName;
 
         for (int o = 0; o < std::max(1, i); ++o)
         {
-            RenderPassSetup::Output output;
+            PassSetup::Output output;
             output.m_name = "DummyOutput";
             output.m_needLayout = TextureLayout_Write;
             output.m_nextLayout = TextureLayout_Write;
             output.m_texture = m_dummyOutputTexture;
             output.m_viewData.m_mipIndex = 0;
             output.m_viewData.m_layerIndex = 0;
-            output.m_loadOp = RenderPassSetup::LoadOp_Clear;
+            output.m_loadOp = PassSetup::LoadOp_Clear;
             output.m_isPresent = false;
             renderPassSetup.m_outputs.push_back(output);
         }
 
-        m_defaultRenderPass[i] = (VulkanRenderPass*)g_device->CreateRenderPass(ResourceName(renderPassSetupName), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
+        m_defaultRenderPass[i] = (VulkanRenderPass*)g_device->CreatePass(ResourceName(renderPassSetupName), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
     }
 }
 

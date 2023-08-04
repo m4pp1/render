@@ -1,8 +1,8 @@
 #pragma once
 #include "stdafx.h"
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 
-class SSAOPass : public Pass
+class SSAOPass : public GraphNode
 {
 public:
     SSAOPass(Device* device, const bool startEnabled);

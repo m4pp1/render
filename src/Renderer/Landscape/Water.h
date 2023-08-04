@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #pragma once
 
-#include "Renderer/Pass/Pass.h"
+#include "Renderer/Pass/Base/GraphNode.h"
 #include "Tweak/TweakClass.h"
 
 class Device;
@@ -15,7 +15,7 @@ struct ShaderCodeSetup;
 class PipelineState;
 class Material;
 
-class WaterPass : public Pass
+class WaterPass : public GraphNode
 {
 public:
     WaterPass(Device* device, const bool hasReflectPass, const bool halfResolution);

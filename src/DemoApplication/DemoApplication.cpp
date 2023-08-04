@@ -325,12 +325,12 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         //m_mainView->SetViewName("MainView");
         //#endif
 
-        m_passChain = new PassChain(ResourceName("main"));
-        m_device->RegisterAttachable(m_passChain);
+        m_graph = new Graph(ResourceName("main"));
+        m_device->RegisterAttachable(m_graph);
 
 #ifdef USE_STUB_PASS
-        m_passChain->Setup_AddPass(new StubPass);
-        m_passChain->Setup_AddPass(m_debugPass = new DebugPass);
+        m_graph->Setup_AddPass(new StubPass);
+        m_graph->Setup_AddPass(m_debugPass = new DebugPass);
         m_device->RegisterInitable(m_debugPass);
 
         m_device->Attach();
@@ -347,7 +347,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 1,                                      // TODO: no downscale support?
                 shadowDepthName,
                 0);
-            m_passChain->Setup_AddPass(m_shadowCasterSceneRenderPass);
+            m_graph->Setup_AddPass(m_shadowCasterSceneRenderPass);
 
             ShadowConstants& shadowConstants = m_shadowCasterSceneRenderPass->GetShadowConstants();
             if (sample.m_terrainTest)
@@ -380,7 +380,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             {
                 const int reflectionDownsample = 1;//2;
                 m_reflectionSceneRenderPass = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
-                m_passChain->Setup_AddPass(m_reflectionSceneRenderPass);
+                m_graph->Setup_AddPass(m_reflectionSceneRenderPass);
             }
             else
                 m_reflectionSceneRenderPass = nullptr;
@@ -398,20 +398,20 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneRenderPass = new DeferredSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, Pass::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
+            m_mainSceneRenderPass = new DeferredSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
         }
         else
         {
-            m_mainSceneRenderPass = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, Pass::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags);
+            m_mainSceneRenderPass = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, GraphNode::SubPassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags);
         }
-        m_passChain->Setup_AddPass(m_mainSceneRenderPass);
+        m_graph->Setup_AddPass(m_mainSceneRenderPass);
 
         GodRaysPass* godRaysPass = nullptr;
         WaterPass* waterPass = nullptr;
         if (sample.m_terrainTest && m_options.m_terrainWater)
         {
             waterPass = new WaterPass(m_device, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
-            m_passChain->Setup_AddPass(waterPass);
+            m_graph->Setup_AddPass(waterPass);
         }
 
         m_debugPass = new DebugPass;
@@ -422,11 +422,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (m_options.m_postProc)
         {
-            m_passChain->Setup_AddPass(new ToneMapPass);
+            m_graph->Setup_AddPass(new ToneMapPass);
 
             if (m_options.m_deferred)
             {
-                m_passChain->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
+                m_graph->Setup_AddPass(new ToonShaderPass(m_device)); // needs diffuse and lighting output textures
 
                 #ifdef USE_INTEL_SSAO
                 bool enableIntelSSAO = true;
@@ -440,32 +440,32 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 enableLegacySSAO = false;
                 #endif
 
-                m_passChain->Setup_AddPass(new ASSAOPass(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
-                m_passChain->Setup_AddPass(new SSAOPass(m_device, enableLegacySSAO));   // needs normals
+                m_graph->Setup_AddPass(new ASSAOPass(enableIntelSSAO));             // currently, this does need normals, but ultimately it won't
+                m_graph->Setup_AddPass(new SSAOPass(m_device, enableLegacySSAO));   // needs normals
             }
 
-            m_passChain->Setup_AddPass(new BloomPass);
+            m_graph->Setup_AddPass(new BloomPass);
 
             if (sample.m_terrainTest)
             {
                 godRaysPass = new GodRaysPass;
-                m_passChain->Setup_AddPass(godRaysPass);
+                m_graph->Setup_AddPass(godRaysPass);
             }
 
-            m_passChain->Setup_AddPass(new ChromaticShiftPass);
+            m_graph->Setup_AddPass(new ChromaticShiftPass);
 
             if (m_options.m_deferred) // velocity and normals only available in deferred
             {
                 #ifdef USE_TAA
-                m_passChain->Setup_AddPass(new TAAPass(m_mainView));
+                m_graph->Setup_AddPass(new TAAPass(m_mainView));
                 #else
-                m_passChain->Setup_AddPass(new AntiAliasPass);
+                m_graph->Setup_AddPass(new AntiAliasPass);
                 #endif
             }
         }
 
-        m_passChain->Setup_AddPass(m_debugPass);
-        m_passChain->Setup_AddPass(new CopyPass); // TODO: can we remove this?
+        m_graph->Setup_AddPass(m_debugPass);
+        m_graph->Setup_AddPass(new CopyPass); // TODO: can we remove this?
 
         {
             Timer timer;
@@ -794,13 +794,13 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     // we need a Pass, but if we wrap the pass inside the View
     // - you're forced to use Views, which wasn't the design i wanted
     // - you can't add you own debug rendering
-    m_passChain->Begin(m_device);
+    m_graph->Begin(m_device);
     {
         //mainView.Render(&device, &camera, scene, viewLighting);
 
         // debug rendering moved to DebugPostProcess
     }
-    m_passChain->PostProcessAndEnd(m_device);
+    m_graph->PostProcessAndEnd(m_device);
 
 	// present
     {
@@ -852,14 +852,14 @@ void RenderApplication::DoneScene()
     m_device->UnregisterInitable(m_debugPass);
 
 #ifdef USE_STUB_PASS
-    delete m_passChain;
+    delete m_graph;
     delete m_device;
 #else
     delete m_defaultGlobalLights;
     delete m_cameraInputViewportCallback;
     delete m_scene;
     delete m_dummy;
-    delete m_passChain;
+    delete m_graph;
     delete m_camera;
     delete m_device;
 #ifdef TWEAK_ENABLED

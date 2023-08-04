@@ -35,7 +35,7 @@
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/View/ReflectionView.h"
-#include "Renderer/Pass/Chain/PassChain.h"
+#include "Renderer/Pass/Base/Graph.h"
 #include "System/Log.h"
 #include "Maths/Smooth.h"
 
@@ -162,7 +162,7 @@ private:
     DefaultGlobalLights* m_defaultGlobalLights;
     DummyTweakClass* m_dummy;
 
-    PassChain* m_passChain;
+    Graph* m_graph;
     ShadowCasterSceneRendererPass* m_shadowCasterSceneRenderPass;
     SceneRendererPass* m_mainSceneRenderPass;
     DebugPass* m_debugPass;

@@ -35,8 +35,8 @@ struct PipelineStateSetup;
 class PipelineState;
 struct PipelineStateVariant;
 class UnitSphere;
-struct RenderPassSetup;
-class RenderPass;
+struct PassSetup;
+class Pass;
 enum SceneRenderPass : int;
 struct ApplicationInitData;
 class ResourcesWrapper;
@@ -158,9 +158,9 @@ public:
     void* Map(Texture* texture, uint lod, bool read, bool write, uint* rowPitch = NULL, uint* depthPitch = NULL);
     void Unmap(Texture* texture, uint lod);
 
-    RenderPass* CreateRenderPass(const ResourceName& resourceName, const RenderPassSetup& renderPassSetup);
-    void BeginPass(RenderPass* renderPass);
-    void EndPass(RenderPass* renderPass);
+    Pass* CreatePass(const ResourceName& resourceName, const PassSetup& passSetup);
+    void BeginPass(Pass* pass);
+    void EndPass(Pass* pass);
 
     void Attach();
     void Detach();

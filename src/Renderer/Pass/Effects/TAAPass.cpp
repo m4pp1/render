@@ -11,7 +11,7 @@
 #define TAA_DOUBLE_BUFFER
 
 TAAPass::TAAPass(View* view)
-    : Pass("TAA")
+    : GraphNode("TAA")
     , m_view(view)
     , m_frame(0)
 {
@@ -87,7 +87,7 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
     // this conceptually writes to the 'LastEnabled' (ie. either even or odd)
     {
         SubPassSetup subpass(templateData, "taa-apply-dummy");
-        subpass.AddColourOutput(SubPassSetup::AttachmentNameLastEnabled, BlendMode_None, Pass::LoadOp_Load); // hacky: explicitly pass load even though we don't actually render
+        subpass.AddColourOutput(SubPassSetup::AttachmentNameLastEnabled, BlendMode_None, GraphNode::LoadOp_Load); // hacky: explicitly pass load even though we don't actually render
         subpass.SetRenderCallback(1);
         subpass.SetIsResult();
         subPassSetups.push_back(subpass);
@@ -142,7 +142,7 @@ void TAAPass::GatherSubPassSetups(const TemplateData& templateData, std::vector<
 
 void TAAPass::Attach(Device* device) 
 { 
-    Pass::Attach(device);
+    GraphNode::Attach(device);
 
     m_frame = 0;
 }

@@ -9,7 +9,7 @@
 #include "RenderAPI/Device.h"
 
 ToonShaderPass::ToonShaderPass(Device* device)
-    : Pass("ToonShader")
+    : GraphNode("ToonShader")
 {
     SetEnabled(false);
 
@@ -40,7 +40,7 @@ void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::
         setup.AddColourOutput("toonShaderOutput");
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(Pass::FragShaderData("ToonShadingPixel.hlsl"));
+        setup.SetFragShader(GraphNode::FragShaderData("ToonShadingPixel.hlsl"));
 
         subPassSetups.push_back(setup);
     }
@@ -57,7 +57,7 @@ void ToonShaderPass::GatherSubPassSetups(const TemplateData& templateData, std::
         setup.SetIsResult();
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(Pass::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
+        setup.SetFragShader(GraphNode::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
 
         subPassSetups.push_back(setup);
     }
