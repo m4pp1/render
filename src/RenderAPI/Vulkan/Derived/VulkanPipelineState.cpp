@@ -7,7 +7,7 @@
 #include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanVertexLayout.h"
 #include "RenderAPI/Vulkan/Derived/VulkanShaderCode.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPass.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
 #include "RenderAPI/Vulkan/Abstractions/CommandBuffer.h"
@@ -63,7 +63,7 @@ void VulkanPipelineState::StaticInvalidatePipelines()
         pipeline->DestroyPipeline(/*true*/);
 }
 
-const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack)
+const VulkanPipelineStateVariantData* VulkanPipelineState::Get(VulkanPass* renderPass, const PipelineStateVariantStack& variantStack)
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
     if (m_name.m_text == "assao-prepare-depths-pipe")
@@ -97,7 +97,7 @@ void VulkanPipelineState::CreateReflectionVariant() const
 {
     const size_t estimatedNumOutputs = m_pipelineStateSetup.m_perPassBlend.size(); // beware: will be 0 for several stock shaders
     assert(estimatedNumOutputs <= Vulkan::MaxOutputsPerDefaultRenderPass);
-    VulkanRenderPass* renderPass = gVulkan.m_defaultRenderPass[estimatedNumOutputs];
+    VulkanPass* renderPass = gVulkan.m_defaultPass[estimatedNumOutputs];
 
     // #reflectionnote
     // our 'invalid' variant is unoptimsed, this should ensure no unused symbols are stripped - so we get full reflection data.
@@ -117,7 +117,7 @@ void VulkanPipelineState::CreateReflectionVariant() const
         InvalidHash);
 
     // TODO: fixme
-    // the stack variant we'll create has no concept of the number of outputs and our m_defaultRenderPass is using one output
+    // the stack variant we'll create has no concept of the number of outputs and our m_defaultPass is using one output
     // so anything with two outputs will reuse the default and break. let's try an invalid for now
     m_pipelineMap[InvalidHash] = data;
 }
@@ -135,7 +135,7 @@ const VulkanPipelineStateVariantData* VulkanPipelineState::GetReflectionVariant(
 
 VulkanPipelineStateVariantData VulkanPipelineState::Create(
     VkDevice vkLogicalDevice,
-    VulkanRenderPass* renderPass,
+    VulkanPass* renderPass,
     SwapChain* swapChain,
     const PipelineStateSetup& pipelineStateSetup,
     const PipelineStateVariant& variant,

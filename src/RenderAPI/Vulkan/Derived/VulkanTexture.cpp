@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // for VK_STRICT_INITIAL_LAYOUT
+#include "RenderAPI/Vulkan/Derived/VulkanPass.h" // for VK_STRICT_INITIAL_LAYOUT
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
 #include "RenderAPI/Vulkan/Vulkan.h"

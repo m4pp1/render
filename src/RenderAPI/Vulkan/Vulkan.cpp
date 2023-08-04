@@ -14,7 +14,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ObjectRegistry.h"
 #include "RenderAPI/Vulkan/Abstractions/VulkanDebug.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanPipelineState.h"
 #include "RenderAPI/Vulkan/Derived/VulkanMaterial.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
@@ -65,7 +65,7 @@ void Vulkan::WhitelistValidationErrors()
     // - it's not super hard to fix my references to these
     //   - LightingDescriptorSetBinding_ShadowMapTexture needs to be declared as Input and then written as such in its chain write
     //   - VulkanMaterial needs to write VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT (however, this seriously complicates 'combined image sampler' handling)
-    // - VulkanRenderPass uses GetRTV() instead of SRV as a filthy workaround to make sure both depth and stencil aspects are changed.
+    // - VulkanPass uses GetRTV() instead of SRV as a filthy workaround to make sure both depth and stencil aspects are changed.
     //   we can plumb this through by adding TextureViewData::Flag_DepthRead (and Flag_Combined)
     //   and make sure we avoid aspect filtering in this case in VulkanTexture::CreateTextureViewResource()
     //   which we'd do to make sure both aspects are transitioned, 
@@ -234,7 +234,7 @@ void Vulkan::RecreateSwapChain()
 
     DoneCommandBuffers();
     vkDeviceWaitIdle(GetVkDevice());
-    DoneDefaultRenderPassSetup(); // gVulkan.m_defaultRenderPass is referenced in VulkanPipelineState::Create()
+    DoneDefaultRenderPassSetup(); // gVulkan.m_defaultPass is referenced in VulkanPipelineState::Create()
     device->Detach();
 
     InitDefaultRenderPassSetup();
@@ -279,7 +279,7 @@ void Vulkan::Detach()
 {
     vkDeviceWaitIdle(gVulkan.GetVkDevice()); // TODO: i think this should call the Queue function?
 
-    VulkanRenderPass::StaticDestroyVkRenderPasses();
+    VulkanPass::StaticDestroyVkRenderPasses();
     VulkanPipelineState::StaticInvalidatePipelines();
 
     // *don't* call DoneSwapChain(), the swap chain will be reused in InitSwapChain() if this is a reattach event
@@ -640,14 +640,14 @@ void Vulkan::InitDefaultRenderPassSetup()
             renderPassSetup.m_outputs.push_back(output);
         }
 
-        m_defaultRenderPass[i] = (VulkanRenderPass*)g_device->CreatePass(ResourceName(renderPassSetupName), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
+        m_defaultPass[i] = (VulkanPass*)g_device->CreatePass(ResourceName(renderPassSetupName), renderPassSetup); // TODO: bit weird to specify the name when it's part of the setup already
     }
 }
 
 void Vulkan::DoneDefaultRenderPassSetup()
 {
     for (size_t i = 0; i <= MaxOutputsPerDefaultRenderPass; ++i)
-        delete m_defaultRenderPass[i];
+        delete m_defaultPass[i];
 
     TextureManager::Free(m_dummyOutputTexture);
 }

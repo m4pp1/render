@@ -30,7 +30,7 @@ struct VulkanPipelineStateVariantData
 
     // debug only: gVulkan.m_currPipeline just holds a variant pointer, useful to work back to the pipeline which has a name
     const class VulkanPipelineState* m_owner;
-    class VulkanRenderPass* m_refRenderPass;
+    class VulkanPass* m_refRenderPass;
 };
 
 class VulkanPipelineState : public PipelineState
@@ -40,7 +40,7 @@ public:
 
     static void StaticInvalidatePipelines();
 
-    const VulkanPipelineStateVariantData* Get(VulkanRenderPass* renderPass, const PipelineStateVariantStack& variantStack); // mutable?
+    const VulkanPipelineStateVariantData* Get(VulkanPass* renderPass, const PipelineStateVariantStack& variantStack); // mutable?
     const VulkanPipelineStateVariantData* GetReflectionVariant() const;
 
 private:
@@ -48,7 +48,7 @@ private:
 
     VulkanPipelineStateVariantData Create(
         VkDevice vkLogicalDevice,
-        VulkanRenderPass* renderPass,
+        VulkanPass* renderPass,
         SwapChain* swapChain,
         const PipelineStateSetup& pipelineStateSetup,
         const PipelineStateVariant& variant,

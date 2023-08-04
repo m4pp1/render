@@ -11,7 +11,7 @@
 
 // TODO: fix me properly
 // my head isn't working super-well atm, but basically we have a problem on vulkan for the "mainScene-tiles"
-// which needs to have an output, so we can map the staging buffer, but in doing that we create a VulkanRenderPass
+// which needs to have an output, so we can map the staging buffer, but in doing that we create a VulkanPass
 // but never call it's Begin()/End(), so we don't run any of its transitions.
 // when we run applyLight, it is expecting the layout to be write, but it was never transitions so it asserts.
 // as a kludge, always Begin/End the passes, but use the equally hacky RenderPassSetup::m_fakePass (remove this too) to 

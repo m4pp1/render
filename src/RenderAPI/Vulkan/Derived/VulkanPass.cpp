@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h"
+#include "RenderAPI/Vulkan/Derived/VulkanPass.h"
 #include "RenderAPI/Vulkan/Derived/VulkanTexture.h"
 #include "RenderAPI/Vulkan/Abstractions/LogicalDevice.h"
 #include "RenderAPI/Vulkan/Abstractions/SwapChain.h"
@@ -14,9 +14,9 @@
 
 //#define DEBUG_EXPLICIT_MANUAL_TRANSITIONS_AFTER_RENDERPASS_TRANSITIONS
 
-std::vector<VulkanRenderPass::SetupToPass> VulkanRenderPass::s_setupToPass;
+std::vector<VulkanPass::SetupToPass> VulkanPass::s_setupToPass;
 
-void VulkanRenderPass::SetupToPass::Dump(const PassSetup& setup) const
+void VulkanPass::SetupToPass::Dump(const PassSetup& setup) const
 {
     #ifdef DEBUG_LOG_RENDER_PASS
     struct Help
@@ -161,7 +161,7 @@ private:
     RollingCRC m_crc;
 };
 
-VulkanRenderPass::VulkanRenderPass(
+VulkanPass::VulkanPass(
     const PassSetup& renderPassSetup,
     const SwapChain& swapChain)
     : m_renderPassSetup(renderPassSetup) // it would be preferable to store a pointer to the one in s_setupToPass to avoid duplication, but vector<> usage complicates this
@@ -261,7 +261,7 @@ VulkanRenderPass::VulkanRenderPass(
     }
 }
 
-VulkanRenderPass::~VulkanRenderPass()
+VulkanPass::~VulkanPass()
 {
     for (VkFramebuffer& vkFramebuffer : m_vkFramebuffers)
         DeferredDestroy::Destroy(vkFramebuffer);
@@ -272,7 +272,7 @@ VulkanRenderPass::~VulkanRenderPass()
 #endif
 }
 
-void VulkanRenderPass::StaticDestroyVkRenderPasses()
+void VulkanPass::StaticDestroyVkRenderPasses()
 {
     for (SetupToPass& setupToPass : s_setupToPass)
         DeferredDestroy::Destroy(setupToPass.m_vkRenderPass);
@@ -280,7 +280,7 @@ void VulkanRenderPass::StaticDestroyVkRenderPasses()
     s_setupToPass.clear();
 }
 
-void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer)
+void VulkanPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer)
 {
     gVulkan.MarkerBegin(m_name.c_str());
 
@@ -288,7 +288,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
         m_name = m_name;
 
     #ifdef VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
-    Log("VulkanRenderPass::Begin %08x, refs: ");
+    Log("VulkanPass::Begin %08x, refs: ");
     for (VkImage vkImage : m_debugImageRefs)
         Log("%x ", vkImage);
     Log("\n");
@@ -392,7 +392,7 @@ void VulkanRenderPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, Comma
     }
 }
 
-void VulkanRenderPass::End(CommandBuffer* commandBuffer)
+void VulkanPass::End(CommandBuffer* commandBuffer)
 {
     if (m_renderPassSetup.m_fakePass == false)
         commandBuffer->EndPass();
@@ -460,7 +460,7 @@ void VulkanRenderPass::End(CommandBuffer* commandBuffer)
     gVulkan.MarkerEnd();
 }
 
-const VulkanRenderPass::SetupToPass* VulkanRenderPass::FindOrCreateRenderPass(const PassSetup& renderPassSetup, const SwapChain& swapChain) const
+const VulkanPass::SetupToPass* VulkanPass::FindOrCreateRenderPass(const PassSetup& renderPassSetup, const SwapChain& swapChain) const
 {
     VulkanRenderPassSetupHasher hasher;
     renderPassSetup.Hash(hasher);

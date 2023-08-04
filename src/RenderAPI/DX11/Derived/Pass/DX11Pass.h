@@ -1,11 +1,13 @@
 #include "stdafx.h"
 #include "RenderAPI/Base/Pass/Pass.h"
 #include "RenderAPI/DX11/DX11Globals.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11DepthStencilTexture.h"
+#include "RenderAPI/DX11/Derived/Texture/DX11RenderTargetTexture.h"
 
-class DX11RenderPass : public Pass // TODO: DX11Pass
+class DX11Pass : public Pass
 {
 public:
-    DX11RenderPass(const PassSetup& renderPassSetup)
+    DX11Pass(const PassSetup& renderPassSetup)
         : m_name(renderPassSetup.m_name)
         , m_fake(renderPassSetup.m_fakePass)
     {
@@ -35,7 +37,7 @@ public:
                 m_depthTarget.m_useReadOnlyDepthStencil = true;
     }
 
-    ~DX11RenderPass()
+    ~DX11Pass()
     {
     }
 

@@ -31,13 +31,13 @@ class LogicalDevice;
 class SwapChain;
 class VulkanTexture;
 
-class VulkanRenderPass : public Pass // TODO: VulkanPass
+class VulkanPass : public Pass
 {
 public:
-    VulkanRenderPass(
+    VulkanPass(
         const PassSetup& renderPassSetup,
         const SwapChain& swapChain);
-    ~VulkanRenderPass();
+    ~VulkanPass();
 
     void Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuffer* commandBuffer);
     void End(CommandBuffer* commandBuffer);

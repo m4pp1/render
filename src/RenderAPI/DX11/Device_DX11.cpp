@@ -14,7 +14,7 @@
 #include "RenderAPI/DX11/Derived/State/DX11BlendState.h"
 #include "RenderAPI/DX11/Derived/State/DX11RasteriserState.h"
 #include "RenderAPI/DX11/Derived/State/DX11DepthStencilState.h"
-#include "RenderAPI/DX11/Derived/Pass/DX11RenderPass.h"
+#include "RenderAPI/DX11/Derived/Pass/DX11Pass.h"
 #include "RenderAPI/DX11/Derived/DX11ShaderCode.h"
 #include "RenderAPI/DX11/Derived/DX11VertexShader.h"
 #include "RenderAPI/DX11/Derived/DX11PixelShader.h"
@@ -471,19 +471,19 @@ void Device::SetPipelineState(PipelineState* pipelineState)
 
 Pass* Device::CreatePass(const ResourceName& debugName, const PassSetup& passSetup)
 {
-    return new DX11RenderPass(passSetup);
+    return new DX11Pass(passSetup);
 }
 
 void Device::BeginPass(Pass* pass)
 {
-    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)pass;
-    deviceRenderPass->Begin(this);
+    DX11Pass* devicePass = (DX11Pass*)pass;
+    devicePass->Begin(this);
 }
 
 void Device::EndPass(Pass* pass)
 {
-    DX11RenderPass* deviceRenderPass = (DX11RenderPass*)pass;
-    deviceRenderPass->End(this);
+    DX11Pass* devicePass = (DX11Pass*)pass;
+    devicePass->End(this);
 }
 
 void Device::Attach()

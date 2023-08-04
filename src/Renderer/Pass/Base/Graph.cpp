@@ -542,7 +542,7 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
     }
 }
 
-// this feels uncomfortably similar to code at the top of VulkanRenderPass.cpp
+// this feels uncomfortably similar to code at the top of VulkanPass.cpp
 void Graph::Attach_DebugDumpNeedNextOutputs()
 {
     #ifdef DEBUG_DUMP_NEED_NEXT_OUTPUTS

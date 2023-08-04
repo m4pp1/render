@@ -6,7 +6,7 @@
 #include "RenderAPI/Vulkan/Abstractions/Image.h"
 #include "RenderAPI/Vulkan/Abstractions/ImageView.h"
 #include "RenderAPI/Vulkan/Abstractions/Buffer.h"
-#include "RenderAPI/Vulkan/Derived/VulkanRenderPass.h" // for USE_BUFFER_PER_SWAP_INDEX
+#include "RenderAPI/Vulkan/Derived/VulkanPass.h" // for USE_BUFFER_PER_SWAP_INDEX
 #include "RenderAPI/Vulkan/Vulkan.h" // not ideal, but we need gVulkan.m_acquiredImageIndex
 #include "RenderAPI/DeviceTypes.h"
 
@@ -121,7 +121,7 @@ private:
 
     // separate read and write views. we want to read mono textures as R000, per dx
     // but when a VkFrameBuffer writes to them, they can't have a swizzle.
-    // potentially we could store the wImageView in the VulkanRenderPass, created on demand,
+    // potentially we could store the wImageView in the VulkanPass, created on demand,
     // but there are likely other situations where we want to write to a texture.
     TextureViewMap<VulkanTexture, SRV, const SRV&> m_SRVs;
     TextureViewMap<VulkanTexture, RTV, const RTV&> m_RTVs;

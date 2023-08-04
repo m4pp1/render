@@ -33,7 +33,7 @@
 class Device;
 class VulkanTexture;
 class VulkanMaterial;
-class VulkanRenderPass;
+class VulkanPass;
 class VulkanShaderCode;
 struct VulkanPipelineStateVariantData;
 struct MemStats;
@@ -116,7 +116,7 @@ struct Vulkan
     SwapChain           m_swapChain;
 
     static const size_t MaxOutputsPerDefaultRenderPass = 4;
-    VulkanRenderPass*   m_defaultRenderPass[MaxOutputsPerDefaultRenderPass + 1]; // TODO: m_defaultPass
+    VulkanPass*         m_defaultPass[MaxOutputsPerDefaultRenderPass + 1];
     VulkanTexture*      m_dummyOutputTexture;
 
     // probably try and avoid this as it's a bit mad
@@ -236,7 +236,7 @@ struct Vulkan
     int m_acquiredImageIndex;
     CommandBuffer* m_currCommandBuffer;
     CommandBuffer* m_copyCommandBuffer;
-    VulkanRenderPass* m_currRenderPass;
+    VulkanPass* m_currRenderPass;
     const VulkanPipelineStateVariantData* m_currPipeline;
     VkRect2D m_currPassViewport;
     PerFrameBuffer m_perFrameBuffer;
