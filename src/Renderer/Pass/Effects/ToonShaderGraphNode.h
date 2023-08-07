@@ -8,7 +8,7 @@ public:
     ToonShaderGraphNode(Device* device);
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Attach(Device* device) override { UpdateScreenSize(device); }
     void Update(const TemplateData& templateData) override;
 

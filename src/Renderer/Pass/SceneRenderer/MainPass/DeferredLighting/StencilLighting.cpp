@@ -11,6 +11,7 @@
 #include "RenderAPI/Base/Shader/ShaderCode.h"
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "Maths/MiscGLM.h"
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
@@ -45,23 +46,23 @@ StencilLighting::StencilLighting()
     m_lightingConfig[LightingConfigID_Pos].AddPointLight();
 }
 
-void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphNode::PassSetup>& passSetups, const int postCallbackID)
+void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int postCallbackID)
 {
     char passName[256];
 
     {
         sprintf(passName, "%s-applyLightGlobal", sceneName);
 
-        GraphNode::PassSetup passSetup(templateData, passName);
+        GraphBuilder::PassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
         passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, GraphNode::LoadOp_Load);
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, GraphBuilder::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
-        passSetup.SetStencilTest(GraphNode::StencilTest_IfSet);
+        passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
 
         if (data.m_debugWritePosBuffer)
         {
@@ -71,7 +72,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         }
 
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader(GraphNode::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
+        passSetup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
 
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
         passSetup.SetPipelineStateVariant(data.m_applyPassPipelineStateVariant); // we *could* do this manually
@@ -81,7 +82,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
     {
         sprintf(passName, "%s-applyLightCustom", sceneName);
 
-        GraphNode::PassSetup passSetup(templateData, passName);
+        GraphBuilder::PassSetup passSetup(templateData, passName);
         passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
         passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
@@ -89,13 +90,13 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
 
         // >> we won't use the pipeline this creates, but since adding reflection support we a shader to get some binding indexes from
         passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader(GraphNode::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
+        passSetup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
         // <<
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add, GraphNode::LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add, GraphBuilder::LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
-        passSetup.SetStencilTest(GraphNode::StencilTest_IfSet);
+        passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
 
         passSetup.SetRenderCallback(postCallbackID);
         passSetups.push_back(passSetup);

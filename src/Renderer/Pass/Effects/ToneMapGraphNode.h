@@ -12,16 +12,16 @@ public:
 protected:
     const bool DummyPass = false;
 
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Update(const TemplateData& templateData) override;
 
 private:
-    std::string AddReducePasses(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName);
-    void AddAdaptPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups, const std::string& lastPassName);
-    void AddToneMapPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
-    void AddDebugPass(const TemplateData& templateData, std::vector<PassSetup>& passSetups);
+    std::string AddReducePasses(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
+    void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const std::string& lastPassName);
+    void AddAdaptPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const std::string& lastPassName);
+    void AddToneMapPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
+    void AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
+    void AddDebugPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
 
 private:
     // pre/post

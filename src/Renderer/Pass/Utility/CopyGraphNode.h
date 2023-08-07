@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 
 // ref: FullScreenEffect.cpp, Mesh.cpp, PSKLoader.cpp
 class CopyGraphNode : public GraphNode
@@ -9,10 +10,10 @@ public:
     CopyGraphNode() : GraphNode("copy") {}
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
     {
-        PassSetup setup(templateData, "copy");
-        setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+        GraphBuilder::PassSetup setup(templateData, "copy");
+        setup.AddFragColourPassInput("g_colourTexture", GraphBuilder::PassSetup::AttachmentNameSource);
         setup.AddColourOutput("copyTarget");
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");

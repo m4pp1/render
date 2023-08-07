@@ -10,7 +10,7 @@ public:
     void SetSunVars(const glm::vec3& sunPosition, const float sunRadius) { m_sunPosition = sunPosition; m_sunRadius = sunRadius; }
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Begin(Device* device) override;
 
 private:

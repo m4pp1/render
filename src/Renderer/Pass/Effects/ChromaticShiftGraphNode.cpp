@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/ChromaticShiftGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Device.h"
 
 ChromaticShiftGraphNode::ChromaticShiftGraphNode()
@@ -16,15 +17,15 @@ ChromaticShiftGraphNode::ChromaticShiftGraphNode()
     RegisterRangedFloat("PostProc.ChromaticShift.B", m_fragCB.m_bulge.y, 0, 2);
 }
 
-void ChromaticShiftGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void ChromaticShiftGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
-    PassSetup setup(templateData, "cs-apply");
+    GraphBuilder::PassSetup setup(templateData, "cs-apply");
 
-    setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+    setup.AddFragColourPassInput("g_colourTexture", GraphBuilder::PassSetup::AttachmentNameSource);
     setup.AddColourOutput("csTarget"); // TODO: if you use a previous pass name (eg. ssaoTarget) this breaks
 
-    setup.SetVertShader(GraphNode::VertShaderData("CopyVertex.hlsl"));
-    setup.SetFragShader(GraphNode::FragShaderData("ChromaticShiftPixel.hlsl", &m_fragUB));
+    setup.SetVertShader(GraphBuilder::VertShaderData("CopyVertex.hlsl"));
+    setup.SetFragShader(GraphBuilder::FragShaderData("ChromaticShiftPixel.hlsl", &m_fragUB));
 
     setup.SetIsResult();
 

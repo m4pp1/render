@@ -105,7 +105,7 @@ DeferredSceneGraphNode::~DeferredSceneGraphNode()
 {
 }
 
-void DeferredSceneGraphNode::SetupGenericOutputPass(PassSetup& passSetup, const LoadOp loadOp) const
+void DeferredSceneGraphNode::SetupGenericOutputPass(GraphBuilder::PassSetup& passSetup, const GraphBuilder::LoadOp loadOp) const
 {
     DeviceRenderTargetFormat normalsFormat;
     if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
@@ -126,14 +126,14 @@ void DeferredSceneGraphNode::SetupGenericOutputPass(PassSetup& passSetup, const 
         passSetup.AddColourOutput(m_positionName.c_str());
     if (m_writeVelocity)
     {
-        GraphNode::LoadOp velocityLoadOp = m_writeVelocityInSkyBox ? LoadOp_Load : loadOp;
+        GraphBuilder::LoadOp velocityLoadOp = m_writeVelocityInSkyBox ? GraphBuilder::LoadOp_Load : loadOp;
         passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, velocityLoadOp, m_velocityRenderTargetFormat, &VelocityClearColour);
     }
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
 
-void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     char passName[256];
 
@@ -151,11 +151,11 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
     {
         sprintf(passName, "%s-skybox", GetName());
 
-        PassSetup setup(templateData, passName);
-        setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, HasSkyBox() ? LoadOp_DontCare : LoadOp_Clear);
+        GraphBuilder::PassSetup setup(templateData, passName);
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         if (m_writeVelocityInSkyBox)
-            setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, LoadOp_DontCare, m_velocityRenderTargetFormat, &VelocityClearColour);
+            setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, GraphBuilder::LoadOp_DontCare, m_velocityRenderTargetFormat, &VelocityClearColour);
         setup.SetRenderCallback(Callback_SkyBox);
         setup.SetStencilClear(true); // also force depth clear
         setup.ReduceSize(m_downscale); // fix: first reference of depth. for deferred pass, we'll need depth to be same size as other attachments
@@ -170,8 +170,8 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
     {
         sprintf(passName, "%s-opaque", GetName());
 
-        PassSetup setup(templateData, passName);
-        SetupGenericOutputPass(setup, DebugClearGBuffer ? GraphNode::LoadOp_Clear : GraphNode::LoadOp_DontCare);
+        GraphBuilder::PassSetup setup(templateData, passName);
+        SetupGenericOutputPass(setup, DebugClearGBuffer ? GraphBuilder::LoadOp_Clear : GraphBuilder::LoadOp_DontCare);
         setup.SetRenderCallback(Callback_Opaque);
         passSetups.push_back(setup);
     }
@@ -186,8 +186,8 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
     {
         sprintf(passName, "%s-transparent", GetName());
 
-        PassSetup setup(templateData, passName);
-        setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add, LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        GraphBuilder::PassSetup setup(templateData, passName);
+        setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add, GraphBuilder::LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(Callback_Transparent);
         setup.SetIsResult();

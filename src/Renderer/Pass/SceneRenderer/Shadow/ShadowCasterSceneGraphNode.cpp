@@ -2,6 +2,7 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneGraphNode.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowUtil.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
@@ -102,7 +103,7 @@ void ShadowCasterSceneGraphNode::TweakEventRaised(int id)
 {
 }
 
-void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
@@ -126,9 +127,9 @@ void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateDa
         char name[64];
         sprintf_s(name, "%s layer %d", GetName(), i);
 
-        PassSetup setup(templateData, name);
+        GraphBuilder::PassSetup setup(templateData, name);
         if (WriteColourBuffer)
-            setup.AddColourOutput(GetName(), BlendMode_None, LoadOp_Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
+            setup.AddColourOutput(GetName(), BlendMode_None, GraphBuilder::LoadOp_Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
         setup.AddDepthOutput(m_depthName, 1, 0, numShadowPasses, i);
         setup.SetRenderCallback(0);
         if (!i) // tbh this is a hack

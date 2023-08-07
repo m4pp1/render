@@ -65,14 +65,14 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     templateData.m_width  = device->GetWidth();
     templateData.m_height = device->GetHeight();
 
-    std::vector<GraphNode::PassSetup> passSetups;
+    std::vector<GraphBuilder::PassSetup> passSetups;
     node->GatherPassSetups(templateData, passSetups);
 
     GraphPass* lastEnabledPass = sourcePass;
     GraphPass* outputPass = nullptr;
     bool isNewEffect = true;
     size_t numResult = 0;
-    for (const GraphNode::PassSetup& passSetup : passSetups)
+    for (const GraphBuilder::PassSetup& passSetup : passSetups)
     {
         GraphPass* subPass = Attach_AddPassSetup(passSetup, sourcePass, lastEnabledPass, node, isNewEffect);
 
@@ -90,7 +90,7 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     return outputPass;
 }
 
-GraphPass* Graph::Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect)
+GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect)
 {
     GraphPass* pass = new GraphPass(passSetup);
 
@@ -112,7 +112,7 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, Gra
 
     const glm::vec4 defaultClearColour(Device::s_clearColour);
     bool firstResult = true;
-    for (const GraphNode::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
+    for (const GraphBuilder::PassSetup::OutputRef& outputRef : passSetup.m_outputs)
     {
         assert(outputRef.m_names.size() == 1);
         const char* outputName = outputRef.m_names[0].c_str();
@@ -142,15 +142,15 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, Gra
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
         if (outputRef.m_blendMode != BlendMode_None)
-            assertm(attachmentRef->m_loadOp == GraphNode::LoadOp_Load, "pass %s output %s specifies a blend mode, but LoadOp isn\'t load", passSetup.m_name.c_str(), outputName);
+            assertm(attachmentRef->m_loadOp == GraphBuilder::LoadOp_Load, "pass %s output %s specifies a blend mode, but LoadOp isn\'t load", passSetup.m_name.c_str(), outputName);
 
         if (outputRef.m_skipDescriptorWrite)
             attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
 
-        if (!strcmp(outputName, GraphNode::PassSetup::AttachmentNameSource))
+        if (!strcmp(outputName, GraphBuilder::PassSetup::AttachmentNameSource))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
-        if (!strcmp(outputName, GraphNode::PassSetup::AttachmentNameLastEnabled))
+        if (!strcmp(outputName, GraphBuilder::PassSetup::AttachmentNameLastEnabled))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsLastEnabledPass;
 
         if (passSetup.m_isResult && firstResult)
@@ -165,18 +165,18 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, Gra
 #if 0//def VULKAN << this was breaking deferred lighting
         pass->m_flags |= SubPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
 #else
-        if (attachment->m_type != GraphNode::CPU)
+        if (attachment->m_type != GraphBuilder::CPU)
             pass->m_flags |= GraphPass::Flag_UseRenderPass;
 #endif
     }
 
     for (size_t shaderType = 0; shaderType < num_ShaderType; ++shaderType)
     {
-        for (const GraphNode::PassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
+        for (const GraphBuilder::PassSetup::InputRef& inputRef : passSetup.m_inputs[shaderType])
         {
             switch (inputRef.m_type)
             {
-                case GraphNode::PassSetup::InputRef::PassInput:
+                case GraphBuilder::PassSetup::InputRef::PassInput:
                 {
                     assert(inputRef.m_names.size() == 1);
                     const char* inputName = inputRef.m_names[0].c_str();
@@ -241,17 +241,17 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphNode::PassSetup& passSetup, Gra
                     if (inputRef.m_skipDescriptorWrite)
                         attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
 
-                    if (inputRef.m_aspect == GraphNode::PassSetup::InputRef::Stencil)
+                    if (inputRef.m_aspect == GraphBuilder::PassSetup::InputRef::Stencil)
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadStencil;
 
-                    if (!strcmp(inputName, GraphNode::PassSetup::AttachmentNameSource))
+                    if (!strcmp(inputName, GraphBuilder::PassSetup::AttachmentNameSource))
                         attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
                     pass->m_passInputs.push_back(attachmentRef);
                 }
                 break;
 
-                case GraphNode::PassSetup::InputRef::File:
+                case GraphBuilder::PassSetup::InputRef::File:
                 {
                     FileInput fileInput;
 
@@ -278,9 +278,9 @@ Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, G
 {
     // check for trivial searches
     GraphPass* passToSearch = nullptr;
-    if (!strcmp(findAttachmentName, GraphNode::PassSetup::AttachmentNameSource))
+    if (!strcmp(findAttachmentName, GraphBuilder::PassSetup::AttachmentNameSource))
         passToSearch = sourcePass;
-    else if (!strcmp(findAttachmentName, GraphNode::PassSetup::AttachmentNameLastEnabled))
+    else if (!strcmp(findAttachmentName, GraphBuilder::PassSetup::AttachmentNameLastEnabled))
         passToSearch = lastEnabledPass;
 
     if (passToSearch != nullptr)
@@ -331,7 +331,7 @@ void Graph::Attach_SetPresentFlags()
         if (attachmentRef->m_attachment->IsDepth())
             ;
         else
-            attachmentRef->m_attachment->m_type = GraphNode::OutputType::Present;
+            attachmentRef->m_attachment->m_type = GraphBuilder::OutputType::Present;
 }
 
 // note: m_enabled flags are valid by the point this function is called
@@ -633,11 +633,11 @@ void Graph::Attach_CreateRenderTargets(Device* device)
 {
     for (Attachment* attachment : m_attachments)
     {
-        assert(attachment->m_type == GraphNode::OutputType::CPU || attachment->m_depth == 1);
+        assert(attachment->m_type == GraphBuilder::OutputType::CPU || attachment->m_depth == 1);
 
         switch (attachment->m_type)
         {
-        case GraphNode::OutputType::Present:
+        case GraphBuilder::OutputType::Present:
             assert(attachment->m_numMips == 1);
             attachment->m_outputTexture = device->CreateBackBufferRenderTarget(
                 attachment->m_name,
@@ -645,7 +645,7 @@ void Graph::Attach_CreateRenderTargets(Device* device)
                 attachment->m_height);
             break;
 
-        case GraphNode::OutputType::Depth:
+        case GraphBuilder::OutputType::Depth:
             assert(attachment->m_numMips == 1);
             attachment->m_outputTexture = device->CreateDepthBuffer(
                 attachment->m_name,/*ResourceName("DepthStencil"),*/
@@ -655,7 +655,7 @@ void Graph::Attach_CreateRenderTargets(Device* device)
                 attachment->m_numLayers);
             break;
 
-        case GraphNode::OutputType::CPU:
+        case GraphBuilder::OutputType::CPU:
             attachment->m_outputTexture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
@@ -668,7 +668,7 @@ void Graph::Attach_CreateRenderTargets(Device* device)
             attachment->m_stagingTexture = device->CreateStagingTextureToWrite(attachment->m_outputTexture);
             break;
 
-        case GraphNode::OutputType::Default:
+        case GraphBuilder::OutputType::Default:
             attachment->m_outputTexture = device->CreateRenderTarget(
                 attachment->m_name,
                 attachment->m_width,
@@ -921,7 +921,7 @@ void Graph::Begin(Device* device)
                         ref.m_attachment = attachment;
                         ref.m_viewData = transition.m_viewData;
                         ref.m_needLayout = TextureLayout_Read;
-                        ref.m_loadOp = GraphNode::LoadOp_Load;
+                        ref.m_loadOp = GraphBuilder::LoadOp_Load;
                         ref.m_flags = flags;
 
                         // add it to m_passInputs[]

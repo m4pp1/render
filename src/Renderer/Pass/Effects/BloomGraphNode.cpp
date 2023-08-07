@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/BloomGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 
 BloomGraphNode::BloomGraphNode()
     : GraphNode("Bloom")
@@ -14,7 +15,7 @@ BloomGraphNode::BloomGraphNode()
 }
 
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
-void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     unsigned int width = templateData.m_width / downScale;
     unsigned int height = templateData.m_height / downScale;
@@ -24,9 +25,9 @@ void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     const char* vBlurTarget = "vblur";
 
     {
-        PassSetup reduce(templateData, "bloom-reduce");
-        reduce.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
-        reduce.AddColourOutput(reduceTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
+        GraphBuilder::PassSetup reduce(templateData, "bloom-reduce");
+        reduce.AddFragColourPassInput("g_colourTexture", GraphBuilder::PassSetup::AttachmentNameSource);
+        reduce.AddColourOutput(reduceTarget, BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_ARGB_U8);
         reduce.SetVertShader("CopyVertex.hlsl");
         reduce.SetFragShader("CopyPixel.hlsl");
         reduce.SetSize(width, height);
@@ -34,31 +35,31 @@ void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     }
 
     {
-        PassSetup hBlur(templateData, "bloom-hblur");
+        GraphBuilder::PassSetup hBlur(templateData, "bloom-hblur");
         hBlur.AddFragColourPassInput("g_colourTexture", reduceTarget);
-        hBlur.AddColourOutput(hBlurTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
-        hBlur.SetVertShader(VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
-        hBlur.SetFragShader(FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_H]));
+        hBlur.AddColourOutput(hBlurTarget, BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
+        hBlur.SetVertShader(GraphBuilder::VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
+        hBlur.SetFragShader(GraphBuilder::FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_H]));
         hBlur.SetSize(width, height);
         passSetups.push_back(hBlur);
     }
 
     {
-        PassSetup vBlur(templateData, "bloom-vblur");
+        GraphBuilder::PassSetup vBlur(templateData, "bloom-vblur");
         vBlur.AddFragColourPassInput("g_colourTexture", hBlurTarget);
-        vBlur.AddColourOutput(vBlurTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
-        vBlur.SetVertShader(VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
-        vBlur.SetFragShader(FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_V]));
+        vBlur.AddColourOutput(vBlurTarget, BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
+        vBlur.SetVertShader(GraphBuilder::VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
+        vBlur.SetFragShader(GraphBuilder::FragShaderData("BlurPixel.hlsl", &m_blurFragUB[BlurSubPass_V]));
         vBlur.SetSize(width, height);
         passSetups.push_back(vBlur);
     }
 
     {
-        PassSetup resolve(templateData, "bloom-add");
+        GraphBuilder::PassSetup resolve(templateData, "bloom-add");
         resolve.AddFragColourPassInput("g_colourTexture", vBlurTarget);
-        resolve.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add, LoadOp_Load);
+        resolve.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Add, GraphBuilder::LoadOp_Load);
         resolve.SetVertShader("CopyVertex.hlsl");
-        resolve.SetFragShader(FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        resolve.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
         resolve.SetIsResult();
         passSetups.push_back(resolve);
     }

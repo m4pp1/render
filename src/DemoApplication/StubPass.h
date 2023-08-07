@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 
 class StubPass : public GraphNode
 {
@@ -9,9 +10,9 @@ public:
     {
     }
 
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
     {
-        PassSetup setup(templateData, "copy");
+        GraphBuilder::PassSetup setup(templateData, "copy");
         setup.AddFragFileInput("g_colourTexture", "texture.jpg");
         setup.AddColourOutput("stubTarget");
         setup.SetVertShader("StubVertex.hlsl");

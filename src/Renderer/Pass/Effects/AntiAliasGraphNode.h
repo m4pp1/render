@@ -8,7 +8,7 @@ public:
     AntiAliasGraphNode();
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Update(const TemplateData& templateData) override;
 
 private:

@@ -1,7 +1,7 @@
 // internal class for Graph
 
 #include "stdafx.h"
-#include "Renderer/Pass/Base/GraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
@@ -14,6 +14,7 @@ class VertexBuffer;
 class PipelineState;
 class Material;
 class Texture;
+struct Pass;
 
 // implicitly first used as an output
 // but it's confusing to name it Target as is later used as an input
@@ -21,7 +22,7 @@ struct Attachment
 {
     Attachment(const char* name)
         : m_name(name)
-        , m_type(GraphNode::OutputType::Default)
+        , m_type(GraphBuilder::OutputType::Default)
         , m_renderTargetFormat(DeviceRenderTargetFormat_BackBufferCompatible)
         , m_width(0)
         , m_height(0)
@@ -35,11 +36,11 @@ struct Attachment
 
     // data assigned during setup
     std::string                 m_name;
-    GraphNode::OutputType       m_type;
+    GraphBuilder::OutputType    m_type;
     DeviceRenderTargetFormat    m_renderTargetFormat;
 
-    const bool                  IsDepth() const { return m_type == GraphNode::OutputType::Depth; }
-    const bool                  IsPresent() const { return m_type == GraphNode::OutputType::Present; }
+    const bool                  IsDepth() const { return m_type == GraphBuilder::OutputType::Depth; }
+    const bool                  IsPresent() const { return m_type == GraphBuilder::OutputType::Present; }
 
     // attachment data
     int                         m_width;
@@ -81,7 +82,7 @@ struct AttachmentRef
     BlendMode                   m_blendMode;
     TextureLayout               m_needLayout;
     TextureLayout               m_nextLayout;
-    GraphNode::LoadOp           m_loadOp;
+    GraphBuilder::LoadOp        m_loadOp;
     glm::vec4                   m_clearColour;
 };
 
@@ -104,7 +105,7 @@ struct GraphPass
     static const int Flag_DepthWrite        = 0x40;
     static const int Flag_StencilClear      = 0x80;
 
-    GraphPass(const GraphNode::PassSetup& passSetup);
+    GraphPass(const GraphBuilder::PassSetup& passSetup);
 
     // data assigned during setup
     std::string                 m_name;
@@ -119,11 +120,11 @@ struct GraphPass
     std::vector<AttachmentRef*> m_outputs;
     std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
     int                         m_flags;
-    GraphNode::StencilTest      m_stencilTest;
+    GraphBuilder::StencilTest   m_stencilTest;
 
     GraphNode::Vertex*          m_constVertexData;
     GraphNode::VertexData*      m_dynamicVertexData;
-    GraphNode::ShaderData       m_shaderData[num_ShaderType];
+    GraphBuilder::ShaderData    m_shaderData[num_ShaderType];
 
     GraphNode*                  m_ownerNode;
     int                         m_callbackID;

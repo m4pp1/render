@@ -5,7 +5,9 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "Renderer/Scene/SceneRenderPass.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 
@@ -29,14 +31,14 @@ public:
     }
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
     {
-        PassSetup setup(templateData, GetName());
+        GraphBuilder::PassSetup setup(templateData, GetName());
 
         if (m_shadowCallback)
             m_shadowCallback->ApplyToSubPassSetup(setup, m_pipelineStateVariant);
 
-        setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? LoadOp_DontCare : LoadOp_Clear);
+        setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);
         setup.SetRenderCallback(0);
         setup.SetIsResult();

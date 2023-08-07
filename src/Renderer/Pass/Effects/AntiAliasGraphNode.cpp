@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/AntiAliasGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Device.h"
 
 AntiAliasGraphNode::AntiAliasGraphNode()
@@ -16,16 +17,16 @@ AntiAliasGraphNode::AntiAliasGraphNode()
     RegisterRangedFloat("PostProc.AntiAlias.extraBlur", m_fragCB.m_extraBlur, 0.0f, 2.0f);
 }
 
-void AntiAliasGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void AntiAliasGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
-    PassSetup setup(templateData, "aa-apply");
+    GraphBuilder::PassSetup setup(templateData, "aa-apply");
 
-    setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+    setup.AddFragColourPassInput("g_colourTexture", GraphBuilder::PassSetup::AttachmentNameSource);
     setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
     setup.AddColourOutput("aaTarget");
 
-    setup.SetVertShader(GraphNode::VertShaderData("DeferredLightingVertex.hlsl"));
-    setup.SetFragShader(GraphNode::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
+    setup.SetVertShader(GraphBuilder::VertShaderData("DeferredLightingVertex.hlsl"));
+    setup.SetFragShader(GraphBuilder::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
 
     setup.SetIsResult();
 

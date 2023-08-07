@@ -6,6 +6,7 @@
 
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/ToonShaderGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Device.h"
 
 ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
@@ -22,42 +23,42 @@ ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
     UpdateScreenSize(device);
 }
 
-void ToonShaderGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void ToonShaderGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     // first pass: toon shading. re-lights using threshold( lum(lighting_output) / lum(diffuse) )
     {
-        PassSetup setup(templateData, "shading");
+        GraphBuilder::PassSetup setup(templateData, "shading");
 
         TextureSamplerSetup toonLumSamplerSetup;
         toonLumSamplerSetup.m_interpolate = false;
         toonLumSamplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         toonLumSamplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-        setup.AddFragColourPassInput(   "g_lightingTexture",   PassSetup::AttachmentNameSource);
+        setup.AddFragColourPassInput(   "g_lightingTexture", GraphBuilder::PassSetup::AttachmentNameSource);
         setup.AddFragColourPassInput(   "g_diffuseTexture",    "mainScene-diffuse"); // TODO: hack, pass scene name instead
         setup.AddFragFileInput(         "g_toonLumTexture",    "ToonLum.bmp", true, &toonLumSamplerSetup);
 
         setup.AddColourOutput("toonShaderOutput");
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphNode::FragShaderData("ToonShadingPixel.hlsl"));
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToonShadingPixel.hlsl"));
 
         passSetups.push_back(setup);
     }
 
     // second pass: add outline by neighbour sampling, looking for normal and depth discontinuities
     {
-        PassSetup setup(templateData, "outline");
+        GraphBuilder::PassSetup setup(templateData, "outline");
 
         setup.AddFragColourPassInput("g_colourTexture", "toonShaderOutput");
         setup.AddFragColourPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
-        setup.AddFragDepthPassInput ("g_depthTexture",  PassSetup::AttachmentNameDepth);
+        setup.AddFragDepthPassInput ("g_depthTexture", GraphBuilder::PassSetup::AttachmentNameDepth);
 
         setup.AddColourOutput("toonOutlineOutput");
         setup.SetIsResult();
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphNode::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
 
         passSetups.push_back(setup);
     }

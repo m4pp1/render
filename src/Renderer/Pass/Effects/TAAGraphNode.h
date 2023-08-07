@@ -14,7 +14,7 @@ public:
 protected:
     static const int downScale = 4;
 
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Attach(Device* device) override;
     void Update(const TemplateData& templateData) override;
 

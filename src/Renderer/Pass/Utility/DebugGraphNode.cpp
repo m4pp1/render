@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
@@ -37,9 +38,9 @@ DebugGraphNode::~DebugGraphNode()
     delete m_debugQueue;
 }
 
-void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
-    const char* overlayTarget = PassSetup::AttachmentNameSource;
+    const char* overlayTarget = GraphBuilder::PassSetup::AttachmentNameSource;
 
     int subPassIndex = 0;
     m_copyZBufferSubPassIndex = -1;
@@ -47,7 +48,7 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     m_overlaySubPassIndexZBuffer = -1;
 
     {
-        PassSetup setup(templateData, "copy if zbuffer");
+        GraphBuilder::PassSetup setup(templateData, "copy if zbuffer");
         setup.AddColourOutput("debugpass_fixed_zbuffer");
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
@@ -58,9 +59,9 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     }
 
     {
-        PassSetup setup(templateData, "debug with depthtest");
-        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
-        setup.AddDepthOutput(PassSetup::AttachmentNameDepth);
+        GraphBuilder::PassSetup setup(templateData, "debug with depthtest");
+        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_None, GraphBuilder::LoadOp_Load);
+        setup.AddDepthOutput(GraphBuilder::PassSetup::AttachmentNameDepth);
         setup.SetRenderCallback(Callback_DepthTest);
         passSetups.push_back(setup);
         subPassIndex++;
@@ -76,9 +77,9 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
         overlayTarget = "debugNativeResOutput";
 
-        PassSetup setup(templateData, "upscale to native");
+        GraphBuilder::PassSetup setup(templateData, "upscale to native");
         setup.SetSize(templateData.m_width * downscale, templateData.m_height * downscale);
-        setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
+        setup.AddFragColourPassInput("g_colourTexture", GraphBuilder::PassSetup::AttachmentNameSource);
         setup.AddColourOutput(overlayTarget);
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
@@ -88,8 +89,8 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 
     // default overlay
     {
-        PassSetup setup(templateData, "debug overlay default");
-        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
+        GraphBuilder::PassSetup setup(templateData, "debug overlay default");
+        setup.AddColourOutput(overlayTarget, BlendMode_None, GraphBuilder::LoadOp_Load);
         setup.SetRenderCallback(Callback_Overlay);
         setup.SetEnabledFlagPtr(&m_needsZBufferConvertInv);
         passSetups.push_back(setup);
@@ -98,9 +99,9 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 
     // overlay for zbuffer texture
     {
-        PassSetup setup(templateData, "debug overlay zbuffer");
+        GraphBuilder::PassSetup setup(templateData, "debug overlay zbuffer");
         setup.AddFragColourPassInput("g_dummyInput", "debugpass_fixed_zbuffer");
-        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
+        setup.AddColourOutput(overlayTarget, BlendMode_None, GraphBuilder::LoadOp_Load);
         setup.SetRenderCallback(Callback_Overlay);
         setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
         passSetups.push_back(setup);
@@ -109,8 +110,8 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 
     // clunky pass so we only have a single result
     {
-        PassSetup setup(templateData, "noop");
-        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp_Load);
+        GraphBuilder::PassSetup setup(templateData, "noop");
+        setup.AddColourOutput(overlayTarget, BlendMode_None, GraphBuilder::LoadOp_Load);
         setup.SetRenderCallback(Callback_NoOp);
         setup.SetIsResult();
         passSetups.push_back(setup);

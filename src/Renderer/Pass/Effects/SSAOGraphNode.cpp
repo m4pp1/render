@@ -5,6 +5,7 @@
 
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/SSAOGraphNode.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -42,20 +43,20 @@ SSAOGraphNode::SSAOGraphNode(Device* device, const bool startEnabled)
     TextureManager::Free(randomNormalTexture);
 }
 
-void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups)
+void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
 #ifdef SSAO_DOWNSCALE
     {
-        PassSetup setup(templateData, "ssao-calc");
+        GraphBuilder::PassSetup setup(templateData, "ssao-calc");
 
         setup.AddFragFileInput("g_randomTexture", g_randomTextureFilename, true);
-        setup.AddFragDepthPassInput("g_depthTexture", PassSetup::AttachmentNameDepth);
+        setup.AddFragDepthPassInput("g_depthTexture", GraphBuilder::PassSetup::AttachmentNameDepth);
         setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
 
-        setup.AddColourOutput("ssaoTarget", BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
+        setup.AddColourOutput("ssaoTarget", BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
 
         setup.SetVertShader("DeferredLightingVertex.hlsl");
-        setup.SetFragShader(GraphNode::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
+        setup.SetFragShader(GraphBuilder::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
 
         setup.SetSize(templateData.m_width / 2, templateData.m_height / 2); // changing the size causes a layout transition, for some reason?! i think because we can't use depth as an input+output in this case
         //setup.SetIsResult();
@@ -64,21 +65,21 @@ void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vect
     }
 
     {
-        PassSetup setup(templateData, "ssao-apply");
+        GraphBuilder::PassSetup setup(templateData, "ssao-apply");
     
         setup.AddFragColourPassInput("g_colourTexture", "ssaoTarget");
-        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Subtract, GraphNode::LoadOp_Load); // this should sample the input to the pass, not the subpass
+        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Subtract, GraphBuilder::LoadOp_Load); // this should sample the input to the pass, not the subpass
         //setup.AddDepthOutput(PassSetup::AttachmentNameDepth); // i think we need this to fudge the depth back into write << no, it's written in debug pass
     
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphNode::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
     
         setup.SetIsResult();
     
         passSetups.push_back(setup);
     }
 #else
-    PassSetup setup(templateData, "ssao-apply");
+    GraphBuilder::PassSetup setup(templateData, "ssao-apply");
 
     setup.AddFragColourPassInput("g_colourTexture", PassSetup::AttachmentNameSource);
     setup.AddFragFileInput("g_randomTexture", g_randomTextureFilename, true);

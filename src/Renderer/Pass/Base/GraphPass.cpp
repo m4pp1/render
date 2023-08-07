@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphPass.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"
@@ -30,7 +31,7 @@ GraphNode::Vertex s_quadVertexBuffer[NumVertex] =
     { {  1,  1, 0 },{ 1, 0 } },
 };
 
-GraphPass::GraphPass(const GraphNode::PassSetup& passSetup)
+GraphPass::GraphPass(const GraphBuilder::PassSetup& passSetup)
     : m_name(passSetup.m_name)
     //, m_depthStencil(nullptr)
     , m_numAttachmentRefs(0)
@@ -122,12 +123,12 @@ void GraphPass::Attach(Device* device)
 
         switch (m_stencilTest)
         {
-            case GraphNode::StencilTest_None:
+            case GraphBuilder::StencilTest_None:
                 break;
-            case GraphNode::StencilTest_IfSet:
+            case GraphBuilder::StencilTest_IfSet:
                 pipelineStateSetup.m_depthStencil.m_stencilTest = true;
                 break;
-            case GraphNode::StencilTest_IfClear:
+            case GraphBuilder::StencilTest_IfClear:
                 pipelineStateSetup.m_depthStencil.m_stencilTest = true;
                 pipelineStateSetup.m_depthStencil.m_stencilTestFlipped = true;
                 break;
@@ -137,8 +138,8 @@ void GraphPass::Attach(Device* device)
         {
             switch (attachmentRef->m_attachment->m_type)
             {
-            case GraphNode::OutputType::Default:
-            case GraphNode::OutputType::Present:
+            case GraphBuilder::OutputType::Default:
+            case GraphBuilder::OutputType::Present:
                 {
                     BlendStateSetup blendState;
 
@@ -147,8 +148,8 @@ void GraphPass::Attach(Device* device)
                     pipelineStateSetup.m_perPassBlend.push_back(blendState);
                 }
                 break;
-            case GraphNode::OutputType::CPU:
-            case GraphNode::OutputType::Depth:
+            case GraphBuilder::OutputType::CPU:
+            case GraphBuilder::OutputType::Depth:
                 break;
             }
         }
@@ -232,9 +233,9 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
 
             switch (attachmentRef->m_loadOp)
             {
-            case GraphNode::LoadOp::LoadOp_DontCare:  output.m_loadOp = PassSetup::LoadOp_DontCare;  break;
-            case GraphNode::LoadOp::LoadOp_Clear:     output.m_loadOp = PassSetup::LoadOp_Clear;     break;
-            case GraphNode::LoadOp::LoadOp_Load:      output.m_loadOp = PassSetup::LoadOp_Load;      break;
+            case GraphBuilder::LoadOp::LoadOp_DontCare:  output.m_loadOp = PassSetup::LoadOp_DontCare;  break;
+            case GraphBuilder::LoadOp::LoadOp_Clear:     output.m_loadOp = PassSetup::LoadOp_Clear;     break;
+            case GraphBuilder::LoadOp::LoadOp_Load:      output.m_loadOp = PassSetup::LoadOp_Load;      break;
             }
             // TODO: m_storeOp based on 'is it ever used again'
 
@@ -242,7 +243,7 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
             output.m_nextLayout = attachmentRef->m_nextLayout;
             output.m_texture = attachment->m_outputTexture;
             output.m_viewData = attachmentRef->m_viewData;
-            output.m_isPresent = (attachment->m_type == GraphNode::OutputType::Present);      // TODO: probably these can become 'type'
+            output.m_isPresent = (attachment->m_type == GraphBuilder::OutputType::Present);      // TODO: probably these can become 'type'
             output.m_isFirstUse = (attachmentRef->m_flags & AttachmentRef::Flag_IsFirstReference);
 
             if (output.IsDepthStencil())
@@ -460,7 +461,7 @@ void GraphPass::Begin(Device* device)
             else
                 tempInputs.push_back(ref->m_attachment->m_outputTexture);
         for (const AttachmentRef* ref : m_outputs)
-            if (ref->m_loadOp == GraphNode::LoadOp_Load)
+            if (ref->m_loadOp == GraphBuilder::LoadOp_Load)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
         m_ownerNode->PreRenderSubPass(device, allInputs, tempInputs, m_callbackID);
         // <<
@@ -500,7 +501,7 @@ void GraphPass::Render(Device* device)
 
             switch (ref->m_attachment->m_type)
             {
-            case GraphNode::OutputType::CPU:
+            case GraphBuilder::OutputType::CPU:
                 output.m_texture = ref->m_attachment->m_stagingTexture;
                 break;
 
@@ -517,7 +518,7 @@ void GraphPass::Render(Device* device)
 
         for (const AttachmentRef* ref : m_outputs)
         {
-            if (ref->m_attachment->m_type == GraphNode::OutputType::CPU)
+            if (ref->m_attachment->m_type == GraphBuilder::OutputType::CPU)
             {
                 device->CopyTexture(
                     ref->m_attachment->m_stagingTexture,

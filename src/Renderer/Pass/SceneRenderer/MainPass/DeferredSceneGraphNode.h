@@ -3,6 +3,7 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneGraphNode.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/StencilLighting.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/TiledLighting.h"
+#include "Renderer/Pass/Base/GraphBuilder.h" // for GraphBuilder::LoadOp_DontCare
 #include "RenderAPI/Base/State/PipelineState.h"
 
 // TODO: we need to support this in ForwardSceneRenderer too
@@ -30,13 +31,13 @@ public:
     ~DeferredSceneGraphNode();
 
 protected:
-    void GatherPassSetups(const TemplateData& templateData, std::vector<PassSetup>& passSetups) override;
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Attach(Device* device) override;
     void RenderSubPass(Device* device, const RenderData& renderData) override;
     void Detach(Device* device) override;
 
 private:
-    void SetupGenericOutputPass(PassSetup& passSetup, const LoadOp loadOp = LoadOp_DontCare) const;
+    void SetupGenericOutputPass(GraphBuilder::PassSetup& passSetup, const GraphBuilder::LoadOp loadOp = GraphBuilder::LoadOp_DontCare) const;
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;
