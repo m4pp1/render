@@ -32,12 +32,12 @@ private:
 
     size_t      Attach_FindAttachmentIndex(const Attachment* findAttachment) const;
     void        Attach_SetPresentFlags();
-    void        Attach_SetDynamicSubPassInputs();
+    void        Attach_SetDynamicPassInputs();
     void        Attach_SetNextLayoutsFromNeedLayouts();
     void        Attach_DebugDumpNeedNextOutputs();
     void        Attach_SetCanBindAsInputFlags();
     void        Attach_CreateRenderTargets(Device* device);
-    void        Attach_AttachSubPasses(Device* device);
+    void        Attach_AttachPasses(Device* device);
 
     void        BeginNode(Device* device, GraphNode* node);
     void        EndNode(Device* device, GraphNode* node);
