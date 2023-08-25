@@ -202,7 +202,7 @@ uint32_t GraphPass::CalculateStateHash() const
 // we cache these, in practice we'll only cache-miss on startup or when enabled flags change
 void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
 {
-    if (m_name == "copy if zbuffer")
+    if (m_name == "reflectionScene")
         printf("plop\n");
 
     // TODO: there must be a better way to do this, std::find() for a key never seems to compile

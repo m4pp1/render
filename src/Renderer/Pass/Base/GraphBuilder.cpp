@@ -118,7 +118,7 @@ namespace GraphBuilder2
     //
     //
 
-    void Builder::CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup outPassSetup)
+    void Builder::CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup)
     {
         for (const PassSetup::OutputRef& inRef : inPassSetup.m_outputs)
         {
@@ -140,6 +140,24 @@ namespace GraphBuilder2
                 inRef.m_viewData.m_baseLayer);
             outPassSetup.AddPrebuiltOutput(outRef);
         }
+
+        if (inPassSetup.m_isResult)
+            outPassSetup.SetIsResult();
+        if (inPassSetup.m_oneShot) // is
+            outPassSetup.SetOneShot();
+        outPassSetup.SetDepth(inPassSetup.m_depth); // don't think this is used in other places
+
+        // #WeirdCallback
+        if (inPassSetup.m_dynamicVertexData)
+            outPassSetup.SetDynamicVertexData(inPassSetup.m_dynamicVertexData);
+        outPassSetup.SetConstVertexData(inPassSetup.m_constVertexData);
+        outPassSetup.SetDepthTest(inPassSetup.m_depthTest);
+        outPassSetup.SetDepthWrite(inPassSetup.m_depthWrite);
+        outPassSetup.SetStencilTest(inPassSetup.m_stencilTest);
+        outPassSetup.SetStencilClear(inPassSetup.m_stencilClear);
+        if (inPassSetup.m_pipelineStateVariant)
+            outPassSetup.SetPipelineStateVariant(*inPassSetup.m_pipelineStateVariant);
+        outPassSetup.SetEnabledFlagPtr(inPassSetup.m_enabledFlagPtr);
     }
 
     void Builder::AddShaderPass(const char* passName, const ShaderPassSetup& inPassSetup)

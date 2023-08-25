@@ -41,6 +41,20 @@ void Graph::Attach(Device* device)
     builderParams.m_lastEnabledPass = nullptr;
     GraphBuilder2::Builder builder(this, builderParams);
 
+#ifdef USE_BUILDER
+    // previous design was 'create on demand', ie. Graph::Attach_AddPassSetup() calls Attach_FindAttachmentByName() then if it fails calls Attach_CreateAndAddAttachment().
+    // i'd like the new design to be explicit, so let's create things which genuinely should exist first
+    {
+        // create global depth buffer
+        Attach_CreateAndAddAttachment(
+            GraphBuilder::PassSetup::AttachmentNameDepth, 
+            num_DeviceRenderTargetFormat, 
+            templateData.m_width, templateData.m_height, 1, 
+            1, 1, 
+            GraphBuilder::OutputType::Depth);
+    }
+#endif
+
     GraphPass* sourcePass = nullptr;
     for (GraphNode* node : m_nodes)
     {
@@ -166,6 +180,7 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, 
         if (outputRef.m_skipDescriptorWrite)
             attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
 
+        // TODO: this isn't going to work for USE_BUILDER created passes, as the name has already been resolved
         if (!strcmp(outputName, GraphBuilder::PassSetup::AttachmentNameSource))
             attachmentRef->m_flags |= AttachmentRef::Flag_ReadsAttachmentSource;
 
@@ -334,6 +349,13 @@ Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, G
         for (AttachmentRef* attachmentRef : pass->m_outputs)
             if (attachmentRef->m_attachment->m_name == findAttachmentName)
                 return attachmentRef->m_attachment;
+
+#ifdef USE_BUILDER
+    // search the created attachments (surely this is way less weird than searching the passes anyway?! TODO: fixme?)
+    for (Attachment* attachment : m_attachments)
+        if (attachment->m_name == findAttachmentName)
+            return attachment;
+#endif
 
     return nullptr;
 }

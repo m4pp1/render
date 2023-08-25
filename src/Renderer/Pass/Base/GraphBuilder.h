@@ -336,7 +336,7 @@ namespace GraphBuilder
 
 namespace GraphBuilder2
 {
-    enum class ResourceHandle { Invalid };
+    enum class ResourceHandle { Invalid = -1 };
     //enum class PassHandle { Invald };
 
     class Builder;
@@ -355,6 +355,8 @@ namespace GraphBuilder2
 
     //
     // PassSetup and derived classes
+    // #WeirdCallback handles odd cases which don't seem that callbacky to me
+    // - see GraphPass::Attach(): we're a callback pass, but have specified a shader
     //
 
     class PassSetup
@@ -377,6 +379,7 @@ namespace GraphBuilder2
                 : m_hResource(hResource)
                 , m_loadOp(loadOp) // vulkanspeak: "DontCare" means you will write all pixels, ie. no need to clear or load
             {
+                assert(hResource != ResourceHandle::Invalid);
             }
 
             ResourceHandle              m_hResource;
@@ -392,10 +395,26 @@ namespace GraphBuilder2
         bool                            m_oneShot = false;
         unsigned int                    m_depth = 1;
 
+        // #WeirdCallback
+        void SetDynamicVertexData(GraphNode::VertexData* vertexData) { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
+        void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
+        void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
+        GraphNode::Vertex*              m_constVertexData = nullptr;
+        bool                            m_depthTest = true; // Pipeline: could roll these 4 into a DepthStencilStateSetup and just pass that in. would also remove StencilTest enum
+        bool                            m_depthWrite = true;
+        GraphBuilder::StencilTest       m_stencilTest = GraphBuilder::StencilTest_None;
+        bool                            m_stencilClear = false;
+        const PipelineStateVariant*     m_pipelineStateVariant = nullptr;
+        bool*                           m_enabledFlagPtr = nullptr;
+
     private:
         // all outputs share the same dimensions (Vulkan FrameBuffer rules)
         unsigned int                    m_width;
         unsigned int                    m_height;
+
+        // #WeirdCallback
+        GraphNode::VertexData*          m_dynamicVertexData = nullptr;
+        GraphBuilder::ShaderData        m_shaderData[num_ShaderType];
 
         friend class Builder;
         std::vector<OutputRef>          m_outputs;
@@ -408,11 +427,6 @@ namespace GraphBuilder2
             : PassSetup(templateData)
         {
         }
-
-        // general pass properties
-        void SetDynamicVertexData(GraphNode::VertexData* vertexData) { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
-        void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
-        void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
 
         // inputs
         enum class Aspect
@@ -446,20 +460,10 @@ namespace GraphBuilder2
 
         // TODO: Custom samplers
 
-        GraphNode::Vertex*          m_constVertexData = nullptr;
-        bool                        m_depthTest = true; // Pipeline: could roll these 4 into a DepthStencilStateSetup and just pass that in. would also remove StencilTest enum
-        bool                        m_depthWrite = true;
-        GraphBuilder::StencilTest   m_stencilTest = GraphBuilder::StencilTest_None;
-        bool                        m_stencilClear = false;
-        const PipelineStateVariant* m_pipelineStateVariant = nullptr;
-        bool*                       m_enabledFlagPtr = nullptr;
         
     private:
         friend class Builder;
 
-        GraphNode::VertexData*      m_dynamicVertexData = nullptr;
-        GraphBuilder::ShaderData    m_shaderData[num_ShaderType];
-       
         std::vector<InputRef>       m_inputs;
     };
 
@@ -555,7 +559,7 @@ namespace GraphBuilder2
         ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, GraphBuilder::OutputType outputType);
         ResourceHandle AddResource(const ResourceData& data);
 
-        void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup outPassSetup);
+        void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup);
         void Common_CreatePasss(const GraphBuilder::PassSetup& outPassSetup);
 
     private:

@@ -31,6 +31,32 @@ public:
     }
 
 protected:
+#if 1
+    // new
+    bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override
+    {
+        GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(GetName(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+
+        // could use builder.GetDepth(), or pass BuildParams and it's one of the globals
+        // also for the shadow scene, when we have parallelism, it should use it's own depth buffer
+        GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+
+        GraphBuilder2::CallbackPassSetup setup(builderParams.m_templateData, 0);
+        GraphBuilder::LoadOp loadOp = HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear;
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, loadOp));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, loadOp));
+        setup.m_isResult = true;
+        setup.m_stencilClear = true; // also force depth clear # TODO: afaics GraphPass::SetStateHash() is what would use this, but the code is #if'd out
+        setup.ReduceSize(m_downscale);
+        setup.m_pipelineStateVariant = &m_pipelineStateVariant;
+
+        builder.AddCallbackPass(GetName(), setup);
+
+        return true;
+    }
+#endif
+
+    // old
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
     {
         GraphBuilder::PassSetup setup(templateData, GetName());
