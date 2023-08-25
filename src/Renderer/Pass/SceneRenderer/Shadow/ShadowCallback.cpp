@@ -3,6 +3,24 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
 
+void ShadowCallback::ApplyToSubPassSetup(GraphBuilder2::Builder& builder, GraphBuilder2::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
+{
+    // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
+    // note: no custom sampler, the one from ShadowSceneRendererPass is used
+    const char* shadowMapName = m_node->m_depthName;
+
+    GraphBuilder2::ResourceHandle hShadowTexture = builder.FindResourceByName(shadowMapName); // TODO: we should pass a handle instead of looking this up again
+
+    GraphBuilder2::PassSetup::InputRef inputRef("g_shadowTexture", hShadowTexture, ShaderType::ShaderType_Frag);
+    inputRef.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth; // TODO: possibly aspect should be an optional ctor param
+    shadowReceiverSubPassSetup.AddInput(inputRef);
+
+    variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));
+#ifdef CASCADING_SHADOW_MAPS
+    variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CASCADING_SHADOW_MAPS", "1"));
+#endif
+}
+
 void ShadowCallback::ApplyToSubPassSetup(GraphBuilder::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by Graph

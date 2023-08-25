@@ -41,7 +41,7 @@ protected:
         // also for the shadow scene, when we have parallelism, it should use it's own depth buffer
         GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
 
-        GraphBuilder2::CallbackPassSetup setup(builderParams.m_templateData, 0);
+        GraphBuilder2::PassSetup setup(builderParams.m_templateData);
         GraphBuilder::LoadOp loadOp = HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear;
         setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, loadOp));
         setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, loadOp));
@@ -49,8 +49,12 @@ protected:
         setup.m_stencilClear = true; // also force depth clear # TODO: afaics GraphPass::SetStateHash() is what would use this, but the code is #if'd out
         setup.ReduceSize(m_downscale);
         setup.m_pipelineStateVariant = &m_pipelineStateVariant;
+        setup.m_callbackID = 0;
 
-        builder.AddCallbackPass(GetName(), setup);
+        if (m_shadowCallback)
+            m_shadowCallback->ApplyToSubPassSetup(builder, setup, m_pipelineStateVariant);
+
+        builder.AddPass(GetName(), setup);
 
         return true;
     }

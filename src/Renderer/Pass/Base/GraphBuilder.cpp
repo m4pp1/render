@@ -115,7 +115,7 @@ namespace GraphBuilder2
     }
 
     //
-    //
+    // TODO: this doesn't need to be 3 functions any more, but leaving it for now, i'd like callback passes to come back, when i've sanitised them
     //
 
     void Builder::CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup)
@@ -147,6 +147,9 @@ namespace GraphBuilder2
             outPassSetup.SetOneShot();
         outPassSetup.SetDepth(inPassSetup.m_depth); // don't think this is used in other places
 
+        if (inPassSetup.m_callbackID != -1)
+            outPassSetup.SetRenderCallback(inPassSetup.m_callbackID);
+
         // #WeirdCallback
         if (inPassSetup.m_dynamicVertexData)
             outPassSetup.SetDynamicVertexData(inPassSetup.m_dynamicVertexData);
@@ -158,14 +161,18 @@ namespace GraphBuilder2
         if (inPassSetup.m_pipelineStateVariant)
             outPassSetup.SetPipelineStateVariant(*inPassSetup.m_pipelineStateVariant);
         outPassSetup.SetEnabledFlagPtr(inPassSetup.m_enabledFlagPtr);
+
+        // TODO: the distinction isn't really that important, it was just useful for helpers before
+        outPassSetup.SetVertShader((GraphBuilder::VertShaderData&)inPassSetup.m_shaderData[ShaderType_Vert]);
+        outPassSetup.SetFragShader((GraphBuilder::FragShaderData&)inPassSetup.m_shaderData[ShaderType_Frag]);
     }
 
-    void Builder::AddShaderPass(const char* passName, const ShaderPassSetup& inPassSetup)
+    void Builder::AddPass(const char* passName, const PassSetup& inPassSetup)
     {
         GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
         CommonSetupOutputs(inPassSetup, outPassSetup);
 
-        for (const ShaderPassSetup::InputRef& inRef : inPassSetup.m_inputs)
+        for (const PassSetup::InputRef& inRef : inPassSetup.m_inputs)
         {
             const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
             switch (inRes.m_resourceType)
@@ -173,28 +180,28 @@ namespace GraphBuilder2
             case ResourceType::Attachment:
                 {
                     // Add[Colour|Depth|CPU]Output()
-                    ShaderPassSetup::Aspect inAspect = (ShaderPassSetup::Aspect)0;
+                    PassSetup::Aspect inAspect = (PassSetup::Aspect)0;
                     switch (inRes.m_attachment->m_type)
                     {
                     case GraphBuilder::OutputType::Default:
                     case GraphBuilder::OutputType::CPU:
-                        inAspect = ShaderPassSetup::Aspect::Colour;
+                        inAspect = PassSetup::Aspect::Colour;
                         break;
                     case GraphBuilder::OutputType::Depth:
-                        inAspect = (ShaderPassSetup::Aspect)((int)ShaderPassSetup::Aspect::Depth | (int)ShaderPassSetup::Aspect::Stencil);
+                        inAspect = (PassSetup::Aspect)((int)PassSetup::Aspect::Depth | (int)PassSetup::Aspect::Stencil);
                         break;
                     }
                     assertm((int)inRef.m_aspect & (int)inAspect, "requested aspect not supported by attachment");
 
                     switch (inRef.m_aspect)
                     {
-                    case ShaderPassSetup::Aspect::Colour:
+                    case PassSetup::Aspect::Colour:
                         outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), inRef.m_viewData.m_baseMip, inRef.m_viewData.m_baseLayer);
                         break;
-                    case ShaderPassSetup::Aspect::Depth:
+                    case PassSetup::Aspect::Depth:
                         outPassSetup.AddFragDepthPassInput(inRef.m_samplerName,inRes.m_resourceName.c_str(), inRef.m_skipDescriptorWrite);
                         break;
-                    case ShaderPassSetup::Aspect::Stencil:
+                    case PassSetup::Aspect::Stencil:
                         outPassSetup.AddFragStencilPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str());
                         break;
                     }
@@ -236,16 +243,6 @@ namespace GraphBuilder2
                 break;
             }
         }
-
-        Common_CreatePasss(outPassSetup);
-    }
-
-    void Builder::AddCallbackPass(const char* passName, const CallbackPassSetup& inPassSetup)
-    {
-        GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
-        CommonSetupOutputs(inPassSetup, outPassSetup);
-
-        outPassSetup.SetRenderCallback(inPassSetup.m_callbackID);
 
         Common_CreatePasss(outPassSetup);
     }

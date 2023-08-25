@@ -27,7 +27,7 @@ class Texture;
 //struct ShadowCallback;
 
 namespace GraphBuilder { struct PassSetup; }
-namespace GraphBuilder2 { class Builder; struct BuilderParams; }
+namespace GraphBuilder2 { class Builder; struct BuilderParams; struct PassSetup; }
 
 class GraphNode : public TweakClass
 {

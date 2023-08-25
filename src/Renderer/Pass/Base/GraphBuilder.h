@@ -184,7 +184,7 @@ namespace GraphBuilder
             enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
             InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup,
                 uint32_t mipLevel = TextureViewData::AllMips, uint32_t layerIndex = TextureViewData::AllLayers, const bool skipDescriptorWrite = false)
-                : Base(names, numNames)
+                : Base(names, numNames) 
                 , m_samplerName(samplerName)
                 , m_aspect(aspect)
                 , m_type(type)
@@ -368,10 +368,6 @@ namespace GraphBuilder2
         {
         }
 
-        // general pass properties
-        void SetSize(unsigned int width, unsigned int height) { m_width = width; m_height = height; }
-        void ReduceSize(int scale) { m_width /= scale; m_height /= scale; }
-
         // outputs
         struct OutputRef
         {
@@ -391,11 +387,46 @@ namespace GraphBuilder2
         };
         void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
 
+        // inputs
+        enum class Aspect
+        {
+            Colour = 0x0001,
+            Depth = 0x0002,
+            Stencil = 0x0004,
+        };
+        struct InputRef
+        {
+            InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType)
+                : m_samplerName(samplerName)
+                , m_hResource(hResource)
+                , m_shaderType(shaderType)
+            {
+            }
+
+            const char* m_samplerName;
+            ResourceHandle          m_hResource;
+            ShaderType              m_shaderType;
+
+            Aspect                  m_aspect = Aspect::Colour;
+
+            //bool                    m_forceLinear = false; // TODO can't remember if this should be a property of the Attachment or the AttachmentRef (ie. should this be here?)
+            bool                    m_skipDescriptorWrite = false;
+            TextureSamplerSetup* m_samplerSetup = nullptr;
+
+            ViewData                m_viewData;
+        };
+        void AddInput(const InputRef& input) { m_inputs.push_back(input); }
+
+        // TODO: Custom samplers
+
+        // general pass properties
+        void SetSize(unsigned int width, unsigned int height) { m_width = width; m_height = height; }
+        void ReduceSize(int scale) { m_width /= scale; m_height /= scale; }
+
         bool                            m_isResult = false; // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         bool                            m_oneShot = false;
         unsigned int                    m_depth = 1;
 
-        // #WeirdCallback
         void SetDynamicVertexData(GraphNode::VertexData* vertexData) { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
         void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
         void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
@@ -406,6 +437,7 @@ namespace GraphBuilder2
         bool                            m_stencilClear = false;
         const PipelineStateVariant*     m_pipelineStateVariant = nullptr;
         bool*                           m_enabledFlagPtr = nullptr;
+        int                             m_callbackID = -1;
 
     private:
         // all outputs share the same dimensions (Vulkan FrameBuffer rules)
@@ -418,68 +450,8 @@ namespace GraphBuilder2
 
         friend class Builder;
         std::vector<OutputRef>          m_outputs;
-    };
+        std::vector<InputRef>           m_inputs;
 
-    class ShaderPassSetup : public PassSetup
-    {
-    public:
-        ShaderPassSetup(const GraphNode::TemplateData& templateData)
-            : PassSetup(templateData)
-        {
-        }
-
-        // inputs
-        enum class Aspect
-        {
-            Colour =    0x0001,
-            Depth =     0x0002,
-            Stencil =   0x0004,
-        };
-        struct InputRef
-        {
-            InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType)
-                : m_samplerName(samplerName)
-                , m_hResource(hResource)
-                , m_shaderType(shaderType)
-            {
-            }
-
-            const char*             m_samplerName;
-            ResourceHandle          m_hResource;
-            ShaderType              m_shaderType;
-
-            Aspect                  m_aspect = Aspect::Colour;
-
-            //bool                    m_forceLinear = false; // TODO can't remember if this should be a property of the Attachment or the AttachmentRef (ie. should this be here?)
-            bool                    m_skipDescriptorWrite = false;
-            TextureSamplerSetup*    m_samplerSetup = nullptr;
-
-            ViewData                m_viewData;
-        };
-        void AddInput(const InputRef& input) { m_inputs.push_back(input); }
-
-        // TODO: Custom samplers
-
-        
-    private:
-        friend class Builder;
-
-        std::vector<InputRef>       m_inputs;
-    };
-
-    class CallbackPassSetup : public PassSetup
-    {
-    public:
-        CallbackPassSetup(const GraphNode::TemplateData& templateData, int callbackID)
-            : PassSetup(templateData)
-            , m_callbackID(callbackID)
-        {
-        }
-
-    private:
-        friend class Builder;
-
-        int m_callbackID;
     };
 
     //
@@ -521,8 +493,7 @@ namespace GraphBuilder2
         ResourceHandle CreateFileArrayInput(const ShaderType shaderType, const char** filenames, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr);
 
         // passes
-        void AddShaderPass(const char* passName, const ShaderPassSetup& passSetup);
-        void AddCallbackPass(const char* passName, const CallbackPassSetup& passSetup);
+        void AddPass(const char* passName, const PassSetup& passSetup);
 
     private:
         // resources can be inputs or outputs, so we'll make a mega-struct for now
