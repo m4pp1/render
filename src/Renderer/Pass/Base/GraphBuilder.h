@@ -16,6 +16,7 @@
 struct PipelineStateVariant;
 struct GraphPass;
 class Graph;
+struct Attachment;
 
 namespace GraphBuilder
 {
@@ -82,6 +83,7 @@ namespace GraphBuilder
         }
     };
 
+    // keep this for now, but mainly to reduce changes to Graph and GraphPass
     struct PassSetup
     {
     private:
@@ -159,7 +161,7 @@ namespace GraphBuilder
         void SetStencilTest(StencilTest stencilTest) { m_stencilTest = stencilTest; }
         void SetEnabledFlagPtr(bool* enabledFlagPtr) { m_enabledFlagPtr = enabledFlagPtr; }
 
-    private:
+    //private:
         struct Base
         {
             Base(const char** name, const size_t numNames)
@@ -250,6 +252,11 @@ namespace GraphBuilder
         };
 
     public:
+        // weird placeholder
+        struct PublicInputRef : public InputRef
+        {
+        };
+
         // slightly experimental derived classes: the Add*Output() helpers above have a lot of default parameters already.
         // it seems helpful if you can create the structures in locals then use methods to set any extra parmas, we'll see.
         struct ColorOutput : public OutputRef
@@ -304,5 +311,255 @@ namespace GraphBuilder
         bool                        m_stencilClear;
         const PipelineStateVariant* m_pipelineStateVariant;
         bool* m_enabledFlagPtr;
+    };
+}
+
+// general design goals
+// - more readable and modern render graph
+// - explicit declaration of inputs (also avoiding 'create if doesn't exist')
+//   as per the internals, we destinguish 1/ creation of resources 2/ referencing of resources (eg. subresources, certain Aspects)
+// - less monolithic pass setup
+// - 'create on the fly', rather than heavy queueing
+// - where possible 
+//   - use public data to reduce header size
+//   - use mandatory params where we need to encourage caller to think about requirements
+//   - make it possible to create majority of OutputRef/InputRef as temporaries
+//
+// PassSetup implementation
+// - want to be able to create passes as we go, 
+//   - means we fail early, ideally close to the cause
+//   - looking up previous passes becomes consistent, as they're all added to the same place
+// - however, to do that we need to know when we've finished initialising the Pass,
+//   which either requires separate: create pass, add inputs/outputs, add pass
+//   or we use a setup struct
+// - although using PassSetups becamse monolithic before, hopefully we can improve on that
+
+namespace GraphBuilder2
+{
+    enum class ResourceHandle { Invalid };
+    //enum class PassHandle { Invald };
+
+    class Builder;
+
+    //
+    // (this could move inside PassSetup, maybe with some ctors)
+    //
+
+    struct ViewData // an unpacked TextureViewData
+    {
+        uint32_t                m_numMips = 1;
+        uint32_t                m_baseMip = 0;
+        uint32_t                m_numLayers = 1;
+        uint32_t                m_baseLayer = 0;
+    };
+
+    //
+    // PassSetup and derived classes
+    //
+
+    class PassSetup
+    {
+    public:
+        PassSetup(const GraphNode::TemplateData& templateData)
+            : m_width(templateData.m_width)
+            , m_height(templateData.m_height)
+        {
+        }
+
+        // general pass properties
+        void SetSize(unsigned int width, unsigned int height) { m_width = width; m_height = height; }
+        void ReduceSize(int scale) { m_width /= scale; m_height /= scale; }
+
+        // outputs
+        struct OutputRef
+        {
+            OutputRef(ResourceHandle hResource, GraphBuilder::LoadOp loadOp)
+                : m_hResource(hResource)
+                , m_loadOp(loadOp) // vulkanspeak: "DontCare" means you will write all pixels, ie. no need to clear or load
+            {
+            }
+
+            ResourceHandle              m_hResource;
+            GraphBuilder::LoadOp        m_loadOp = GraphBuilder::LoadOp_DontCare;
+            BlendMode                   m_blendMode = BlendMode_None;
+            DeviceRenderTargetFormat    m_format = DeviceRenderTargetFormat_DefaultColourTarget;
+            glm::vec4*                  m_clearColour = nullptr;
+            ViewData                    m_viewData;
+        };
+        void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
+
+        bool                            m_isResult = false; // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
+        bool                            m_oneShot = false;
+        unsigned int                    m_depth = 1;
+
+    private:
+        // all outputs share the same dimensions (Vulkan FrameBuffer rules)
+        unsigned int                    m_width;
+        unsigned int                    m_height;
+
+        friend class Builder;
+        std::vector<OutputRef>          m_outputs;
+    };
+
+    class ShaderPassSetup : public PassSetup
+    {
+    public:
+        ShaderPassSetup(const GraphNode::TemplateData& templateData)
+            : PassSetup(templateData)
+        {
+        }
+
+        // general pass properties
+        void SetDynamicVertexData(GraphNode::VertexData* vertexData) { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
+        void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
+        void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
+
+        // inputs
+        enum class Aspect
+        {
+            Colour =    0x0001,
+            Depth =     0x0002,
+            Stencil =   0x0004,
+        };
+        struct InputRef
+        {
+            InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType)
+                : m_samplerName(samplerName)
+                , m_hResource(hResource)
+                , m_shaderType(shaderType)
+            {
+            }
+
+            const char*             m_samplerName;
+            ResourceHandle          m_hResource;
+            ShaderType              m_shaderType;
+
+            Aspect                  m_aspect = Aspect::Colour;
+
+            //bool                    m_forceLinear = false; // TODO can't remember if this should be a property of the Attachment or the AttachmentRef (ie. should this be here?)
+            bool                    m_skipDescriptorWrite = false;
+            TextureSamplerSetup*    m_samplerSetup = nullptr;
+
+            ViewData                m_viewData;
+        };
+        void AddInput(const InputRef& input) { m_inputs.push_back(input); }
+
+        // TODO: Custom samplers
+
+        GraphNode::Vertex*          m_constVertexData = nullptr;
+        bool                        m_depthTest = true; // Pipeline: could roll these 4 into a DepthStencilStateSetup and just pass that in. would also remove StencilTest enum
+        bool                        m_depthWrite = true;
+        GraphBuilder::StencilTest   m_stencilTest = GraphBuilder::StencilTest_None;
+        bool                        m_stencilClear = false;
+        const PipelineStateVariant* m_pipelineStateVariant = nullptr;
+        bool*                       m_enabledFlagPtr = nullptr;
+        
+    private:
+        friend class Builder;
+
+        GraphNode::VertexData*      m_dynamicVertexData = nullptr;
+        GraphBuilder::ShaderData    m_shaderData[num_ShaderType];
+       
+        std::vector<InputRef>       m_inputs;
+    };
+
+    class CallbackPassSetup : public PassSetup
+    {
+    public:
+        CallbackPassSetup(const GraphNode::TemplateData& templateData, int callbackID)
+            : PassSetup(templateData)
+            , m_callbackID(callbackID)
+        {
+        }
+
+    private:
+        friend class Builder;
+
+        int m_callbackID;
+    };
+
+    //
+    // Builder
+    //
+
+    // GraphNode will be passed a Builder& and this struct
+    struct BuilderParams
+    {
+        // global const
+        GraphNode::TemplateData m_templateData;
+
+        // global variables
+        GraphPass*              m_sourcePass;
+        GraphPass*              m_lastEnabledPass;
+
+        // per-GraphNode state
+        GraphNode*              m_callerNode;
+        bool                    m_isNewNode;
+        int                     m_numResultsAdded;
+        GraphPass*              m_resultPass;
+    };
+
+    // Builder class could be pure-virtual and implemented internally to hide some specifics
+    // - likely this will be called by a Graph method and will call back to that
+    class Builder
+    {
+    public:
+        Builder(Graph* graph, BuilderParams& builderParams);
+
+        // resources
+        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format); // TODO: probably we can default 'format', maybe even the others
+        ResourceHandle CreateDepthOutput(const char* name);
+        ResourceHandle CreateCPUOutput(const char* name);
+
+        ResourceHandle FindResourceByName(const char* name);
+
+        ResourceHandle CreateFileInput(const ShaderType shaderType, const char* filename, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr);
+        ResourceHandle CreateFileArrayInput(const ShaderType shaderType, const char** filenames, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr);
+
+        // passes
+        void AddShaderPass(const char* passName, const ShaderPassSetup& passSetup);
+        void AddCallbackPass(const char* passName, const CallbackPassSetup& passSetup);
+
+    private:
+        // resources can be inputs or outputs, so we'll make a mega-struct for now
+        enum class ResourceType
+        {
+            Attachment,
+            QueuedFileInput,
+        };
+        struct ResourceData
+        {
+            ResourceData(ResourceType resourceType, std::string resourceName)
+                : m_resourceType(resourceType)
+                , m_resourceName(resourceName)
+            {
+            }
+
+            ResourceType                m_resourceType;
+            std::string                 m_resourceName;
+
+            // Attachment: either created (immediately) through our CreateXOutput() methods, or through a FindResourceByName() call (note: latter uses contextual data, eg. last x)
+            Attachment*                 m_attachment;
+
+            // QueuedFileInput: created through CreateFileInput() methods (note: we haven't declared a struct for this, the resource won't be created until much later, in GraphPass::SetHashState(), anyway)
+            ShaderType                  m_shaderType;
+            bool                        m_forceLinear;
+            const TextureSamplerSetup*  m_samplerSetup; // stack issues?
+            std::vector<std::string>    m_inputFilenames;
+        };
+        std::vector<ResourceData> m_resources;
+
+    private:
+        Builder();
+
+        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, GraphBuilder::OutputType outputType);
+        ResourceHandle AddResource(const ResourceData& data);
+
+        void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup outPassSetup);
+        void Common_CreatePasss(const GraphBuilder::PassSetup& outPassSetup);
+
+    private:
+        Graph* m_graph;
+        BuilderParams& m_builderParams;
     };
 }

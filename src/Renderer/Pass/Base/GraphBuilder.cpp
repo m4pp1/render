@@ -1,0 +1,246 @@
+#include "stdafx.h"
+#include "Renderer/Pass/Base/GraphBuilder.h"
+#include "Renderer/Pass/Base/Graph.h" // currently only for GraphPass::m_name, but likely this class will become more callback based
+
+//
+//
+//
+
+namespace GraphBuilder2
+{
+    //
+    // i doubt GraphPasses param is final design, but it gives us some lookup mechanism
+    //
+
+    Builder::Builder(Graph* graph, BuilderParams& builderParams)
+        : m_graph(graph)
+        , m_builderParams(builderParams)
+    {
+    }
+
+    //
+    //
+    //
+
+    ResourceHandle Builder::AddResource(const ResourceData& data)
+    {
+        int handle = m_resources.size();
+        m_resources.push_back(data);
+        return (ResourceHandle)handle;
+    }
+
+    ResourceHandle Builder::CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format)
+    {
+        return CreateGenericOutput(name, format, numMips, numLayers, GraphBuilder::OutputType::Default);
+    }
+
+    ResourceHandle Builder::CreateDepthOutput(const char* name)
+    {
+        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, 1, 1, GraphBuilder::OutputType::Depth);
+    }
+
+    ResourceHandle Builder::CreateCPUOutput(const char* name)
+    {
+        return CreateGenericOutput(name, DeviceRenderTargetFormat_DefaultColourTarget, 1, 1, GraphBuilder::OutputType::CPU);
+    }
+
+    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, GraphBuilder::OutputType outputType)
+    {
+        ResourceData data(ResourceType::Attachment, name);
+
+        data.m_attachment = m_graph->Attach_CreateAndAddAttachment(
+            name, 
+            format, 
+            m_builderParams.m_templateData.m_width,
+            m_builderParams.m_templateData.m_height,
+            1, // TODO: ?
+            numMips,
+            numLayers,
+            outputType);
+
+        return AddResource(data);
+    }
+
+    //
+    //
+    //
+
+    ResourceHandle Builder::FindResourceByName(const char* name)
+    {
+        ResourceData data(ResourceType::Attachment, name);
+
+        // check if previously added
+        for (int resourceIndex = 0; resourceIndex < m_resources.size(); ++resourceIndex)
+        {
+            const ResourceData& resource = m_resources[resourceIndex];
+            if (resource.m_resourceType == ResourceType::Attachment)
+                if (resource.m_resourceName == name)
+                    return (ResourceHandle)resourceIndex;
+        }
+
+        // create new resource
+        data.m_attachment = m_graph->Attach_FindAttachmentByName(name, m_builderParams.m_sourcePass, m_builderParams.m_lastEnabledPass);
+        assert(data.m_attachment);
+
+        return AddResource(data);
+    }
+
+    //
+    //
+    //
+
+    ResourceHandle Builder::CreateFileInput(const ShaderType shaderType, const char* filename, const bool forceLinear, const TextureSamplerSetup* samplerSetup)
+    {
+        ResourceData data(ResourceType::QueuedFileInput, "dummy");
+        data.m_shaderType = shaderType;
+        data.m_forceLinear = forceLinear;
+        data.m_samplerSetup = samplerSetup;
+
+        data.m_inputFilenames.push_back(filename);
+
+        return AddResource(data);
+    }
+
+    ResourceHandle Builder::CreateFileArrayInput(const ShaderType shaderType, const char** filenames, const size_t numNames, const bool forceLinear, const TextureSamplerSetup* samplerSetup)
+    {
+        ResourceData data(ResourceType::QueuedFileInput, "dummy");
+        data.m_shaderType = shaderType;
+        data.m_forceLinear = forceLinear;
+        data.m_samplerSetup = samplerSetup;
+
+        for (size_t i = 0; i < numNames; ++i)
+            data.m_inputFilenames.push_back(filenames[i]);
+
+        return AddResource(data);
+    }
+
+    //
+    //
+    //
+
+    void Builder::CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup outPassSetup)
+    {
+        for (const PassSetup::OutputRef& inRef : inPassSetup.m_outputs)
+        {
+            const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
+            assert(inRes.m_resourceType == ResourceType::Attachment);
+
+            // workaround: we can't call AddColourOutput(), AddDepthOutput(), AddCPUOutput() or even AddPrebuiltOutput() because we've already created the output
+            // but since Graph::Attach_AddPassSetup() calls Attach_FindAttachmentByName() anyway, we should be ok
+            GraphBuilder::PassSetup::OutputRef outRef(
+                inRes.m_resourceName.c_str(),
+                (GraphBuilder::OutputType)-1, // forcibly pass garbage
+                inRef.m_blendMode,
+                inRef.m_loadOp,
+                inRef.m_format,
+                inRef.m_clearColour ? inRef.m_clearColour : nullptr,
+                inRef.m_viewData.m_numMips,
+                inRef.m_viewData.m_baseMip,
+                inRef.m_viewData.m_numLayers,
+                inRef.m_viewData.m_baseLayer);
+            outPassSetup.AddPrebuiltOutput(outRef);
+        }
+    }
+
+    void Builder::AddShaderPass(const char* passName, const ShaderPassSetup& inPassSetup)
+    {
+        GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
+        CommonSetupOutputs(inPassSetup, outPassSetup);
+
+        for (const ShaderPassSetup::InputRef& inRef : inPassSetup.m_inputs)
+        {
+            const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
+            switch (inRes.m_resourceType)
+            {
+            case ResourceType::Attachment:
+                {
+                    // Add[Colour|Depth|CPU]Output()
+                    ShaderPassSetup::Aspect inAspect = (ShaderPassSetup::Aspect)0;
+                    switch (inRes.m_attachment->m_type)
+                    {
+                    case GraphBuilder::OutputType::Default:
+                    case GraphBuilder::OutputType::CPU:
+                        inAspect = ShaderPassSetup::Aspect::Colour;
+                        break;
+                    case GraphBuilder::OutputType::Depth:
+                        inAspect = (ShaderPassSetup::Aspect)((int)ShaderPassSetup::Aspect::Depth | (int)ShaderPassSetup::Aspect::Stencil);
+                        break;
+                    }
+                    assertm((int)inRef.m_aspect & (int)inAspect, "requested aspect not supported by attachment");
+
+                    switch (inRef.m_aspect)
+                    {
+                    case ShaderPassSetup::Aspect::Colour:
+                        outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), inRef.m_viewData.m_baseMip, inRef.m_viewData.m_baseLayer);
+                        break;
+                    case ShaderPassSetup::Aspect::Depth:
+                        outPassSetup.AddFragDepthPassInput(inRef.m_samplerName,inRes.m_resourceName.c_str(), inRef.m_skipDescriptorWrite);
+                        break;
+                    case ShaderPassSetup::Aspect::Stencil:
+                        outPassSetup.AddFragStencilPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str());
+                        break;
+                    }
+                }
+                break;
+
+            case ResourceType::QueuedFileInput:
+                // in: CreateFileInput() and CreateFileArrayInput()
+                if (inRes.m_inputFilenames.size() == 1)
+                {
+                    switch (inRef.m_shaderType)
+                    {
+                    case ShaderType_Vert:
+                        outPassSetup.AddVertFileInput(inRef.m_samplerName, inRes.m_inputFilenames[0].c_str(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        break;
+
+                    case ShaderType_Frag:
+                        outPassSetup.AddFragFileInput(inRef.m_samplerName, inRes.m_inputFilenames[0].c_str(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        break;
+                    }
+                }
+                else
+                {
+                    std::vector<const char*> inNames;
+                    for (const std::string& inName : inRes.m_inputFilenames)
+                        inNames.push_back(inName.c_str());
+
+                    switch (inRef.m_shaderType)
+                    {
+                    case ShaderType_Vert:
+                        outPassSetup.AddFragFileArrayInput(inRef.m_samplerName, inNames.data(), inNames.size(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        break;
+
+                    case ShaderType_Frag:
+                        outPassSetup.AddFragFileArrayInput(inRef.m_samplerName, inNames.data(),inNames.size(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        break;
+                    }
+                }
+                break;
+            }
+        }
+
+        Common_CreatePasss(outPassSetup);
+    }
+
+    void Builder::AddCallbackPass(const char* passName, const CallbackPassSetup& inPassSetup)
+    {
+        GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
+        CommonSetupOutputs(inPassSetup, outPassSetup);
+
+        outPassSetup.SetRenderCallback(inPassSetup.m_callbackID);
+
+        Common_CreatePasss(outPassSetup);
+    }
+
+    void Builder::Common_CreatePasss(const GraphBuilder::PassSetup& outPassSetup)
+    {
+        GraphPass* newPass = m_graph->Attach_AddPassSetup(
+            outPassSetup,
+            m_builderParams.m_sourcePass,
+            m_builderParams.m_lastEnabledPass,
+            m_builderParams.m_callerNode,
+            m_builderParams.m_isNewNode);
+
+        m_graph->Attach_PostAddUpdateBuilderParams(outPassSetup, newPass, m_builderParams);
+    }
+}

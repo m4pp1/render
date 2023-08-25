@@ -27,6 +27,7 @@ class Texture;
 //struct ShadowCallback;
 
 namespace GraphBuilder { struct PassSetup; }
+namespace GraphBuilder2 { class Builder; struct BuilderParams; }
 
 class GraphNode : public TweakClass
 {
@@ -99,6 +100,7 @@ public:
     // (all methods act on the entire Pass unless "SubPass" is part of the method name)
     //
 
+    virtual bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) { return false; } // alternative to GatherPassSetups(), called first
     virtual void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) = 0;
 
     virtual void Attach(Device* device) {}

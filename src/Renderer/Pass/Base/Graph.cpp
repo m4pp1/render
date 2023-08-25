@@ -8,6 +8,7 @@
 
 //#define DEBUG_DUMP_NEED_NEXT_OUTPUTS
 //#define PROFILE_LOG_RECALC_TIME
+#define USE_BUILDER
 
 const size_t MaxTempAttachments = 8; // arbitrary number, just need a fixed size array
 
@@ -29,9 +30,16 @@ void Graph::Attach(Device* device)
 {
     //Attach_CreateDepthStencil(device);
 
+    // this gets the scaled resolution, ultimately we may need something like Pass::GetNeedsNativeResolution() to force this
     GraphNode::TemplateData templateData;
     templateData.m_width = device->GetWidth();
     templateData.m_height = device->GetHeight();
+
+    GraphBuilder2::BuilderParams builderParams;
+    builderParams.m_templateData = templateData;
+    builderParams.m_sourcePass = nullptr;
+    builderParams.m_lastEnabledPass = nullptr;
+    GraphBuilder2::Builder builder(this, builderParams);
 
     GraphPass* sourcePass = nullptr;
     for (GraphNode* node : m_nodes)
@@ -39,8 +47,8 @@ void Graph::Attach(Device* device)
         node->Attach(device);
         node->AttachToGraph(this);
 
-        //if (node->IsEnabled()) // TODO: #StaticPassRelic
-            sourcePass = Attach_AddNode(device, node, sourcePass);
+        //if (node->IsEnabled()) // TODO: #StaticPassRelic << 'lastEnabledPass' is therefore technically wrong
+            sourcePass = Attach_AddNode(device, node, sourcePass, builder, builderParams);
     }
 
     Attach_SetPresentFlags();
@@ -56,38 +64,50 @@ void Graph::Attach(Device* device)
 //    m_depthStencil = device->CreateDepthBuffer(ResourceName("DepthStencil"), device->GetWidth(), device->GetHeight());
 //}
 
-GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sourcePass)
+GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sourcePass, GraphBuilder2::Builder& builder, GraphBuilder2::BuilderParams& builderParams)
 {
     assert(!m_attached);
 
-    // this gets the scaled resolution, ultimately we may need something like Pass::GetNeedsNativeResolution() to force this
-    GraphNode::TemplateData templateData;
-    templateData.m_width  = device->GetWidth();
-    templateData.m_height = device->GetHeight();
+    builderParams.m_callerNode = node;
+    builderParams.m_isNewNode = true;
+    builderParams.m_numResultsAdded = 0;
+    builderParams.m_resultPass = nullptr;
+    builderParams.m_sourcePass = sourcePass;
+    builderParams.m_lastEnabledPass = sourcePass;
 
     std::vector<GraphBuilder::PassSetup> passSetups;
-    node->GatherPassSetups(templateData, passSetups);
-
-    GraphPass* lastEnabledPass = sourcePass;
-    GraphPass* outputPass = nullptr;
-    bool isNewEffect = true;
-    size_t numResult = 0;
-    for (const GraphBuilder::PassSetup& passSetup : passSetups)
+#ifdef USE_BUILDER
+    if (node->Build(builder, builderParams))
     {
-        GraphPass* newPass = Attach_AddPassSetup(passSetup, sourcePass, lastEnabledPass, node, isNewEffect);
-
-        if (passSetup.m_isResult)
-        {
-            numResult++;
-            outputPass = newPass;
-        }
-
-        lastEnabledPass = newPass;
-        isNewEffect = false;
+        // Build() will have caused callbacks to this class, nothing else to do
     }
-    assertm(numResult == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
+    else
+#endif
+    {
+        node->GatherPassSetups(builderParams.m_templateData, passSetups);
 
-    return outputPass;
+        for (const GraphBuilder::PassSetup& passSetup : passSetups)
+        {
+            GraphPass* newPass = Attach_AddPassSetup(passSetup, sourcePass, builderParams.m_lastEnabledPass, node, builderParams.m_isNewNode);
+            Attach_PostAddUpdateBuilderParams(passSetup, newPass, builderParams);
+        }
+    }
+    assertm(builderParams.m_numResultsAdded == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
+
+    builderParams.m_sourcePass = builderParams.m_resultPass;
+    return builderParams.m_resultPass; // return value is becoming fairly redundant, shuold use 'builderParams.m_sourcePass' instead
+}
+
+void Graph::Attach_PostAddUpdateBuilderParams(const GraphBuilder::PassSetup& passSetup, GraphPass* newPass, GraphBuilder2::BuilderParams& builderParams)
+{
+    if (passSetup.m_isResult)
+    {
+        builderParams.m_numResultsAdded++;//numResult++;
+        builderParams.m_resultPass = newPass;//outputPass = newPass;
+    }
+
+    builderParams.m_lastEnabledPass = newPass;
+    builderParams.m_isNewNode = false;
 }
 
 GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect)
@@ -120,16 +140,15 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, 
         Attachment* attachment = Attach_FindAttachmentByName(outputName, sourcePass, lastEnabledPass);
         if (!attachment)
         {
-            attachment = new Attachment(outputName); // TODO: should pass below to ctor
-            attachment->m_renderTargetFormat = outputRef.m_format;
-            attachment->m_width = passSetup.m_width;
-            attachment->m_height = passSetup.m_height;
-            attachment->m_depth = passSetup.m_depth;
-            attachment->m_numMips = outputRef.m_numMips;
-            attachment->m_numLayers = outputRef.m_numLayers;
-            attachment->m_type = outputRef.m_type;
-
-            m_attachments.push_back(attachment);
+            attachment = Attach_CreateAndAddAttachment(
+                outputName,
+                outputRef.m_format,
+                passSetup.m_width,
+                passSetup.m_height,
+                passSetup.m_depth,
+                outputRef.m_numMips,
+                outputRef.m_numLayers,
+                outputRef.m_type);
         }
 
         AttachmentRef* attachmentRef = &pass->m_attachmentRefs[pass->m_numAttachmentRefs++];
@@ -272,6 +291,23 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, 
 
     m_passes.push_back(pass);
     return pass;
+}
+
+Attachment* Graph::Attach_CreateAndAddAttachment(const char* outputName, DeviceRenderTargetFormat format, uint width, uint height, uint depth, uint numMips, uint numLayers, GraphBuilder::OutputType outputType)
+{
+    Attachment* attachment = new Attachment(outputName); // TODO: should pass below to ctor
+   
+    attachment->m_renderTargetFormat = format;
+    attachment->m_width = width;
+    attachment->m_height = height;
+    attachment->m_depth = depth;
+    attachment->m_numMips = numMips;
+    attachment->m_numLayers = numLayers;
+    attachment->m_type = outputType;
+
+    m_attachments.push_back(attachment);
+
+    return attachment;
 }
 
 Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourcePass, GraphPass* lastEnabledPass)
