@@ -25,7 +25,7 @@ constexpr GBufferNormals gGBufferNormals = GBufferNormals_U8;
 constexpr bool gU8Specular = true; // else float
 
 // debug: write positions to their own buffer (purely for testing)
-const bool DebugWritePosBuffer = false;
+const bool DebugWritePosBuffer = false; // TODO: this will fail when building the reflection variant as nothing has set the pipeline stack
 
 // TODO: default clear colour is silly :P
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
@@ -228,7 +228,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     if (m_deferredLightingType == DeferredLightingType_Tiled)
         m_tiledLighting.AddMainPassSetups(m_data, builder);
     else
-        assert(false);//m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, passSetups, Callback_StencilResolve);
+        m_stencilLighting.AddMainPassSetups(GetName(), m_data, builder, Callback_StencilResolve);
 
     // transparent pass
     {

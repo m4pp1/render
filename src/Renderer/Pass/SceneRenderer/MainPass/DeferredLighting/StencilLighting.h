@@ -12,6 +12,7 @@ class StencilLighting
 public:
     StencilLighting();
 
+    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, GraphBuilder2::Builder& builder, const int postCallbackID);
     void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int postCallbackID);
 
     void Attach(Device* device);
