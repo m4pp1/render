@@ -433,8 +433,12 @@ void DebugGraphNode::PreRenderSubPass(Device* device, const std::vector<Texture*
     if (m_texture)
     {
         Texture* drawTexture = m_texture;
+        int textureLayer = m_textureLayer;
         if (m_texture->GetType() == Texture::DepthBuffer)
+        {
             drawTexture = inputTextures[0];
+            textureLayer = 0;
+        }
 
         #if 0
         float sizeY = 0.5f;
@@ -445,7 +449,7 @@ void DebugGraphNode::PreRenderSubPass(Device* device, const std::vector<Texture*
         #endif
         glm::vec2 offset(-1.0f + (size.x), 1.0f - (size.y + m_borderTop));
         //float offset = -1.0f + (textureSize / 2.0f);
-        DebugQuad::Queue(drawTexture, glm::vec2(offset), size, m_textureLayer);
+        DebugQuad::Queue(drawTexture, glm::vec2(offset), size, textureLayer);
 
         m_buttonMin = offset - size;
         m_buttonMax = offset + size;
