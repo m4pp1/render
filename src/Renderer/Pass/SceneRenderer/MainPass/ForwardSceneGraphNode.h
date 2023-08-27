@@ -35,11 +35,17 @@ protected:
     // new
     bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override
     {
-        GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(GetName(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+        GraphBuilder2::Builder::OutputScale outputScale;
+        outputScale.m_builderParamsDivisor = m_downscale;
+
+        GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(GetName(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
 
         // could use builder.GetDepth(), or pass BuildParams and it's one of the globals
         // also for the shadow scene, when we have parallelism, it should use it's own depth buffer
+        // [EDIT]: it does, use m_depthName
         GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+        if (m_depthName != GraphBuilder::PassSetup::AttachmentNameDepth)
+            hDepth = builder.CreateDepthOutput(m_depthName, &outputScale);
 
         GraphBuilder2::PassSetup setup(builderParams.m_templateData);
         GraphBuilder::LoadOp loadOp = HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear;
@@ -47,7 +53,7 @@ protected:
         setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, loadOp));
         setup.m_isResult = true;
         setup.m_stencilClear = true; // also force depth clear # TODO: afaics GraphPass::SetStateHash() is what would use this, but the code is #if'd out
-        setup.ReduceSize(m_downscale);
+        ///setup.ReduceSize(m_downscale); [obsolete]
         setup.m_pipelineStateVariant = &m_pipelineStateVariant;
         setup.m_callbackID = 0;
 

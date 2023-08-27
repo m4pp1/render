@@ -490,7 +490,7 @@ namespace GraphBuilder2
         struct OutputScale // hopefully this should render PassSetup's templateData use redundant, as it's very weird (scale should be a property of the output, not the pass)
         {
             bool    m_fromBuilderParams = true;
-            float   m_builderParamsScale = 1.0f;
+            float   m_builderParamsDivisor = 1.0f;
             uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
         };
         ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr); // TODO: probably we can default 'format' to DeviceRenderTargetFormat_DefaultColourTarget, maybe even the others

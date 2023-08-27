@@ -9,7 +9,7 @@
 class Graph : public GraphNode::ToggledCallbackClass, public DeviceAttachable
 {
 public:
-    Graph(const ResourceName& name);
+    Graph(const ResourceName& name, const bool halfResGBufferHack);
     ~Graph();
     
     void Setup_AddNode(GraphNode* node) { assert(node); m_nodes.push_back(node); }
@@ -52,6 +52,7 @@ private:
     #endif
     std::vector<GraphNode*>         m_nodes;
     bool                            m_attached;
+    bool                            m_halfResGBufferHack;
 
     // attachment
     std::vector<Attachment*>        m_attachments;

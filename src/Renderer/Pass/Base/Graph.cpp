@@ -12,8 +12,9 @@
 
 const size_t MaxTempAttachments = 8; // arbitrary number, just need a fixed size array
 
-Graph::Graph(const ResourceName& name)
+Graph::Graph(const ResourceName& name, const bool halfResGBufferHack)
     : m_attached(false)
+    , m_halfResGBufferHack(halfResGBufferHack)
 {
 #ifdef DEBUG_USE_OBJECT_NAMES
     m_name = name.m_text;
@@ -45,11 +46,20 @@ void Graph::Attach(Device* device)
     // previous design was 'create on demand', ie. Graph::Attach_AddPassSetup() calls Attach_FindAttachmentByName() then if it fails calls Attach_CreateAndAddAttachment().
     // i'd like the new design to be explicit, so let's create things which genuinely should exist first
     {
+        uint w = templateData.m_width;
+        uint h = templateData.m_height;
+
+        // >> another 'create on demand' case. the depth buffer would have been created with the deferred pass, so it would have inherited its scale.
+        //    this only arises when DEVICE_USE_DOWNSCALE isn't defined, and [see RenderApplication::UseGBufferOnlyHalfRes()]
+        if (m_halfResGBufferHack)
+            w /= 2, h /= 2;
+        // <<
+
         // create global depth buffer
         Attach_CreateAndAddAttachment(
             GraphBuilder::PassSetup::AttachmentNameDepth, 
             num_DeviceRenderTargetFormat, 
-            templateData.m_width, templateData.m_height, 1, 
+            w, h, 1, 
             1, 1, 
             GraphBuilder::OutputType::Depth);
     }

@@ -160,18 +160,20 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 
     DeviceRenderTargetFormat specularFormat = gU8Specular ? DeviceRenderTargetFormat_ARGB_U8_Linear : DeviceRenderTargetFormat_DefaultColourTarget;
 
+    GraphBuilder2::Builder::OutputScale outputScale;///
+    outputScale.m_builderParamsDivisor = m_downscale;
     m_data.m_hDepth = builder.FindResourceByName(m_depthName);
-    m_data.m_hOutput = builder.CreateColourOutput(m_outputName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget); // not written until lighting resolve
+    m_data.m_hOutput = builder.CreateColourOutput(m_outputName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale); // not written until lighting resolve
 
-    m_data.m_hDiffuse = builder.CreateColourOutput(m_diffuseName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
-    m_data.m_hSpecular = builder.CreateColourOutput(m_specularName.c_str(), 1, 1, specularFormat);
-    m_data.m_hNormal = builder.CreateColourOutput(m_normalName.c_str(), 1, 1, normalsFormat);
+    m_data.m_hDiffuse = builder.CreateColourOutput(m_diffuseName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+    m_data.m_hSpecular = builder.CreateColourOutput(m_specularName.c_str(), 1, 1, specularFormat, &outputScale);
+    m_data.m_hNormal = builder.CreateColourOutput(m_normalName.c_str(), 1, 1, normalsFormat, &outputScale);
 
     if (m_writeVelocity)
-        m_data.m_hVelocity = builder.CreateColourOutput(m_velocityName.c_str(), 1, 1, m_velocityRenderTargetFormat);
+        m_data.m_hVelocity = builder.CreateColourOutput(m_velocityName.c_str(), 1, 1, m_velocityRenderTargetFormat, &outputScale);
 
     if (DebugWritePosBuffer)
-        m_data.m_hPosition = builder.CreateColourOutput(m_positionName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+        m_data.m_hPosition = builder.CreateColourOutput(m_positionName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
 
     char passName[256];
 
@@ -190,7 +192,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
         }
         setup.m_callbackID = Callback_SkyBox;
         setup.m_stencilClear = true; // also force depth clear
-        setup.ReduceSize(m_downscale); // fix: first reference of depth. for deferred pass, we'll need depth to be same size as other attachments [TODO: we don't work off "first reference" fixme]
+        ///setup.ReduceSize(m_downscale); // fix: first reference of depth. for deferred pass, we'll need depth to be same size as other attachments [TODO: we don't work off "first reference" fixme]
 
         sprintf(passName, "%s-skybox", GetName());
         builder.AddPass(passName, setup);
@@ -218,7 +220,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
             setup.AddOutput(velocityOutput);
         }
         setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, GraphBuilder::LoadOp_Load));
-        setup.ReduceSize(m_downscale);
+        ///setup.ReduceSize(m_downscale);
 
         sprintf(passName, "%s-opaque", GetName());
         builder.AddPass(passName, setup);

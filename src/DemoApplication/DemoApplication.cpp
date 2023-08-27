@@ -325,7 +325,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         //m_mainView->SetViewName("MainView");
         //#endif
 
-        m_graph = new Graph(ResourceName("main"));
+        m_graph = new Graph(ResourceName("main"), UseGBufferOnlyHalfRes());
         m_device->RegisterAttachable(m_graph);
 
 #ifdef USE_STUB_PASS

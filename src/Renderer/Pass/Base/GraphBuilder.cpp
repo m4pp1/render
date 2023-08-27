@@ -61,9 +61,9 @@ namespace GraphBuilder2
         {
             if (outputScale->m_fromBuilderParams)
             {
-                sx *= outputScale->m_builderParamsScale;
-                sy *= outputScale->m_builderParamsScale;
-                sz *= outputScale->m_builderParamsScale;
+                sx /= outputScale->m_builderParamsDivisor;
+                sy /= outputScale->m_builderParamsDivisor;
+                // scaling z feels like a bad idea ;)
             }
             else
             {
