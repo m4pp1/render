@@ -56,10 +56,10 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     m_hTile = builder.CreateCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear, &outputScale);
 
     GraphBuilder2::PassSetup setup(builder);
-    // >> TODO: kill this interface. the scales aren't being used anyway :P
+    #ifdef ALLOW_GRAPH_BUILDER_2_SIZE // >> TODO: kill this interface. the scales aren't being used anyway :P
     setup.SetSize(m_tilesX, m_tilesY); // TODO: m_depth as optional third param?
     setup.m_depth = m_tilesZ;
-    // <<
+    #endif // <<
     setup.m_callbackID = preCallbackID;
     setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_hTile, GraphBuilder::LoadOp_DontCare));
 
