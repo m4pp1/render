@@ -75,7 +75,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
 
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
-        passSetup.SetPipelineStateVariant(data.m_applyPassPipelineStateVariant); // we *could* do this manually
+        passSetup.SetPipelineStateVariant(*data.m_applyPassPipelineStateVariant); // we *could* do this manually
         passSetups.push_back(passSetup);
     }
 

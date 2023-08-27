@@ -3,7 +3,7 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
 
-void ShadowCallback::ApplyToSubPassSetup(GraphBuilder2::Builder& builder, GraphBuilder2::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
+void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder2::Builder& builder, GraphBuilder2::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
@@ -21,7 +21,7 @@ void ShadowCallback::ApplyToSubPassSetup(GraphBuilder2::Builder& builder, GraphB
 #endif
 }
 
-void ShadowCallback::ApplyToSubPassSetup(GraphBuilder::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
+void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
     // note: no custom sampler, the one from ShadowSceneRendererPass is used

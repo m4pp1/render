@@ -52,7 +52,7 @@ protected:
         setup.m_callbackID = 0;
 
         if (m_shadowCallback)
-            m_shadowCallback->ApplyToSubPassSetup(builder, setup, m_pipelineStateVariant);
+            m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, setup, m_pipelineStateVariant);
 
         builder.AddPass(GetName(), setup);
 
@@ -66,7 +66,7 @@ protected:
         GraphBuilder::PassSetup setup(templateData, GetName());
 
         if (m_shadowCallback)
-            m_shadowCallback->ApplyToSubPassSetup(setup, m_pipelineStateVariant);
+            m_shadowCallback->ApplyToSubPassSetupAndVariant(setup, m_pipelineStateVariant);
 
         setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear);
         setup.AddDepthOutput(m_depthName);

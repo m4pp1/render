@@ -133,18 +133,136 @@ void DeferredSceneGraphNode::SetupGenericOutputPass(GraphBuilder::PassSetup& pas
     passSetup.ReduceSize(m_downscale);
 }
 
+bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    // GatherPassSetups()
+    m_data.m_applyPassPipelineStateVariant = &m_applyPassPipelineStateVariant;
+    m_data.m_debugWritePosBuffer = DebugWritePosBuffer;
+    m_data.m_shadowCallback = m_shadowCallback;
+
+    #if 0 // these are hopefully redundant
+    m_data.m_diffuseName = m_diffuseName.c_str();
+    m_data.m_specularName = m_specularName.c_str();
+    m_data.m_normalName = m_normalName.c_str();
+    m_data.m_depthName = m_depthName;
+    m_data.m_outputName = m_outputName.c_str();
+    #endif
+
+    //
+    DeviceRenderTargetFormat normalsFormat;
+    if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
+        normalsFormat = DeviceRenderTargetFormat_RG_U16_Float;
+    else if (gGBufferNormals == GBufferNormals_Float)
+        normalsFormat = DeviceRenderTargetFormat_DefaultColourTarget;
+    else
+        normalsFormat = DeviceRenderTargetFormat_ARGB_U8_Linear;
+
+    DeviceRenderTargetFormat specularFormat = gU8Specular ? DeviceRenderTargetFormat_ARGB_U8_Linear : DeviceRenderTargetFormat_DefaultColourTarget;
+
+    m_data.m_hDepth = builder.FindResourceByName(m_depthName);
+    m_data.m_hOutput = builder.CreateColourOutput(m_outputName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget); // not written until lighting resolve
+
+    m_data.m_hDiffuse = builder.CreateColourOutput(m_diffuseName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+    m_data.m_hSpecular = builder.CreateColourOutput(m_specularName.c_str(), 1, 1, specularFormat);
+    m_data.m_hNormal = builder.CreateColourOutput(m_normalName.c_str(), 1, 1, normalsFormat);
+
+    if (m_writeVelocity)
+        m_data.m_hVelocity = builder.CreateColourOutput(m_velocityName.c_str(), 1, 1, m_velocityRenderTargetFormat);
+
+    if (DebugWritePosBuffer)
+        m_data.m_hPosition = builder.CreateColourOutput(m_positionName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+
+    char passName[256];
+
+    // GatherPassSetups()
+    // skybox (or clear) pass
+    // note: writes directly to output (resolve) buffer because we don't want lighting
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hOutput, HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, GraphBuilder::LoadOp_DontCare));
+        if (m_writeVelocityInSkyBox)
+        {
+            GraphBuilder2::PassSetup::OutputRef velocityOutput(m_data.m_hVelocity, GraphBuilder::LoadOp_DontCare);
+            velocityOutput.m_clearColour = &VelocityClearColour;
+            setup.AddOutput(velocityOutput);
+        }
+        setup.m_callbackID = Callback_SkyBox;
+        setup.m_stencilClear = true; // also force depth clear
+        setup.ReduceSize(m_downscale); // fix: first reference of depth. for deferred pass, we'll need depth to be same size as other attachments [TODO: we don't work off "first reference" fixme]
+
+        sprintf(passName, "%s-skybox", GetName());
+        builder.AddPass(passName, setup);
+    }
+
+    // optional 'light binning'
+    if (m_deferredLightingType == DeferredLightingType_Tiled)
+        m_tiledLighting.AddEarlyPassSetup(builder, Callback_GenerateTiliedLighting);
+
+    // render opaque objects to gbuffer << i'm just going to inline SetupGenericOutputPass()
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder::LoadOp loadOp = DebugClearGBuffer ? GraphBuilder::LoadOp_Clear : GraphBuilder::LoadOp_DontCare;
+
+        setup.m_callbackID = Callback_Opaque;
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDiffuse, loadOp));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hSpecular, loadOp));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hNormal, loadOp));
+        if (DebugWritePosBuffer)
+            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hPosition, loadOp));
+        if (m_writeVelocity)
+        {
+            GraphBuilder2::PassSetup::OutputRef velocityOutput(m_data.m_hVelocity, m_writeVelocityInSkyBox ? GraphBuilder::LoadOp_Load : loadOp);
+            velocityOutput.m_clearColour = &VelocityClearColour;
+            setup.AddOutput(velocityOutput);
+        }
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, GraphBuilder::LoadOp_Load));
+        setup.ReduceSize(m_downscale);
+
+        sprintf(passName, "%s-opaque", GetName());
+        builder.AddPass(passName, setup);
+    }
+
+    // main lighting passes
+    if (m_deferredLightingType == DeferredLightingType_Tiled)
+        m_tiledLighting.AddMainPassSetups(m_data, builder);
+    else
+        assert(false);//m_stencilLighting.AddMainPassSetups(GetName(), data, templateData, passSetups, Callback_StencilResolve);
+
+    // transparent pass
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hOutput, GraphBuilder::LoadOp_Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, GraphBuilder::LoadOp_Load));
+        setup.m_callbackID = Callback_Transparent;
+        setup.m_isResult = true;
+
+        sprintf(passName, "%s-transparent", GetName());
+        builder.AddPass(passName, setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
+
 void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     char passName[256];
 
-    DeferredPassSetupData data(m_applyPassPipelineStateVariant);
+    DeferredPassSetupData data;
+    data.m_applyPassPipelineStateVariant = &m_applyPassPipelineStateVariant;
+    data.m_debugWritePosBuffer = DebugWritePosBuffer;
     data.m_diffuseName = m_diffuseName.c_str();
     data.m_specularName = m_specularName.c_str();
     data.m_normalName = m_normalName.c_str();
     data.m_depthName = m_depthName;
     data.m_shadowCallback = m_shadowCallback;
     data.m_outputName = m_outputName.c_str();
-    data.m_debugWritePosBuffer = DebugWritePosBuffer;
 
     // skybox (or clear) pass
     // note: writes directly to output (resolve) buffer because we don't want lighting

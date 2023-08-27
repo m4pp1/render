@@ -8,6 +8,11 @@
 
 namespace GraphBuilder2
 {
+    PassSetup::PassSetup(const Builder& builder)
+        : PassSetup(builder.GetParams().m_templateData)
+    {
+    }
+
     //
     // i doubt GraphPasses param is final design, but it gives us some lookup mechanism
     //
@@ -29,31 +34,51 @@ namespace GraphBuilder2
         return (ResourceHandle)handle;
     }
 
-    ResourceHandle Builder::CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format)
+    ResourceHandle Builder::CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const OutputScale* outputScale)
     {
-        return CreateGenericOutput(name, format, numMips, numLayers, GraphBuilder::OutputType::Default);
+        return CreateGenericOutput(name, format, numMips, numLayers, outputScale, GraphBuilder::OutputType::Default);
     }
 
-    ResourceHandle Builder::CreateDepthOutput(const char* name)
+    ResourceHandle Builder::CreateDepthOutput(const char* name, const OutputScale* outputScale)
     {
-        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, 1, 1, GraphBuilder::OutputType::Depth);
+        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, 1, 1, outputScale, GraphBuilder::OutputType::Depth);
     }
 
-    ResourceHandle Builder::CreateCPUOutput(const char* name)
+    ResourceHandle Builder::CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale)
     {
-        return CreateGenericOutput(name, DeviceRenderTargetFormat_DefaultColourTarget, 1, 1, GraphBuilder::OutputType::CPU);
+        return CreateGenericOutput(name, format, 1, 1, outputScale, GraphBuilder::OutputType::CPU);
     }
 
-    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, GraphBuilder::OutputType outputType)
+    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, GraphBuilder::OutputType outputType)
     {
         ResourceData data(ResourceType::Attachment, name);
+
+        uint sx = m_builderParams.m_templateData.m_width;
+        uint sy = m_builderParams.m_templateData.m_height;
+        uint sz = 1;
+
+        if (outputScale)
+        {
+            if (outputScale->m_fromBuilderParams)
+            {
+                sx *= outputScale->m_builderParamsScale;
+                sy *= outputScale->m_builderParamsScale;
+                sz *= outputScale->m_builderParamsScale;
+            }
+            else
+            {
+                sx = outputScale->m_sizeX;
+                sy = outputScale->m_sizeY;
+                sz = outputScale->m_sizeZ;
+            }
+        }
 
         data.m_attachment = m_graph->Attach_CreateAndAddAttachment(
             name, 
             format, 
-            m_builderParams.m_templateData.m_width,
-            m_builderParams.m_templateData.m_height,
-            1, // TODO: ?
+            sx,
+            sy,
+            sz,
             numMips,
             numLayers,
             outputType);
@@ -196,7 +221,7 @@ namespace GraphBuilder2
                     switch (inRef.m_aspect)
                     {
                     case PassSetup::Aspect::Colour:
-                        outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), inRef.m_viewData.m_baseMip, inRef.m_viewData.m_baseLayer);
+                        outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), inRef.m_viewData.m_baseMip, inRef.m_viewData.m_baseLayer, inRef.m_samplerSetup);
                         break;
                     case PassSetup::Aspect::Depth:
                         outPassSetup.AddFragDepthPassInput(inRef.m_samplerName,inRes.m_resourceName.c_str(), inRef.m_skipDescriptorWrite);

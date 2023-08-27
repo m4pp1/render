@@ -18,6 +18,7 @@
 //#define DEBUG_LOG_TIMER
 
 TiledLighting::TiledLighting(const char* sceneName)
+    : m_sceneName(sceneName)
 {
     char bufferName[256];
     sprintf(bufferName, "%s-tiles", sceneName);
@@ -34,6 +35,37 @@ TiledLighting::TiledLighting(const char* sceneName)
     m_lightSB.m_data = m_light;
     m_lightSB.m_structSize = sizeof(DeviceLight);
     m_lightSB.m_numStructs = MaxLights;
+}
+
+void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int preCallbackID)
+{
+    const unsigned int PixelsPerTile = 64;
+
+#ifdef HACK_MINIMAL_TILES
+    m_tilesX = m_tilesY = 8;
+#else
+    m_tilesX = (templateData.m_width + (PixelsPerTile - 1)) / PixelsPerTile;
+    m_tilesY = (templateData.m_height + (PixelsPerTile - 1)) / PixelsPerTile;
+#endif
+
+    GraphBuilder2::Builder::OutputScale outputScale;
+    outputScale.m_fromBuilderParams = false;
+    outputScale.m_sizeX = m_tilesX;
+    outputScale.m_sizeY = m_tilesY;
+    outputScale.m_sizeZ = m_tilesZ;
+    m_hTile = builder.CreateCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear, &outputScale);
+
+    GraphBuilder2::PassSetup setup(builder);
+    // >> TODO: kill this interface. the scales aren't being used anyway :P
+    setup.SetSize(m_tilesX, m_tilesY); // TODO: m_depth as optional third param?
+    setup.m_depth = m_tilesZ;
+    // <<
+    setup.m_callbackID = preCallbackID;
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_hTile, GraphBuilder::LoadOp_DontCare));
+
+    char passName[256];
+    sprintf(passName, "%s-tiles", m_sceneName.c_str());
+    builder.AddPass(passName, setup);
 }
 
 void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int preCallbackID)
@@ -60,6 +92,65 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::Te
     }
 }
 
+void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder)
+{
+#if 0 // data should really be handles instead
+    char posOutName[256];
+    sprintf(posOutName, "%s-posout", m_sceneName.c_str());
+
+    GraphBuilder2::ResourceHandle hDiffuse = builder.FindResourceByName(data.m_diffuseName);
+    GraphBuilder2::ResourceHandle hSpecular = builder.FindResourceByName(data.m_specularName);
+    GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName(data.m_normalName);
+    GraphBuilder2::ResourceHandle hTile = builder.FindResourceByName(m_tilesName.c_str());
+    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
+    GraphBuilder2::ResourceHandle hPosition = builder.FindResourceByName(posOutName); // only set "if (data.m_debugWritePosBuffer)"
+    GraphBuilder2::ResourceHandle hOutput = builder.FindResourceByName(data.m_outputName);
+#endif
+
+    TextureSamplerSetup noInterpolateSamplerSetup;
+    noInterpolateSamplerSetup.m_interpolate = false;
+
+    GraphBuilder2::PassSetup setup(builder);
+
+    if (data.m_shadowCallback)
+        data.m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, setup, *data.m_applyPassPipelineStateVariant);
+
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_diffuseTexture", data.m_hDiffuse, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_specularTexture", data.m_hSpecular, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", data.m_hNormal, ShaderType_Frag));
+
+    GraphBuilder2::PassSetup::InputRef tileInput("g_tileTexture", m_hTile, ShaderType_Frag);
+    tileInput.m_viewData.m_numMips = -1; // same as mipLevel=-1 ?
+    tileInput.m_samplerSetup = &noInterpolateSamplerSetup;
+    setup.AddInput(tileInput);
+
+    GraphBuilder2::PassSetup::InputRef depthInput("g_depthTexture", data.m_hDepth, ShaderType_Frag);
+    depthInput.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth;
+    setup.AddInput(depthInput);
+
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, GraphBuilder::LoadOp_Load));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, GraphBuilder::LoadOp_Load));
+    setup.m_depthWrite = false;
+    setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
+
+    if (data.m_debugWritePosBuffer)
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hPosition, GraphBuilder::LoadOp_Load));
+
+    setup.SetVertShader("DeferredLightingVertex.hlsl");
+    std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";
+    GraphBuilder::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
+    shaderData.m_storageData.push_back(&m_lightIndexSB);
+    shaderData.m_storageData.push_back(&m_lightSB);
+    setup.SetFragShader(shaderData); // cbLighting is set by default?
+
+    // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
+    setup.m_pipelineStateVariant = data.m_applyPassPipelineStateVariant; // we *could* do this manually
+
+    char passName[256];
+    sprintf(passName, "%s-applyLight", m_sceneName.c_str());
+    builder.AddPass(passName, setup);
+}
+
 void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     char passName[256];
@@ -84,7 +175,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
         if (data.m_shadowCallback)
-            data.m_shadowCallback->ApplyToSubPassSetup(passSetup, const_cast<PipelineStateVariant&>(data.m_applyPassPipelineStateVariant)); // TODO: kill nasty const_cast
+            data.m_shadowCallback->ApplyToSubPassSetupAndVariant(passSetup, *data.m_applyPassPipelineStateVariant);
 
         passSetup.AddColourOutput(data.m_outputName, BlendMode_None, GraphBuilder::LoadOp_Load);
         passSetup.AddDepthOutput(data.m_depthName);
@@ -106,7 +197,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetup.SetFragShader(shaderData); // cbLighting is set by default?
 
         // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
-        passSetup.SetPipelineStateVariant(data.m_applyPassPipelineStateVariant); // we *could* do this manually
+        passSetup.SetPipelineStateVariant(*data.m_applyPassPipelineStateVariant); // we *could* do this manually
         passSetups.push_back(passSetup);
     }
 }

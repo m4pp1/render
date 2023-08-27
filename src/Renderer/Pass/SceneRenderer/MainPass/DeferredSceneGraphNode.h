@@ -31,6 +31,7 @@ public:
     ~DeferredSceneGraphNode();
 
 protected:
+    bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Attach(Device* device) override;
     void RenderSubPass(Device* device, const RenderData& renderData) override;
@@ -42,6 +43,8 @@ private:
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;
     ShadowCallback* m_shadowCallback;
+
+    DeferredPassSetupData m_data;
 
     enum CallbackID
     {

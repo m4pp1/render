@@ -368,21 +368,24 @@ namespace GraphBuilder2
         {
         }
 
+        PassSetup(const Builder& builder);
+
         // outputs
         struct OutputRef
         {
-            OutputRef(ResourceHandle hResource, GraphBuilder::LoadOp loadOp)
+            OutputRef(ResourceHandle hResource, GraphBuilder::LoadOp loadOp, BlendMode blendMode = BlendMode_None)
                 : m_hResource(hResource)
                 , m_loadOp(loadOp) // vulkanspeak: "DontCare" means you will write all pixels, ie. no need to clear or load
+                , m_blendMode(blendMode)
             {
                 assert(hResource != ResourceHandle::Invalid);
             }
 
             ResourceHandle              m_hResource;
             GraphBuilder::LoadOp        m_loadOp = GraphBuilder::LoadOp_DontCare;
-            BlendMode                   m_blendMode = BlendMode_None;
+            BlendMode                   m_blendMode;
             DeviceRenderTargetFormat    m_format = DeviceRenderTargetFormat_DefaultColourTarget;
-            glm::vec4*                  m_clearColour = nullptr;
+            const glm::vec4*            m_clearColour = nullptr;
             ViewData                    m_viewData;
         };
         void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
@@ -481,11 +484,18 @@ namespace GraphBuilder2
     {
     public:
         Builder(Graph* graph, BuilderParams& builderParams);
+        const BuilderParams& GetParams() const { return m_builderParams; }
 
         // resources
-        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format); // TODO: probably we can default 'format', maybe even the others
-        ResourceHandle CreateDepthOutput(const char* name);
-        ResourceHandle CreateCPUOutput(const char* name);
+        struct OutputScale // hopefully this should render PassSetup's templateData use redundant, as it's very weird (scale should be a property of the output, not the pass)
+        {
+            bool    m_fromBuilderParams = true;
+            float   m_builderParamsScale = 1.0f;
+            uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
+        };
+        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr); // TODO: probably we can default 'format' to DeviceRenderTargetFormat_DefaultColourTarget, maybe even the others
+        ResourceHandle CreateDepthOutput(const char* name, const OutputScale* outputScale = nullptr);
+        ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr);
 
         ResourceHandle FindResourceByName(const char* name);
 
@@ -527,7 +537,7 @@ namespace GraphBuilder2
     private:
         Builder();
 
-        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, GraphBuilder::OutputType outputType);
+        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, GraphBuilder::OutputType outputType);
         ResourceHandle AddResource(const ResourceData& data);
 
         void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup);
