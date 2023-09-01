@@ -17,6 +17,28 @@ AntiAliasGraphNode::AntiAliasGraphNode()
     RegisterRangedFloat("PostProc.AntiAlias.extraBlur", m_fragCB.m_extraBlur, 0.0f, 2.0f);
 }
 
+bool AntiAliasGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
+    GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("aaTarget", 1, 1);
+
+    GraphBuilder2::PassSetup setup(builder);
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, GraphBuilder::LoadOp_DontCare));
+    setup.SetVertShader(GraphBuilder::VertShaderData("DeferredLightingVertex.hlsl"));
+    setup.SetFragShader(GraphBuilder::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
+    setup.m_isResult = true;
+    builder.AddPass("aa-apply", setup);
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 void AntiAliasGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     GraphBuilder::PassSetup setup(templateData, "aa-apply");

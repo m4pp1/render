@@ -509,7 +509,7 @@ namespace GraphBuilder2
             float   m_builderParamsDivisor = 1.0f;
             uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
         };
-        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr); // TODO: probably we can default 'format' to DeviceRenderTargetFormat_DefaultColourTarget, maybe even the others
+        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget, const OutputScale* outputScale = nullptr);
         ResourceHandle CreateDepthOutput(const char* name, const OutputScale* outputScale = nullptr);
         ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr);
 
