@@ -14,6 +14,66 @@ BloomGraphNode::BloomGraphNode()
     RegisterRangedFloat("PostProc.Bloom.Value", m_blurFragCB[BlurSubPass_V].m_multiplier, 0, 2);
 }
 
+bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    
+    GraphBuilder2::Builder::OutputScale outputScale;
+    outputScale.m_builderParamsDivisor = downScale;
+
+    GraphBuilder2::ResourceHandle hScaleOutput = builder.CreateColourOutput("scale", 1, 1, DeviceRenderTargetFormat_ARGB_U8, &outputScale);
+    GraphBuilder2::ResourceHandle hHBlurOutput = builder.CreateColourOutput("hblur", 1, 1, DeviceRenderTargetFormat_R_Float, &outputScale);
+    GraphBuilder2::ResourceHandle hVBlurOutput = builder.CreateColourOutput("vblur", 1, 1, DeviceRenderTargetFormat_R_Float, &outputScale);
+
+    // hSource -> hReduceOutput
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(                 hScaleOutput, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        builder.AddPass("bloom-reduce", setup);
+    }
+
+    // hReduceOutput -> hHBlurOutput
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hScaleOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(                 hHBlurOutput, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader(GraphBuilder::VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
+        setup.SetFragShader(GraphBuilder::FragShaderData("BlurPixel.hlsl",  &m_blurFragUB[BlurSubPass_H]));
+        builder.AddPass("bloom-hblur", setup);
+    }
+
+    // hHBlurOutput -> hVBlurOutput
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hHBlurOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(                 hVBlurOutput, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader(GraphBuilder::VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
+        setup.SetFragShader(GraphBuilder::FragShaderData("BlurPixel.hlsl" , &m_blurFragUB[BlurSubPass_V]));
+        builder.AddPass("bloom-vblur", setup);
+    }
+
+    // ADD hVBlurOutput -> hSource
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hVBlurOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(                 hSource, GraphBuilder::LoadOp_Load, BlendMode_Add));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.m_isResult = true;
+        builder.AddPass("bloom-add", setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
+
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
 void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
