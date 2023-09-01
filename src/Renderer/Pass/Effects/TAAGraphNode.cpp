@@ -24,6 +24,132 @@ TAAGraphNode::TAAGraphNode(View* view)
     RegisterRangedFloat("PostProc.TAA.JitterMaxDist", m_CB.m_jitterMaxDist, 0.005f, 0.05f);
 }
 
+void InitTAAPass(
+    GraphBuilder2::Builder& builder,
+    GraphBuilder2::PassSetup& setup,
+    const std::string& defines,
+    GraphNode::UniformData* ub,
+    GraphBuilder2::ResourceHandle hCurrFrame, 
+    GraphBuilder2::ResourceHandle hPrevFrame, 
+    GraphBuilder2::ResourceHandle hVelocityFrame,
+    GraphBuilder2::ResourceHandle hOutFrame)
+{
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_currFrameTexture", hCurrFrame, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_prevFrameTexture", hPrevFrame, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_velocityTexture", hVelocityFrame, ShaderType_Frag));
+
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutFrame, GraphBuilder::LoadOp_DontCare));
+
+    setup.SetVertShader("CopyVertex.hlsl");
+    setup.SetFragShader(GraphBuilder::FragShaderData("TAAPixel.hlsl", ub, defines.c_str()));
+}
+
+bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hVelocity = builder.FindResourceByName("mainScene-velocity"); // TODO: dehack scene name
+
+    #ifdef TAA_DOUBLE_BUFFER
+    GraphBuilder2::ResourceHandle hHistory0 = builder.CreateColourOutput("taa-history0", 1, 1);
+    GraphBuilder2::ResourceHandle hHistory1 = builder.CreateColourOutput("taa-history1", 1, 1);
+    GraphBuilder2::ResourceHandle hHistoryInit = hHistory1;
+    #else
+    GraphBuilder2::ResourceHandle hHistory  = builder.CreateColourOutput("taa-prev", 1, 1);
+    GraphBuilder2::ResourceHandle hHistoryInit = hHistory;
+    GraphBuilder2::ResourceHandle hOutput   = builder.CreateColourOutput("taa-output", 1, 1);
+    #endif
+
+    // defines
+    std::string defines;
+    #ifdef TAA_JITTER
+    defines.append("TAA_JITTER,");
+    #endif
+    #ifdef TAA_BLUR
+    defines.append("TAA_BLUR,");
+    #endif
+    if (VelocityU8)
+        defines.append("VELOCITY_U8");
+
+    // oneshot init pass
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHistoryInit, GraphBuilder::LoadOp_DontCare));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        setup.m_oneShot = true;
+
+        builder.AddPass("taa-init", setup);
+    }
+
+    #ifdef TAA_DOUBLE_BUFFER // TODO: i think this is techically wrong; our 'last frame' becomes the blur output, rather than the frame itself
+    // even frames
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory1, hVelocity, hHistory0);
+        setup.m_enabledFlagPtr = &m_evenFrame;
+
+        builder.AddPass("taa-apply-even", setup);
+    }
+
+    // odd frames
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory0, hVelocity, hHistory1);
+        setup.m_enabledFlagPtr = &m_oddFrame;
+
+        builder.AddPass("taa-apply-odd", setup);
+    }
+
+    // because we have to have a single result, we add a fake here
+    // this conceptually writes to the 'LastEnabled' (ie. either even or odd)
+    {
+        GraphBuilder2::ResourceHandle hLastEnabled = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
+
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastEnabled, GraphBuilder::LoadOp_Load)); // hacky: explicitly pass load even though we don't actually render
+        setup.m_isResult = true;
+        setup.m_callbackID = 1;
+
+        builder.AddPass("taa-apply-dummy", setup);
+    }
+    #else
+    // inputs: 
+    // - AttachmentNameSource
+    // - previous frame's output before taa
+    // outputs: 
+    // - blended output
+    // - output prior to taa (for next frame) << we don't actually have this output, but possibly we should
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory, hVelocity, hOutput);
+        setup.m_isResult = true;
+
+        builder.AddPass("taa-apply-dummy", setup);
+    }
+
+    // copy SOURCE for next frame (if we could 'swap' textures this wouldn't be necessary)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHistory, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        builder.AddPass("taa-copy", setup);
+    }
+    #endif
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 void TAAGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     std::string defines;
