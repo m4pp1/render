@@ -23,6 +23,65 @@ ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
     UpdateScreenSize(device);
 }
 
+bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1 // note: relies on deferred renderer; samples diffuse and normal
+    GraphBuilder2::ResourceHandle hSource  = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hDiffuse = builder.FindResourceByName("mainScene-diffuse"); // TODO: hack, pass scene name instead
+    GraphBuilder2::ResourceHandle hNormal  = builder.FindResourceByName("mainScene-normal");  // TODO: hack, pass scene name instead
+    GraphBuilder2::ResourceHandle hDepth   = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+
+    GraphBuilder2::ResourceHandle hLuma = builder.CreateFileInput("ToonLum.bmp");
+
+    GraphBuilder2::ResourceHandle hShadingOutput = builder.CreateColourOutput("toonShadingOutput", 1, 1);
+    GraphBuilder2::ResourceHandle hOutlineOutput = builder.CreateColourOutput("toonOutlineOutput", 1, 1);
+
+    // first pass: toon shading. re-lights using threshold( lum(lighting_output) / lum(diffuse) )
+    {
+        TextureSamplerSetup toonLumSamplerSetup;
+        toonLumSamplerSetup.m_interpolate = false;
+        toonLumSamplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+        toonLumSamplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+
+        GraphBuilder2::PassSetup::InputRef toonInputRef("g_toonLumTexture", hLuma, ShaderType_Frag);
+        toonInputRef.m_forceLinear = true;
+        toonInputRef.m_samplerSetup = &toonLumSamplerSetup;
+
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_lightingTexture", hSource, ShaderType_Frag)); // lit output
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_diffuseTexture", hDiffuse, ShaderType_Frag));
+        setup.AddInput(toonInputRef);
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hShadingOutput, GraphBuilder::LoadOp_DontCare));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToonShadingPixel.hlsl"));
+
+        builder.AddPass("shading", setup);
+    }
+
+    // second pass: add outline by neighbour sampling, looking for normal and depth discontinuities
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hShadingOutput, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture",  hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutlineOutput, GraphBuilder::LoadOp_DontCare));
+        setup.m_isResult = true;
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
+
+        builder.AddPass("outline", setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 void ToonShaderGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     // first pass: toon shading. re-lights using threshold( lum(lighting_output) / lum(diffuse) )

@@ -17,6 +17,28 @@ ChromaticShiftGraphNode::ChromaticShiftGraphNode()
     RegisterRangedFloat("PostProc.ChromaticShift.B", m_fragCB.m_bulge.y, 0, 2);
 }
 
+bool ChromaticShiftGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("csTarget", 1, 1); // TODO: if you use a previous pass name (eg. ssaoTarget) this breaks << probably breaks in a new way post-GraphBuilder2 ;)
+
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader(GraphBuilder::VertShaderData("CopyVertex.hlsl"));
+        setup.SetFragShader(GraphBuilder::FragShaderData("ChromaticShiftPixel.hlsl", &m_fragUB));
+        setup.m_isResult = true;
+        builder.AddPass("cs-apply", setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 void ChromaticShiftGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     GraphBuilder::PassSetup setup(templateData, "cs-apply");

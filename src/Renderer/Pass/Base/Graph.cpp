@@ -237,7 +237,7 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, 
                     {
                         AttachmentRef* prevAttachmentRef = &pass->m_attachmentRefs[i];
 
-                        if (prevAttachmentRef->m_attachment == attachment)
+                        if (prevAttachmentRef->m_attachment == attachment && prevAttachmentRef->m_needLayout == TextureLayout::TextureLayout_Write)
                         {
                             const uint32_t attachmentNumMips = prevAttachmentRef->m_attachment->m_numMips;
                             const uint32_t attachmentNumLayers = prevAttachmentRef->m_attachment->m_numLayers;
