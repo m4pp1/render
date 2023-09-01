@@ -408,10 +408,11 @@ namespace GraphBuilder2
         };
         struct InputRef
         {
-            InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType)
+            InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType, Aspect aspect = Aspect::Colour)
                 : m_samplerName(samplerName)
                 , m_hResource(hResource)
                 , m_shaderType(shaderType)
+                , m_aspect(aspect)
             {
             }
 
@@ -419,11 +420,11 @@ namespace GraphBuilder2
             ResourceHandle          m_hResource;
             ShaderType              m_shaderType;
 
-            Aspect                  m_aspect = Aspect::Colour;
+            Aspect                  m_aspect;
 
-            //bool                    m_forceLinear = false; // TODO can't remember if this should be a property of the Attachment or the AttachmentRef (ie. should this be here?)
+            bool                    m_forceLinear = false;
             bool                    m_skipDescriptorWrite = false;
-            TextureSamplerSetup* m_samplerSetup = nullptr;
+            TextureSamplerSetup*    m_samplerSetup = nullptr;
 
             ViewData                m_viewData;
         };
@@ -514,8 +515,8 @@ namespace GraphBuilder2
 
         ResourceHandle FindResourceByName(const char* name);
 
-        ResourceHandle CreateFileInput(const ShaderType shaderType, const char* filename, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr);
-        ResourceHandle CreateFileArrayInput(const ShaderType shaderType, const char** filenames, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr);
+        ResourceHandle CreateFileInput(const char* filename);
+        ResourceHandle CreateFileArrayInput(const char** filenames, const size_t numNames);
 
         // passes
         void AddPass(const char* passName, const PassSetup& passSetup);
@@ -542,9 +543,6 @@ namespace GraphBuilder2
             Attachment*                 m_attachment;
 
             // QueuedFileInput: created through CreateFileInput() methods (note: we haven't declared a struct for this, the resource won't be created until much later, in GraphPass::SetHashState(), anyway)
-            ShaderType                  m_shaderType;
-            bool                        m_forceLinear;
-            const TextureSamplerSetup*  m_samplerSetup; // stack issues?
             std::vector<std::string>    m_inputFilenames;
         };
         std::vector<ResourceData> m_resources;

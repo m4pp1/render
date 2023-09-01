@@ -29,6 +29,7 @@ public:
 
 protected:
     // Pass interface
+    bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Attach(Device* device) override { UpdateScreenSize(device); }
     void RenderSubPass(Device* device, const RenderData& renderData) override;

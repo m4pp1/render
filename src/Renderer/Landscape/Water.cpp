@@ -212,6 +212,181 @@ WaterGraphNode::WaterGraphNode(Device* device/*, const char* seaMask*/, const bo
     RegisterRangedFloat("Landscape.Water.Reflect.FresnelPower (power to raise fresnel effect too)", m_reflectionPixelCBCopy.m_fresnelPower, 0, 10.0f);
 }
 
+struct WaterTextures
+{
+    WaterTextures(GraphBuilder2::Builder& builder)
+    {
+        hWaterSurface = builder.CreateFileInput("terrain/seamless-water-texture-animation-design-ideas-1.png");
+        hRoughness = builder.CreateFileInput("terrain/seamask-blur.tga"); // remember to specify forceLinear when using later!
+
+        #ifdef WATER_USE_NORMAL_MAP_ARRAY
+        const char* normalMaps[] =
+        {
+            // from https://watersimulation.tumblr.com/post/115928250077/scrolling-normal-maps
+            // specifically: 
+            // - https://github.com/ludwigpe/WaterSimulation/blob/master/Assets/Materials/normalMaps/Windows-Live-Writer-Water-Rendering---Implementation_E983-clip_image004_2.png
+            // - https://github.com/ludwigpe/WaterSimulation/blob/master/Assets/Materials/normalMaps/Windows-Live-Writer-Water-Rendering---Implementation_E983-clip_image005_2.png
+            "terrain/water_normal_layer0.png",
+            "terrain/water_normal_layer1.png",
+        };
+        normalMapDefines = ",WATER_USE_NORMAL_MAP_ARRAY";
+        #else
+        const char* normalMaps[] = { "terrain/water 0340normal.png" };
+        normalMapDefines = "";
+        #endif
+
+        hNormalMaps = builder.CreateFileArrayInput(normalMaps, ARRAY_SIZE(normalMaps)); // remember to specify forceLinear when using later!
+    }
+
+    void ApplyTo(GraphBuilder2::PassSetup& setup)
+    {
+        // vertex (TODO: would be nice if we could specify bitmasks, though obvs ShaderType_Vert is 0 currently)
+        GraphBuilder2::PassSetup::InputRef roughnessInput("g_roughnessTexture", hRoughness,  ShaderType_Vert);
+        GraphBuilder2::PassSetup::InputRef normalMapInput("g_waterTexture",     hNormalMaps, ShaderType_Vert);
+        roughnessInput.m_forceLinear = true;
+        normalMapInput.m_forceLinear = true;
+
+        setup.AddInput(roughnessInput);
+        setup.AddInput(normalMapInput);
+
+        // fragment
+        roughnessInput.m_shaderType = ShaderType_Frag;
+        normalMapInput.m_shaderType = ShaderType_Frag;
+        setup.AddInput(roughnessInput);
+        setup.AddInput(normalMapInput);
+    }
+
+    GraphBuilder2::ResourceHandle hWaterSurface;
+    GraphBuilder2::ResourceHandle hRoughness;
+
+    GraphBuilder2::ResourceHandle hNormalMaps;
+    const char* normalMapDefines;
+};
+
+bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+
+    #ifdef WATER_USE_LOWRES_SOURCE
+    // copy "source" to downscaled "downscaleTarget". then render the water geometry (using the reduced  "downscaleTarget" texture) over the original "source" (which is kinda dubious)
+    GraphBuilder2::Builder::OutputScale outputScale;
+    outputScale.m_builderParamsDivisor = 2; // in the previous code this checked 'm_halfResolutionTarget' which was only set if 
+
+    GraphBuilder2::ResourceHandle hDownscaledSourceCopy = builder.CreateColourOutput("downscaleTarget", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+    GraphBuilder2::ResourceHandle hCopyOut = hDownscaledSourceCopy;
+    GraphBuilder2::ResourceHandle hWaterRefractionIn = hDownscaledSourceCopy;
+    GraphBuilder2::ResourceHandle hWaterRefractionOut = hSource;
+    const char* copyPassName = "bg-downscale";
+    #else
+    // copy "source" to fullsize   "refractTarget".   then render the water geometry (using the fullsize "source"          texture) over the our new "refractTarget"
+    GraphBuilder2::ResourceHandle hRefractTarget = builder.CreateColourOutput("refractTarget", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+    GraphBuilder2::ResourceHandle hCopyOut = hRefractTarget;
+    GraphBuilder2::ResourceHandle hWaterRefractionIn = hSource;
+    GraphBuilder2::ResourceHandle hWaterRefractionOut = hRefractTarget;
+    const char* copyPassName = "refract-fill-bg-copy";
+    #endif
+
+    #ifdef WATER_LINEARISE_DEPTH_PASS
+    // linearise the depth to a new target (tbh only useful for debugging)
+    GraphBuilder2::ResourceHandle hLinearDepth = builder.CreateColourOutput("linearDepth", 1, 1, DeviceRenderTargetFormat_R_Float);
+    GraphBuilder2::ResourceHandle hWaterDepthInput = hLinearDepth;
+    GraphBuilder2::PassSetup::Aspect refractionWaterDepthAspect = GraphBuilder2::PassSetup::Aspect::Colour;
+    const char* depthDefines = "";
+    #else
+    // linearise the depth while we're doing the refraction
+    GraphBuilder2::ResourceHandle hWaterDepthInput = hDepth;
+    const char* depthDefines = ",LINEARISE_DEPTH";
+    GraphBuilder2::PassSetup::Aspect refractionWaterDepthAspect = GraphBuilder2::PassSetup::Aspect::Depth;
+    #endif
+
+    WaterTextures waterTextures(builder);
+
+    // duplicate source (so we have non-water geometry as a background)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hCopyOut, GraphBuilder::LoadOp_DontCare));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+
+        builder.AddPass(copyPassName, setup);
+    }
+
+    #ifdef WATER_LINEARISE_DEPTH_PASS
+    // duplicate depth buffer (we'll need to sample it and use it for depth testing)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLinearDepth, GraphBuilder::LoadOp_DontCare));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("LineariseDepthPixel.hlsl");
+
+        builder.AddPass("refract-depth-copy", setup);
+    }
+    #endif
+
+    char waterVertDefines[512], waterFragDefines[512];
+    sprintf(waterVertDefines, "VERTEX_SHADER%s",  waterTextures.normalMapDefines);
+    sprintf(waterFragDefines, "PIXEL_SHADER%s%s", waterTextures.normalMapDefines, depthDefines);
+    #ifdef WATER_PER_PIXEL_NORMAL
+    strcat(waterFragDefines, ",WATER_PER_PIXEL_NORMAL");
+    #endif
+
+    // refraction: render water geometry with *refraction* shader (distorts the original source)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        waterTextures.ApplyTo(setup);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_backgroundTexture",  hWaterRefractionIn,          ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture",       hWaterDepthInput,            ShaderType_Frag, refractionWaterDepthAspect));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_waterColourTexture", waterTextures.hWaterSurface, ShaderType_Frag));
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hWaterRefractionOut, GraphBuilder::LoadOp_Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, GraphBuilder::LoadOp_Load)); // need for depth test
+
+        setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
+        setup.SetFragShader(GraphBuilder::FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
+        setup.m_depthWrite = false;
+        setup.m_callbackID = PassID_Refraction;
+
+        if (!m_hasReflectPass)
+            setup.m_isResult = true;
+
+        builder.AddPass("refract-water", setup);
+    }
+
+    // reflection: render water geometry with reflection shader (with alpha blend, bringing in results from the reflection scene render)
+    if (m_hasReflectPass)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        waterTextures.ApplyTo(setup);
+
+        GraphBuilder2::ResourceHandle hReflectionInput = builder.FindResourceByName("reflectionScene");
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_reflectionTexture", hReflectionInput, ShaderType_Frag));
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hWaterRefractionOut, GraphBuilder::LoadOp_Load, BlendMode_Alpha));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, GraphBuilder::LoadOp_Load)); // need for depth test
+
+        setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
+        setup.SetFragShader(GraphBuilder::FragShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
+        setup.m_callbackID = PassID_Reflection;
+        setup.m_isResult = true;
+
+        builder.AddPass("reflect-water", setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     using namespace GraphBuilder;
@@ -235,7 +410,7 @@ void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     // duplicate source (so we have non-water geometry as a background)
     {
 #ifdef WATER_USE_LOWRES_SOURCE
-        PassSetup setup(templateData, "bg-downscale");
+        GraphBuilder::PassSetup setup(templateData, "bg-downscale");
 #else
         GraphBuilder::PassSetup setup(templateData, "refract-fill-bg-copy");
 #endif
@@ -254,12 +429,12 @@ void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 #ifdef WATER_LINEARISE_DEPTH_PASS
     // duplicate depth buffer (we'll need to sample it and use it for depth testing)
     {
-        PassSetup setup(templateData, "refract-depth-copy");
-        setup.AddFragColourPassInput("g_depthTexture", PassSetup::AttachmentNameDepth); // technically not a colour input
+        GraphBuilder::PassSetup setup(templateData, "refract-depth-copy");
+        setup.AddFragColourPassInput("g_depthTexture", GraphBuilder::PassSetup::AttachmentNameDepth); // technically not a colour input
         setup.AddColourOutput(linearDepthTarget, BlendMode_None, LoadOp_DontCare, DeviceRenderTargetFormat_R_Float);
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("LineariseDepthPixel.hlsl");
-        subPassSetups.push_back(setup);
+        passSetups.push_back(setup);
     }
 #endif
 
@@ -325,7 +500,7 @@ void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 #endif
         setup.AddFragFileInput("g_waterColourTexture", waterSurfaceTexture);
 #ifdef WATER_USE_LOWRES_SOURCE
-        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
+        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_None, LoadOp_Load);
 #else
         setup.AddColourOutput(refractTarget, BlendMode_None, LoadOp_Load);
 #endif
@@ -347,7 +522,7 @@ void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         Helper::AddWaterFileInputs(setup);
         setup.AddFragColourPassInput("g_reflectionTexture", "reflectionScene");
 #ifdef WATER_USE_LOWRES_SOURCE
-        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Alpha, Pass::LoadOp_Load);
+        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Alpha, LoadOp_Load);
 #else
         setup.AddColourOutput(refractTarget, BlendMode_Alpha, LoadOp_Load);
 #endif

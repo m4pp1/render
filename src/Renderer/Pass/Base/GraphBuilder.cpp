@@ -114,24 +114,18 @@ namespace GraphBuilder2
     //
     //
 
-    ResourceHandle Builder::CreateFileInput(const ShaderType shaderType, const char* filename, const bool forceLinear, const TextureSamplerSetup* samplerSetup)
+    ResourceHandle Builder::CreateFileInput(const char* filename)
     {
         ResourceData data(ResourceType::QueuedFileInput, "dummy");
-        data.m_shaderType = shaderType;
-        data.m_forceLinear = forceLinear;
-        data.m_samplerSetup = samplerSetup;
 
         data.m_inputFilenames.push_back(filename);
 
         return AddResource(data);
     }
 
-    ResourceHandle Builder::CreateFileArrayInput(const ShaderType shaderType, const char** filenames, const size_t numNames, const bool forceLinear, const TextureSamplerSetup* samplerSetup)
+    ResourceHandle Builder::CreateFileArrayInput(const char** filenames, const size_t numNames)
     {
         ResourceData data(ResourceType::QueuedFileInput, "dummy");
-        data.m_shaderType = shaderType;
-        data.m_forceLinear = forceLinear;
-        data.m_samplerSetup = samplerSetup;
 
         for (size_t i = 0; i < numNames; ++i)
             data.m_inputFilenames.push_back(filenames[i]);
@@ -240,11 +234,11 @@ namespace GraphBuilder2
                     switch (inRef.m_shaderType)
                     {
                     case ShaderType_Vert:
-                        outPassSetup.AddVertFileInput(inRef.m_samplerName, inRes.m_inputFilenames[0].c_str(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        outPassSetup.AddVertFileInput(inRef.m_samplerName, inRes.m_inputFilenames[0].c_str(), inRef.m_forceLinear, inRef.m_samplerSetup);
                         break;
 
                     case ShaderType_Frag:
-                        outPassSetup.AddFragFileInput(inRef.m_samplerName, inRes.m_inputFilenames[0].c_str(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        outPassSetup.AddFragFileInput(inRef.m_samplerName, inRes.m_inputFilenames[0].c_str(), inRef.m_forceLinear, inRef.m_samplerSetup);
                         break;
                     }
                 }
@@ -257,11 +251,11 @@ namespace GraphBuilder2
                     switch (inRef.m_shaderType)
                     {
                     case ShaderType_Vert:
-                        outPassSetup.AddFragFileArrayInput(inRef.m_samplerName, inNames.data(), inNames.size(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        outPassSetup.AddVertFileArrayInput(inRef.m_samplerName, inNames.data(), inNames.size(), inRef.m_forceLinear, inRef.m_samplerSetup);
                         break;
 
                     case ShaderType_Frag:
-                        outPassSetup.AddFragFileArrayInput(inRef.m_samplerName, inNames.data(),inNames.size(), inRes.m_forceLinear, inRef.m_samplerSetup);
+                        outPassSetup.AddFragFileArrayInput(inRef.m_samplerName, inNames.data(),inNames.size(), inRef.m_forceLinear, inRef.m_samplerSetup);
                         break;
                     }
                 }
