@@ -12,6 +12,7 @@ public:
 protected:
     const bool DummyPass = false;
 
+    bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     void Update(const TemplateData& templateData) override;
 

@@ -67,6 +67,196 @@ ToneMapGraphNode::ToneMapGraphNode()
     RegisterRangedFloat("PostProc.ToneMap.Tau (luminance adaption rate)", m_tau, 0, 1);
 }
 
+bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::Builder::OutputScale outputScale;
+    outputScale.m_fromBuilderParams = false;
+    outputScale.m_sizeZ = 1;
+
+    // AddReducePasses()
+    // TODO:s there are some weird sampling artefacts going on here which i'm leaving alone for now;
+    // - some of this may be due to the debug texture viewer doing interpolation, when it strictly shouldn't
+    //   but iirc some was visible in renderdoc too
+    // - i think the texture is wrapping by default too, which we should be fixing with a sampler
+    // - none of this is particularly obvious, but it's definitely odd
+    GraphBuilder2::ResourceHandle hLastOutput = hSource;
+    unsigned int inputW = builderParams.m_templateData.m_width;
+    unsigned int inputH = builderParams.m_templateData.m_height;
+
+    unsigned int minDim = std::min(inputW, inputH);
+    unsigned int numReduce = 1;
+    while ((1U << numReduce) < minDim)
+        numReduce++;
+
+    m_reduceVert4.clear();
+    m_reduceVert4.reserve(numReduce);
+
+    unsigned int outputW = 1 << numReduce;
+    unsigned int outputH = 1 << numReduce;
+    for (int i = 0; true; ++i)
+    {
+        outputW = std::max(1U, outputW / 2U);
+        outputH = std::max(1U, outputH / 2U);
+
+        ReduceVert4 reduceVert4;
+        float xstep = 1.0f / std::max(1.0f, (float)(inputW));
+        float ystep = 1.0f / std::max(1.0f, (float)(inputH));
+        float xmin = xstep / 2.0f, xmax = 1.0f - xstep / 2.0f;
+        float ymin = ystep / 2.0f, ymax = 1.0f - ystep / 2.0f;
+
+        reduceVert4.v[0].pos = glm::vec3(-1, -1, 0);
+        reduceVert4.v[0].uv = glm::vec2(xmin, ymax);
+
+        reduceVert4.v[1].pos = glm::vec3(-1, 1, 0);
+        reduceVert4.v[1].uv = glm::vec2(xmin, ymin);
+
+        reduceVert4.v[2].pos = glm::vec3(1, -1, 0);
+        reduceVert4.v[2].uv = glm::vec2(xmax, ymax);
+
+        reduceVert4.v[3].pos = glm::vec3(1, 1, 0);
+        reduceVert4.v[3].uv = glm::vec2(xmax, ymin);
+
+        m_reduceVert4.push_back(reduceVert4);
+
+        char outputName[256];
+        sprintf(outputName, "tonemap-reduce%d", i);
+
+        outputScale.m_sizeX = outputW;
+        outputScale.m_sizeY = outputH;
+        GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(outputName, 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, GraphBuilder::LoadOp_DontCare));
+        setup.m_constVertexData = m_reduceVert4.back().v;
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        builder.AddPass(outputName, setup);
+
+        inputW = outputW;
+        inputH = outputH;
+        hLastOutput = hOutput;
+
+        if (outputW == 1 && outputH == 1)
+            break;
+    }
+
+    // AddOneShotLastLowerstPass()
+    // since adapt needs to reference lastLowest before it's been written
+    // we need to create the output early, but only initialise it once.
+    //
+    // we could clear it, if we wanted a fade up from black, but since we rebuild the postproc entirely whenever a PostProcess is toggled
+    // it's less distracting to just copy the current value
+    outputScale.m_sizeX = 1;
+    outputScale.m_sizeY = 1;
+    GraphBuilder2::ResourceHandle hLastLowest = builder.CreateColourOutput("tonemap-last-lowest", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastLowest, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        setup.m_oneShot = true;
+        builder.AddPass("tonemap-oneshot-last-lowest", setup);
+    }
+
+    // AddAdaptPass()
+    GraphBuilder2::ResourceHandle hTonemapAdapt = builder.CreateColourOutput("tonemap-adapt", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+    {
+        m_adaptedLumFragUB.Init("cbEffect", &m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
+
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_currTexture", hLastOutput, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_lastTexture", hLastLowest, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTonemapAdapt, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader(GraphBuilder::VertShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
+        builder.AddPass("tonemap-adapt", setup);
+    }
+
+    // AddToneMapPass()
+    GraphBuilder2::ResourceHandle hTonemapOutput = builder.CreateColourOutput("tonemap-output", 1, 1);
+    {
+        std::string defines;
+        defines += ",DYNAMIC_EXPOSURE";
+        m_applyFragUB.Init("cbEffect", &m_applyFragCB, sizeof(m_applyFragCB));
+
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTonemapOutput, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
+        if (!DummyPass)
+            setup.m_isResult = true;
+        builder.AddPass("tonemap-apply", setup);
+    }
+
+    // AddUpdateLastLowestPass()
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastLowest, GraphBuilder::LoadOp_DontCare)); // why "lowest", i can't even remember :S
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        builder.AddPass("tonemap-update-last-lowest", setup);
+    }
+
+    // AddDebugPass
+    #ifdef TONEMAP_DEBUG
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        std::string defines;
+        defines += ",TONEMAP_DEBUG";
+        defines += ",DYNAMIC_EXPOSURE";
+
+        //dont_need_to_fill_slots_with_reflection:setup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt"); // dummy colour texture for slot 0
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTonemapOutput, GraphBuilder::LoadOp_Load, BlendMode_Alpha));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
+
+        setup.m_constVertexData = s_reducedQuadVertexBuffer;
+        builder.AddPass("tonemap-debug", setup);
+    }
+    #endif
+
+    //
+    float halfWidth =
+        (s_reducedQuadVertexBuffer[1].pos.y - s_reducedQuadVertexBuffer[0].pos.y) *
+        Device::Get()->GetWidth();
+    float xEnd = s_reducedQuadVertexBuffer[2].pos.x;
+    float xStart = xEnd - (halfWidth / Device::Get()->GetHeight());
+    s_reducedQuadVertexBuffer[0].pos.x = xStart;
+    s_reducedQuadVertexBuffer[1].pos.x = xStart;
+
+    // afaics this is some old debug to copy the adapted colour to the target
+    // presumably this predates the texture viewer
+    if (DummyPass)
+    {
+        GraphBuilder2::ResourceHandle hDummyTarget = builder.CreateColourOutput("tonemap-dummy", 1, 1);
+
+        // dummy pass, because we need an output
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDummyTarget, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        setup.m_isResult = true;
+        builder.AddPass("tonemap-final", setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
+
 void ToneMapGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     std::string lastPass = AddReducePasses(templateData, passSetups);
@@ -261,12 +451,7 @@ void ToneMapGraphNode::AddDebugPass(const TemplateData& templateData, std::vecto
     setup.AddColourOutput("tonemap-output", BlendMode_Alpha, GraphBuilder::LoadOp_Load);
     setup.SetVertShader("CopyVertex.hlsl");
     setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
-#else
-    setup.AddFragColourPassInput("tonemap-last-lowest"); // lum
-    setup.AddColourOutput("tonemap-output");
-    setup.SetVertShader("CopyVertex.hlsl");
-    setup.SetFragShader("CopyPixel.hlsl");
-#endif
     setup.SetConstVertexData(s_reducedQuadVertexBuffer);
     passSetups.push_back(setup);
+#endif
 }
