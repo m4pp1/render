@@ -22,9 +22,9 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     GraphBuilder2::Builder::OutputScale outputScale;
     outputScale.m_builderParamsDivisor = downScale;
 
-    GraphBuilder2::ResourceHandle hScaleOutput = builder.CreateColourOutput("scale", 1, 1, DeviceRenderTargetFormat_ARGB_U8, &outputScale);
-    GraphBuilder2::ResourceHandle hHBlurOutput = builder.CreateColourOutput("hblur", 1, 1, DeviceRenderTargetFormat_R_Float, &outputScale);
-    GraphBuilder2::ResourceHandle hVBlurOutput = builder.CreateColourOutput("vblur", 1, 1, DeviceRenderTargetFormat_R_Float, &outputScale);
+    GraphBuilder2::ResourceHandle hScaleOutput = builder.CreateColourOutput("bloom-scale", 1, 1, DeviceRenderTargetFormat_ARGB_U8, &outputScale);
+    GraphBuilder2::ResourceHandle hHBlurOutput = builder.CreateColourOutput("bloom-hblur", 1, 1, DeviceRenderTargetFormat_R_Float, &outputScale);
+    GraphBuilder2::ResourceHandle hVBlurOutput = builder.CreateColourOutput("bloom-vblur", 1, 1, DeviceRenderTargetFormat_R_Float, &outputScale);
 
     // hSource -> hReduceOutput
     {

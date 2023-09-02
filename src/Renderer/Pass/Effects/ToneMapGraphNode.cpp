@@ -159,8 +159,8 @@ std::string ToneMapGraphNode::AddReducePasses(const TemplateData& templateData, 
         if (!i)
             strcpy(inputName, GraphBuilder::PassSetup::AttachmentNameSource);
         else
-            sprintf(inputName, "Reduce%d", i - 1);
-        sprintf(outputName, "Reduce%d", i);
+            sprintf(inputName, "tonemap-reduce%d", i - 1);
+        sprintf(outputName, "tonemap-reduce%d", i);
 
         setup.AddFragColourPassInput("g_colourTexture", inputName);
         setup.AddColourOutput(outputName);
