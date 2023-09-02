@@ -5,6 +5,7 @@
 
 //#define JITTER_DEBUG_ALHA
 #define BLUR_EARLY_OUT
+//#define TAA_ALSO_COPY << defined by caller
 
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   Texture2D           g_currFrameTexture : register(t0);
 VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialSlotTexture + 0, DescriptorSet_Material)   SamplerState        g_currFrameSampler : register(s0);
@@ -21,7 +22,14 @@ VK_BINDING(MaterialDescriptorSetBinding_FirstFragMaterialUniformBuffer + Materia
     float g_jitterMaxDist;
 }
 
-float4 main(VS_TO_FS Input) : SV_TARGET
+void main(
+    VS_TO_FS Input,
+    out float4 outMain : SV_TARGET0
+#ifdef TAA_ALSO_COPY
+    , 
+    out float4 outCopy : SV_TARGET1
+#endif
+)
 {
     float2 velocity = UnpackVelocity(g_velocityTexture.Sample(g_velocitySampler, Input.uv).xy);
     float2 originalVelocity = velocity;
@@ -101,5 +109,8 @@ float4 main(VS_TO_FS Input) : SV_TARGET
     //colour = float4(originalVelocity, 0, 0);
     //colour.b = g_blurMaxSpeed;
 
-    return colour;
+    outMain = colour;
+#ifdef TAA_ALSO_COPY
+    outCopy = g_currFrameTexture.Sample(g_currFrameSampler, Input.uv);
+#endif
 }

@@ -11,6 +11,14 @@
 #define TAA_BLUR
 #define TAA_DOUBLE_BUFFER
 
+#ifdef TAA_DOUBLE_BUFFER
+    // roll a copy 'curr to old' into the main shader
+    // - this isn't possible without double buffer as we'd have to map the texture read/write
+    // - having any copy implies more bandwidth, but otherwise the "last frame buffer" will have the blur in
+    // - possibly the copy is avoidable if our input knew it was writing to taa
+    #define TAA_ALSO_COPY // i haven't implemented the disabled path as there are already too many variants in here ;P
+#endif
+
 TAAGraphNode::TAAGraphNode(View* view)
     : GraphNode("TAA")
     , m_view(view)
@@ -32,13 +40,21 @@ void InitTAAPass(
     GraphBuilder2::ResourceHandle hCurrFrame, 
     GraphBuilder2::ResourceHandle hPrevFrame, 
     GraphBuilder2::ResourceHandle hVelocityFrame,
-    GraphBuilder2::ResourceHandle hOutFrame)
+    GraphBuilder2::ResourceHandle hOutFrame
+#ifdef TAA_ALSO_COPY
+    ,
+    GraphBuilder2::ResourceHandle hOutCopyFrame
+#endif
+)
 {
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_currFrameTexture", hCurrFrame, ShaderType_Frag));
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_prevFrameTexture", hPrevFrame, ShaderType_Frag));
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_velocityTexture", hVelocityFrame, ShaderType_Frag));
 
     setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutFrame, GraphBuilder::LoadOp_DontCare));
+#ifdef TAA_ALSO_COPY
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutCopyFrame, GraphBuilder::LoadOp_DontCare));
+#endif
 
     setup.SetVertShader("CopyVertex.hlsl");
     setup.SetFragShader(GraphBuilder::FragShaderData("TAAPixel.hlsl", ub, defines.c_str()));
@@ -57,8 +73,9 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     #else
     GraphBuilder2::ResourceHandle hHistory  = builder.CreateColourOutput("taa-prev", 1, 1);
     GraphBuilder2::ResourceHandle hHistoryInit = hHistory;
-    GraphBuilder2::ResourceHandle hOutput   = builder.CreateColourOutput("taa-output", 1, 1);
     #endif
+
+    GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("taa-output", 1, 1);
 
     // defines
     std::string defines;
@@ -67,6 +84,9 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     #endif
     #ifdef TAA_BLUR
     defines.append("TAA_BLUR,");
+    #endif
+    #ifdef TAA_ALSO_COPY
+    defines.append("TAA_ALSO_COPY,");
     #endif
     if (VelocityU8)
         defines.append("VELOCITY_U8");
@@ -84,12 +104,12 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
         builder.AddPass("taa-init", setup);
     }
 
-    #ifdef TAA_DOUBLE_BUFFER // TODO: i think this is techically wrong; our 'last frame' becomes the blur output, rather than the frame itself
+    #ifdef TAA_DOUBLE_BUFFER
     // even frames
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory1, hVelocity, hHistory0);
+        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory1, hVelocity, hOutput, hHistory0);
         setup.m_enabledFlagPtr = &m_evenFrame;
 
         builder.AddPass("taa-apply-even", setup);
@@ -99,7 +119,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory0, hVelocity, hHistory1);
+        InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory0, hVelocity, hOutput, hHistory1);
         setup.m_enabledFlagPtr = &m_oddFrame;
 
         builder.AddPass("taa-apply-odd", setup);
@@ -133,7 +153,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
         builder.AddPass("taa-apply-dummy", setup);
     }
 
-    // copy SOURCE for next frame (if we could 'swap' textures this wouldn't be necessary)
+    // copy SOURCE for next frame
     {
         GraphBuilder2::PassSetup setup(builder);
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
