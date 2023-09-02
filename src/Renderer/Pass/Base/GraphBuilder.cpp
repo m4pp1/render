@@ -100,7 +100,26 @@ namespace GraphBuilder2
             const ResourceData& resource = m_resources[resourceIndex];
             if (resource.m_resourceType == ResourceType::Attachment)
                 if (resource.m_resourceName == name)
+                {
+                    // >> 
+                    // - reserved names shouldn't be fetched from the cache,
+                    //   at the very least they should supply or infer context (from 'the current GraphNode we calling Build on' and 'the last added GraphPass'
+                    // - afaics this currently this doesn't matter much as the attachment pointer isn't passed to Graph.
+                    //   i'm handling it here anyway, because it's weird :P
+                    if (name == GraphBuilder::PassSetup::AttachmentNameSource ||
+                        name == GraphBuilder::PassSetup::AttachmentNameLastEnabled)
+                    {
+                        // - if we break here, we will fetch and store the correct data.m_attachment for the context, 
+                        //   but Builder::AddPass() use the name instead (inRes.m_resourceName), due to legacy interface
+                        // - providing we preserve the name ("source" etc), then it will be able to resolve this inside the code AddPass() calls,
+                        //   ie. Graph::Attach_AddPassSetup()
+                        // - ideally, we'd instead pass data pointers into Graph somehow (which i think avoids any name corruption)
+                        break;
+                    }
+                    // <<
+
                     return (ResourceHandle)resourceIndex;
+                }
         }
 
         // create new resource
@@ -212,6 +231,7 @@ namespace GraphBuilder2
                     }
                     assertm((int)inRef.m_aspect & (int)inAspect, "requested aspect not supported by attachment");
 
+                    // TODO: passing by inRes.m_resourceName instead of data.m_attachment isn't ideal, but see comment in Builder::FindResourceByName()
                     switch (inRef.m_aspect)
                     {
                     case PassSetup::Aspect::Colour:
