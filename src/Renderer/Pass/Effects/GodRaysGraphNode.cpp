@@ -83,14 +83,57 @@ void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
 
 bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
+#if 1
     GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
     GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
 
     GraphBuilder2::ResourceHandle hGlow = builder.CreateFileInput("Glow.png");
 
+    #ifdef GODRAYS_LEGACY
+    GraphBuilder2::ResourceHandle hGlowMaskedByStencil = builder.CreateColourOutput("GodRaysOcclusion", 1, 1, DeviceRenderTargetFormat_R_U8_Linear);
+
+    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
+
+        glm::vec4 zero(0);
+        GraphBuilder2::PassSetup::OutputRef colourOutput(hGlowMaskedByStencil, GraphBuilder::LoadOp_Clear);
+        colourOutput.m_clearColour = &zero; // TODO: passing a non-null pointer means "use something other than the default scene colour", would be nice if there was a less clunky way of achieving this
+        setup.AddOutput(colourOutput);
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, GraphBuilder::LoadOp_Load)); // strictly: not really an output, but we use it for depth/stencil ops
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+
+        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
+        setup.m_depthTest = false;
+        setup.m_depthWrite = false;
+        setup.m_stencilTest = GraphBuilder::StencilTest_IfClear;
+
+        builder.AddPass("godrays-build-occlusion", setup);
+    }
+
+    // use this texture as a mask and apply glow effect
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, GraphBuilder::LoadOp_Load, BlendMode_Add)); // use 'clear before draw' to visualise in renderdoc
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
+        setup.m_isResult = true;
+
+        builder.AddPass("godrays-apply-glow", setup);
+    }
+    #else
     GraphBuilder2::Builder::OutputScale halfScale;
     halfScale.m_builderParamsDivisor = 2.0f;
     GraphBuilder2::ResourceHandle hGlowMaskedByStencil = builder.CreateColourOutput("GodRaysOcclusion", 1, 1, DeviceRenderTargetFormat_R_U8_Linear, &halfScale);
+
     GraphBuilder2::ResourceHandle hGlowOutput = builder.CreateColourOutput("GodRaysBlend", 1, 1, DeviceRenderTargetFormat_ARGB_U8, &halfScale);
 
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
@@ -141,8 +184,12 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
         builder.AddPass("godrays-apply-glow", setup);
     }
+    #endif
 
     return true;
+#else
+    return false;
+#endif
 }
 
 void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
@@ -156,11 +203,10 @@ void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::v
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
         GraphBuilder::PassSetup setup(templateData, "godrays-build-occlusion");
+        glm::vec4 zero(0);
         setup.AddFragFileInput("g_colourTexture", "Glow.png");
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, DeviceRenderTargetFormat_R_U8_Linear); // TODO: could be single channel?
-        setup.AddDepthOutput(PassSetup::AttachmentNameDepth);
-        setup.SetOutputLoadOp(LoadOp_Clear);
-        setup.SetOutputClearColour(DirectX::XMFLOAT4(0, 0, 0, 0));
+        setup.AddColourOutput(occlusionTextureName, BlendMode_None, GraphBuilder::LoadOp_Clear, DeviceRenderTargetFormat_R_U8_Linear, &zero); // TODO: could be single channel?
+        setup.AddDepthOutput(GraphBuilder::PassSetup::AttachmentNameDepth);
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
@@ -168,7 +214,7 @@ void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::v
         setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
         setup.SetDepthTest(false);
         setup.SetDepthWrite(false);
-        setup.SetStencilTest(Pass::StencilTest_IfClear);
+        setup.SetStencilTest(GraphBuilder::StencilTest_IfClear);
         passSetups.push_back(setup);
     }
 
@@ -176,10 +222,10 @@ void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::v
     {
         GraphBuilder::PassSetup setup(templateData, "godrays-apply-glow");
         setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
-        setup.AddColourOutput(PassSetup::AttachmentNameSource, BlendMode_Add, Pass::LoadOp_Load); // use 'clear before draw' to visualise in renderdoc
+        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Add, GraphBuilder::LoadOp_Load); // use 'clear before draw' to visualise in renderdoc
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(ShaderData("GodRaysPixel.hlsl", &m_glowUB));
+        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
 
         setup.SetIsResult();
         passSetups.push_back(setup);
