@@ -81,6 +81,70 @@ void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
     m_glowUB.m_dirty = true;
 }
 
+bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+
+    GraphBuilder2::ResourceHandle hGlow = builder.CreateFileInput("Glow.png");
+
+    GraphBuilder2::Builder::OutputScale halfScale;
+    halfScale.m_builderParamsDivisor = 2.0f;
+    GraphBuilder2::ResourceHandle hGlowMaskedByStencil = builder.CreateColourOutput("GodRaysOcclusion", 1, 1, DeviceRenderTargetFormat_R_U8_Linear, &halfScale);
+    GraphBuilder2::ResourceHandle hGlowOutput = builder.CreateColourOutput("GodRaysBlend", 1, 1, DeviceRenderTargetFormat_ARGB_U8, &halfScale);
+
+    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_maskTexture", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Stencil));
+
+        glm::vec4 zero(0);
+        GraphBuilder2::PassSetup::OutputRef output(hGlowMaskedByStencil, GraphBuilder::LoadOp_Clear);
+        output.m_clearColour = &zero;
+        setup.AddOutput(output);
+
+        setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
+
+        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
+
+        builder.AddPass("godrays-build-occlusion", setup);
+    }
+
+    // use this texture as a mask and apply glow effect to another low resolution texture
+    // tbh, we could probably make this a mono texture then multiply it by the sun colour in the final pass
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hGlowOutput, GraphBuilder::LoadOp_DontCare));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
+
+        builder.AddPass("godrays-calc-glow", setup);
+    }
+
+    // now blend the low resolution texture to the full resolution source
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hGlowOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, GraphBuilder::LoadOp_Load, BlendMode_Add));
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+
+        setup.m_isResult = true;
+
+        builder.AddPass("godrays-apply-glow", setup);
+    }
+
+    return true;
+}
+
 void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     const char* occlusionTextureName = "GodRaysOcclusion";
