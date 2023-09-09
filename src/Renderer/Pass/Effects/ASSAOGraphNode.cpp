@@ -40,6 +40,317 @@ ASSAOGraphNode::ASSAOGraphNode(const bool startEnabled)
     RegisterRangedFloat("PostProc.ASSAO.DetailShadowStrength", m_settings.DetailShadowStrength, 0, 5.0f);
 }
 
+bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    int qualityLevel = m_settings.QualityLevel;
+    assert(qualityLevel >= -1 && qualityLevel <= 2);
+
+    //
+
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hDepth  = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO:
+
+    GraphBuilder2::Builder::OutputScale halfScale;
+    halfScale.m_builderParamsDivisor = 2.0f;
+
+    //
+
+    const char* defines =
+        "SSAO_MAX_TAPS="                                SSA_STRINGIZIZER(SSAO_MAX_TAPS)                                 ","
+        "SSAO_MAX_REF_TAPS="                            SSA_STRINGIZIZER(SSAO_MAX_REF_TAPS)                             ","
+        "SSAO_ADAPTIVE_TAP_BASE_COUNT="                 SSA_STRINGIZIZER(SSAO_ADAPTIVE_TAP_BASE_COUNT)                  ","
+        "SSAO_ADAPTIVE_TAP_FLEXIBLE_COUNT="             SSA_STRINGIZIZER(SSAO_ADAPTIVE_TAP_FLEXIBLE_COUNT)              ","
+        "SSAO_DEPTH_MIP_LEVELS="                        SSA_STRINGIZIZER(SSAO_DEPTH_MIP_LEVELS)                         ","
+        "SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION="  SSA_STRINGIZIZER(SSAO_ENABLE_NORMAL_WORLD_TO_VIEW_CONVERSION)   "";
+
+    // samplers (TODO: helper?)
+
+    TextureSamplerSetup pointMirrorSampler; // atm i don't have a wAddressing
+    pointMirrorSampler.m_interpolate = false; // point
+    pointMirrorSampler.m_uAddressing = TextureSamplerSetup::Addressing_Mirror;
+    pointMirrorSampler.m_vAddressing = TextureSamplerSetup::Addressing_Mirror;
+
+    TextureSamplerSetup viewspaceDepthTapSampler;
+    viewspaceDepthTapSampler.m_interpolate = false; //point
+    viewspaceDepthTapSampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    viewspaceDepthTapSampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+
+    TextureSamplerSetup linearClampSampler;
+    linearClampSampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+    linearClampSampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
+    
+    //
+
+    const uint32_t mipLevels = (qualityLevel > 1) ? SSAO_DEPTH_MIP_LEVELS : 1;
+    GraphBuilder2::ResourceHandle hHalfDepths[4];
+    for (int i = 0; i < 4; ++i)
+    {
+        char name[256];
+        sprintf(name, "assao-halfdepths%d", i + 1);
+
+        hHalfDepths[i] = builder.CreateColourOutput(name, mipLevels, 1, DeviceRenderTargetFormat_R_Float, &halfScale);
+    }
+
+    // populate mip zero of each
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_DepthSource", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth)); // added g_depthTexture here and it didn't error on dx. why
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[0], GraphBuilder::LoadOp_DontCare));
+        if (qualityLevel >= 0)
+        {
+            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[1], GraphBuilder::LoadOp_DontCare));
+            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[2], GraphBuilder::LoadOp_DontCare));
+        }
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[3], GraphBuilder::LoadOp_DontCare));
+
+        #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
+        setup.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
+        #else
+        setup.SetVertShader("CopyVertex.hlsl");
+        #endif
+        // we just need the ub for g_ASSAOConsts.DepthUnpackConsts (ie. it's legitimate to pass it)
+        setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
+
+        builder.AddPass("assao-prepare-depths", setup);
+    }
+
+    // populate next mip from previous
+    if (qualityLevel > 1)
+    {
+        const char* sourceNames[4] =
+        {
+            "g_ViewspaceDepthSource",
+            "g_ViewspaceDepthSource1",
+            "g_ViewspaceDepthSource2",
+            "g_ViewspaceDepthSource3",
+        };
+
+        const char* shaderName[4] =
+        {
+            nullptr,
+            "PSPrepareDepthMip1",
+            "PSPrepareDepthMip2",
+            "PSPrepareDepthMip3",
+        };
+
+        for (int i = 1; i < SSAO_DEPTH_MIP_LEVELS; i++)
+        {
+            GraphBuilder2::PassSetup setup(builder);
+
+            // ok these imply our outputs and inputs need to be able to take mip levels
+            // inputs : m_halfDepthsMipViews[0..3][i - 1].SRV
+            // outputs: m_halfDepthsMipViews[0..3][i].RTV
+            // shader : m_pixelShaderPrepareDepthMip[i - 1] << actually PSPrepareDepthMip[i]
+
+            GraphBuilder2::PassSetup::InputRef inputRef(nullptr, hHalfDepths[0], ShaderType_Frag);
+            GraphBuilder2::PassSetup::OutputRef outputRef(hHalfDepths[0], GraphBuilder::LoadOp_DontCare);
+            for (int d = 0; d < 4; d++)
+            {
+                inputRef.m_hResource = outputRef.m_hResource = hHalfDepths[d];
+
+                inputRef.m_samplerName = sourceNames[d];
+                inputRef.m_viewData.m_baseMip = i - 1;
+
+                outputRef.m_viewData.m_baseMip = i;
+                //outputRef.m_viewData.m_numMips = mipLevels; << my previous code was a bit ambiguous but this seems like it couldn't be right
+
+                setup.AddInput(inputRef);
+                setup.AddOutput(outputRef);
+            }
+
+            setup.SetVertShader("CopyVertex.hlsl");
+            setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
+
+            char passName[256];
+            sprintf(passName, "assao-depth-mips-%d", i);
+            builder.AddPass(passName, setup);
+        }
+    }
+
+    // numLayers seems to vary in my original impl, but i'm going with the larger value; 4 (that's also what passIndex loops over)
+    GraphBuilder2::ResourceHandle hFinal = builder.CreateColourOutput("assao-final", 1, 4, DeviceRenderTargetFormat_RG_U8_Linear, &halfScale);
+    GraphBuilder2::ResourceHandle hPing  = builder.CreateColourOutput("assao-ping",  1, 1, DeviceRenderTargetFormat_RG_U8_Linear, &halfScale); // only has 1
+    GraphBuilder2::ResourceHandle hPong  = builder.CreateColourOutput("assao-pong",  1, 1, DeviceRenderTargetFormat_RG_U8_Linear, &halfScale); // 
+
+    for (int passIndex = 0; passIndex < 4; ++passIndex)
+    {
+        char passName[256];
+
+        if ((qualityLevel < 0) && ((passIndex == 1 || passIndex == 2)))
+        {
+            // fudge: we can skip these passes, but writing something to keep SubPass from grumping
+            // since we only write to layer 0 and 2 that means layers 1 and 2 don't have consistent 'isFirstReference'.
+            // as a workaround i have this dummy pass which writes /something/ there
+            GraphBuilder2::PassSetup setup(builder);
+
+            GraphBuilder2::PassSetup::OutputRef outputRef(hFinal, GraphBuilder::LoadOp_DontCare);
+            outputRef.m_viewData.m_baseLayer = passIndex;
+
+            setup.SetVertShader("CopyVertex.hlsl");
+            setup.SetFragShader(GraphBuilder::FragShaderData("WritePixel.hlsl"));
+
+            sprintf(passName, "assao-pass-%d-fudge", passIndex);
+            builder.AddPass(passName, setup);
+            continue;
+        }
+
+        int blurPasses = m_settings.BlurPassCount;
+        if (qualityLevel < 0)
+            blurPasses = std::min(blurPasses, 1);
+
+        // generate
+        {
+            GraphBuilder2::PassSetup setup(builder);
+
+            // added g_depthTexture here and it didn't error on dx. why
+            // ok, i /will/ use normals, but largely because i can't uav output from previous pass
+            GraphBuilder2::PassSetup::InputRef halfDepths("g_ViewspaceDepthSource", hHalfDepths[passIndex], ShaderType_Frag);
+            halfDepths.m_viewData.m_baseMip = TextureViewData::AllMips; // this only works because of bugs in #dodgylayers
+            setup.AddInput(halfDepths);
+            setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_NormalmapSource", hNormal, ShaderType_Frag));
+
+            setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_PointMirrorSampler", ShaderType_Frag, pointMirrorSampler, false));
+            setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_ViewspaceDepthTapSampler", ShaderType_Frag, viewspaceDepthTapSampler, false));
+
+            // can be r16_float, but we don't have that atm
+            // note: currently we only use the first mip level, making space for later
+            // RG8_UNORM would be fine
+            GraphBuilder2::ResourceHandle hOutput = (blurPasses == 0) ? hFinal    : hPing;
+            uint32_t numLayers                    = (blurPasses == 0) ? 4         : 1;      // TODO: shouldn't this be ?1:4
+            uint32_t layerIndex                   = (blurPasses == 0) ? passIndex : 0;
+
+            GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, GraphBuilder::LoadOp_DontCare);
+            //outputRef.m_viewData.m_numLayers = numLayers; again, i'm assuming this shouldn't be here (or we'd overwrite)
+            outputRef.m_viewData.m_baseLayer = layerIndex;
+            setup.AddOutput(outputRef);
+
+            const char* generateShaderNames[5] =
+            {
+                "PSGenerateQ0",
+                "PSGenerateQ1",
+                "PSGenerateQ2",
+                "PSGenerateQ3",
+                "PSGenerateQ3Base",
+            };
+            int generateShaderIndex = std::max(qualityLevel, 0);
+            const char* generateShaderName = generateShaderNames[generateShaderIndex];
+            // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
+            // nor about the buffer being missing when set to 9 in the hlsl
+            setup.SetVertShader("CopyVertex.hlsl");
+            setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, generateShaderName, "ps_5_0"));
+
+            sprintf(passName, "assao-pass-%d-generate", passIndex);
+            builder.AddPass(passName, setup);
+        }
+
+        // blur
+        if (blurPasses > 0)
+        {
+            int wideBlursRemaining = std::max(0, blurPasses - 2);
+
+            for (int i = 0; i < blurPasses; ++i)
+            {
+                GraphBuilder2::PassSetup setup(builder);
+
+                setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_BlurInput", hPing, ShaderType_Frag));
+
+                setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
+                setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_PointMirrorSampler", ShaderType_Frag, pointMirrorSampler, false));
+
+                // as per pingPongHalfResultsB, format could be better
+                GraphBuilder2::ResourceHandle hOutput = (i == (blurPasses - 1)) ? hFinal    : hPong;
+                uint32_t numLayers                    = (i == (blurPasses - 1)) ? 4         : 1;
+                uint32_t layerIndex                   = (i == (blurPasses - 1)) ? passIndex : 0;
+
+                GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, GraphBuilder::LoadOp_DontCare);
+                //outputRef.m_viewData.m_numLayers = numLayers; again, i'm assuming this shouldn't be here
+                outputRef.m_viewData.m_baseLayer = layerIndex;
+                setup.AddOutput(outputRef);
+
+                const char* blurShaderName;
+                if (qualityLevel > 0)
+                {
+                    if (wideBlursRemaining > 0)
+                    {
+                        blurShaderName = "PSSmartBlurWide";
+                        wideBlursRemaining--;
+                    }
+                    else
+                        blurShaderName = "PSSmartBlur";
+                }
+                else
+                    blurShaderName = "PSNonSmartBlur";
+
+                setup.SetVertShader("CopyVertex.hlsl");
+                setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, blurShaderName, "ps_5_0"));
+
+                sprintf(passName, "assao-pass-%d-blur-%d", passIndex, i);
+                builder.AddPass(passName, setup);
+
+                std::swap(hPing, hPong);
+            }
+        }
+    }
+
+
+    #if 0
+    // TODO
+    #else
+    // apply: to source, as a multiply
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        GraphBuilder2::PassSetup::InputRef inputRef("g_FinalSSAO", hFinal, ShaderType_Frag);
+        #if 0
+        inputRef.m_viewData.m_numMips = -1;// 1;// ALL;
+        inputRef.m_viewData.m_numLayers = -1;// 4;// ALL;
+        #else // TODO: this isn't what i intended, but it should work for now #dodgylayers
+        inputRef.m_viewData.m_baseLayer = TextureViewData::AllMips;
+        inputRef.m_viewData.m_baseMip = TextureViewData::AllLayers;
+        #endif
+        setup.AddInput(inputRef);
+
+        setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
+
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, GraphBuilder::LoadOp_Load, BlendMode_Multiply)); // blend with original pass input
+
+        #if 1 // looks a bit severe on the skybox, so add stencil test
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, GraphBuilder::LoadOp_Load));
+        setup.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
+        setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
+        #endif
+
+        const char* applyShaderName;
+        GraphNode::UniformData* ub = nullptr;
+        if (qualityLevel < 0)
+            applyShaderName = "PSNonSmartHalfApply";
+        else if (qualityLevel == 0)
+            applyShaderName = "PSNonSmartApply";
+        else
+        {
+            // cbuffer access seems to be HalfViewportPixelSize and InvSharpness, which look constant accross the passes
+            applyShaderName = "PSApply";
+            ub = &m_UB[0];
+        }
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, "ps_5_0"));
+        setup.m_isResult = true;
+
+        builder.AddPass("assao-apply", setup);
+    }
+    #endif
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
 void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
@@ -109,7 +420,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 
     if (qualityLevel > 1)
     {
-        GraphBuilder::PassSetup subpass(templateData, "assao-depth-mips");
+        //GraphBuilder::PassSetup subpass(templateData, "assao-depth-mips");
 
         const char* sourceNames[4] =
         {
@@ -239,7 +550,11 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
                 sprintf(passName, "assao-pass-%d-blur-%d", passIndex, i);
                 GraphBuilder::PassSetup pass(templateData, passName);
 
+                #if 0
                 pass.AddFragColourPassInput("g_BlurInput", "pingPongHalfResultsA", 0/*, pass << we only have 1 layer, don't use pass */);
+                #else // afaics bugfix: we weren't alternating the input
+                pass.AddFragColourPassInput("g_BlurInput", pingRT, 0/*, pass << we only have 1 layer, don't use pass */);
+                #endif
                 pass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
                 pass.AddFragCustomSampler("g_PointMirrorSampler", pointMirrorSampler);
 

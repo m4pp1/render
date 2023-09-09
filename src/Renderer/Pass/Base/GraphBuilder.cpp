@@ -229,12 +229,13 @@ namespace GraphBuilder2
                         inAspect = (PassSetup::Aspect)((int)PassSetup::Aspect::Depth | (int)PassSetup::Aspect::Stencil);
                         break;
                     }
-                    assertm((int)inRef.m_aspect & (int)inAspect, "requested aspect not supported by attachment");
+                    assertm((int)inRef.m_aspect & (int)inAspect, "sampler %s requested aspect x%x not supported by attachment %s (x%x)", inRef.m_samplerName, inRef.m_aspect, inRes.m_resourceName.c_str(), inAspect);
 
                     // TODO: passing by inRes.m_resourceName instead of data.m_attachment isn't ideal, but see comment in Builder::FindResourceByName()
                     switch (inRef.m_aspect)
                     {
                     case PassSetup::Aspect::Colour:
+                        // TODO: see elsewhere #dodgylayers
                         outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), inRef.m_viewData.m_baseMip, inRef.m_viewData.m_baseLayer, inRef.m_samplerSetup);
                         break;
                     case PassSetup::Aspect::Depth:
@@ -281,6 +282,12 @@ namespace GraphBuilder2
                 }
                 break;
             }
+        }
+
+        for (const MaterialSetup::CustomSamplerSetup& setup : inPassSetup.m_customSamplerSetups)
+        {
+            assert(setup.m_shaderType == ShaderType_Frag);
+            outPassSetup.AddFragCustomSampler(setup.m_bufferName, setup.m_samplerSetup, setup.m_skipDescriptorWrite); // TODO: this unpacking feels weird, how is it used later
         }
 
         Common_CreatePasss(outPassSetup);

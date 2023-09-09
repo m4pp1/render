@@ -430,8 +430,6 @@ namespace GraphBuilder2
         };
         void AddInput(const InputRef& input) { m_inputs.push_back(input); }
 
-        // TODO: Custom samplers
-
         // general pass properties
         #ifdef ALLOW_GRAPH_BUILDER_2_SIZE
         void SetSize(unsigned int width, unsigned int height) { m_width = width; m_height = height; }
@@ -453,6 +451,7 @@ namespace GraphBuilder2
         const PipelineStateVariant*     m_pipelineStateVariant = nullptr;
         bool*                           m_enabledFlagPtr = nullptr;
         int                             m_callbackID = -1;
+        std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
 
     private:
         #ifdef ALLOW_GRAPH_BUILDER_2_SIZE
@@ -468,7 +467,6 @@ namespace GraphBuilder2
         friend class Builder;
         std::vector<OutputRef>          m_outputs;
         std::vector<InputRef>           m_inputs;
-
     };
 
     //
