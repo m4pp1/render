@@ -11,15 +11,6 @@ public:
     }
 
     #ifndef GRAPH_BUILDER_DISABLE_LEGACY
-    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
-    {
-        GraphBuilder::PassSetup setup(templateData, "copy");
-        setup.AddFragFileInput("g_colourTexture", "texture.jpg");
-        setup.AddColourOutput("stubTarget");
-        setup.SetVertShader("StubVertex.hlsl");
-        setup.SetFragShader("StubPixel.hlsl");
-        setup.SetIsResult();
-        passSetups.push_back(setup);
-    }
+    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
     #endif
 };

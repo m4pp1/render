@@ -398,11 +398,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneGraphNode = new DeferredSceneGraphNode("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, GraphBuilder::PassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
+            m_mainSceneGraphNode = new DeferredSceneGraphNode("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, SceneGraphNode::DefaultDepthTarget, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
         }
         else
         {
-            m_mainSceneGraphNode = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, GraphBuilder::PassSetup::AttachmentNameDepth, shadowCallback, mainPassSceneRendererFlags);
+            m_mainSceneGraphNode = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, SceneGraphNode::DefaultDepthTarget, shadowCallback, mainPassSceneRendererFlags);
         }
         m_graph->Setup_AddNode(m_mainSceneGraphNode);
 

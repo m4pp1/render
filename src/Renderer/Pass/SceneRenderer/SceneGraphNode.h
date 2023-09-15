@@ -17,6 +17,8 @@ constexpr int SceneRendererFlags_SetViewPerSubPass = 0x0004;
 class SceneGraphNode : public GraphNode
 {
 public:
+    static constexpr const char* DefaultDepthTarget = nullptr; // pass in depthName to indicate 'use default depth', else will be the name of a depth target to create
+
     SceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
         : GraphNode(sceneName)
         , m_format(format)
