@@ -42,7 +42,7 @@ struct VulkanBindFinder
         }
 
         if (assertOnFail)
-            assertm(false, "material %s failed to find binding %s, see m_bindings[] above", m_materialName, name);
+            assertm(false, "material %s failed to find requested binding %s in reflected shader code, see m_bindings[] above for shaders available bindings", m_materialName, name);
 
         return -1;
     }

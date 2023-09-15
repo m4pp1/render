@@ -40,9 +40,9 @@ namespace GraphBuilder2
         return CreateGenericOutput(name, format, numMips, numLayers, outputScale, GraphBuilder::OutputType::Default);
     }
 
-    ResourceHandle Builder::CreateDepthOutput(const char* name, const OutputScale* outputScale)
+    ResourceHandle Builder::CreateDepthOutput(const char* name, uint numMips, uint numLayers, const OutputScale* outputScale)
     {
-        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, 1, 1, outputScale, GraphBuilder::OutputType::Depth);
+        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, numMips, numLayers, outputScale, GraphBuilder::OutputType::Depth);
     }
 
     ResourceHandle Builder::CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale)

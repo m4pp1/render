@@ -133,7 +133,7 @@ void DeferredSceneGraphNode::SetupGenericOutputPass(GraphBuilder::PassSetup& pas
         GraphBuilder::LoadOp velocityLoadOp = m_writeVelocityInSkyBox ? GraphBuilder::LoadOp_Load : loadOp;
         passSetup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, velocityLoadOp, m_velocityRenderTargetFormat, &VelocityClearColour);
     }
-    passSetup.AddDepthOutput(m_depthName);
+    passSetup.AddDepthOutput((m_depthName == SceneGraphNode::DefaultDepthTarget) ? GraphBuilder::PassSetup::AttachmentNameDepth : m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
 #endif
@@ -168,7 +168,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     GraphBuilder2::Builder::OutputScale outputScale;///
     outputScale.m_builderParamsDivisor = m_downscale;
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
-        m_data.m_hDepth = builder.CreateDepthOutput(m_depthName); // path hasn't been tested yet, as the only scene to specify a non-default depth target is the (forward) reflection scene
+        m_data.m_hDepth = builder.CreateDepthOutput(m_depthName, 1, 1); // path hasn't been tested yet, as the only scene to specify a non-default depth target is the (forward) reflection scene
     else
         m_data.m_hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
     m_data.m_hOutput = builder.CreateColourOutput(m_outputName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale); // not written until lighting resolve
@@ -263,6 +263,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     char passName[256];
+    const char* depthName = (m_depthName == SceneGraphNode::DefaultDepthTarget) ? GraphBuilder::PassSetup::AttachmentNameDepth : m_depthName;
 
     DeferredPassSetupData data;
     data.m_applyPassPipelineStateVariant = &m_applyPassPipelineStateVariant;
@@ -270,7 +271,7 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
     data.m_diffuseName = m_diffuseName.c_str();
     data.m_specularName = m_specularName.c_str();
     data.m_normalName = m_normalName.c_str();
-    data.m_depthName = m_depthName;
+    data.m_depthName = depthName;
     data.m_shadowCallback = m_shadowCallback;
     data.m_outputName = m_outputName.c_str();
 
@@ -281,7 +282,7 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
 
         GraphBuilder::PassSetup setup(templateData, passName);
         setup.AddColourOutput(m_outputName.c_str(), BlendMode_None, HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear);
-        setup.AddDepthOutput(m_depthName);
+        setup.AddDepthOutput(depthName);
         if (m_writeVelocityInSkyBox)
             setup.AddColourOutput(m_velocityName.c_str(), BlendMode_None, GraphBuilder::LoadOp_DontCare, m_velocityRenderTargetFormat, &VelocityClearColour);
         setup.SetRenderCallback(Callback_SkyBox);
@@ -316,7 +317,7 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
 
         GraphBuilder::PassSetup setup(templateData, passName);
         setup.AddColourOutput(m_outputName.c_str(), BlendMode_Add, GraphBuilder::LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        setup.AddDepthOutput(m_depthName);
+        setup.AddDepthOutput(depthName);
         setup.SetRenderCallback(Callback_Transparent);
         setup.SetIsResult();
         passSetups.push_back(setup);

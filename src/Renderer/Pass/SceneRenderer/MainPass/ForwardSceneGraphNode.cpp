@@ -32,7 +32,7 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
     // [EDIT]: it does, use m_depthName
     GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
-        hDepth = builder.CreateDepthOutput(m_depthName, &outputScale);
+        hDepth = builder.CreateDepthOutput(m_depthName, 1, 1, &outputScale);
 
     GraphBuilder2::PassSetup setup(builderParams.m_templateData);
     GraphBuilder::LoadOp loadOp = HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear;

@@ -11,11 +11,13 @@ void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder2::Builder& build
     // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
     const char* shadowMapName = m_node->m_depthName;
+    assert(shadowMapName);
 
     GraphBuilder2::ResourceHandle hShadowTexture = builder.FindResourceByName(shadowMapName); // TODO: we should pass a handle instead of looking this up again
 
     GraphBuilder2::PassSetup::InputRef inputRef("g_shadowTexture", hShadowTexture, ShaderType::ShaderType_Frag);
     inputRef.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth; // TODO: possibly aspect should be an optional ctor param
+    inputRef.m_skipDescriptorWrite = true;
     shadowReceiverSubPassSetup.AddInput(inputRef);
 
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));
@@ -30,6 +32,7 @@ void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder::PassSetup& shad
     // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
     // note: no custom sampler, the one from ShadowSceneRendererPass is used
     const char* shadowMapName = m_node->m_depthName;
+    assert(shadowMapName);
     shadowReceiverSubPassSetup.AddFragDepthPassInput("g_shadowTexture", shadowMapName, true);
 
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("USE_SHADOWS", "1"));

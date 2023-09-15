@@ -106,6 +106,66 @@ void ShadowCasterSceneGraphNode::TweakEventRaised(int id)
 {
 }
 
+bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    if (!WriteColourBuffer)
+        m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
+
+    GraphBuilder2::Builder::OutputScale outputScale;
+    #if !defined(ANDROID) //&& 0
+    outputScale.m_builderParamsDivisor = m_downscale;
+    m_aspectRatio = (float)builderParams.m_templateData.m_width / (float)builderParams.m_templateData.m_height;
+    #else
+    outputScale.m_fromBuilderParams = false;
+    outputScale.m_sizeX = outputScale.m_sizeY = 2048;
+    outputScale.m_sizeZ = 1;
+    m_aspectRatio = 1.0f;
+    #endif
+
+    #ifdef CASCADING_SHADOW_MAPS
+    const int numShadowPasses = ShadowConstants::NumCascades;
+    #else
+    const int numShadowPasses = 1;
+    #endif
+
+    GraphBuilder2::ResourceHandle hColourOutput = WriteColourBuffer ? builder.CreateColourOutput(GetName(), 1, numShadowPasses, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale) : GraphBuilder2::ResourceHandle::Invalid;
+    GraphBuilder2::ResourceHandle hDepthOutput = builder.CreateDepthOutput(m_depthName, 1, numShadowPasses, &outputScale);
+
+    for (int i = 0; i < numShadowPasses; i++)
+    {
+        GraphBuilder2::PassSetup setup(builder);
+
+        if (WriteColourBuffer)
+        {
+            GraphBuilder2::PassSetup::OutputRef outputRef(hColourOutput, GraphBuilder::LoadOp_Clear);
+            outputRef.m_viewData.m_baseLayer = i;
+            setup.AddOutput(outputRef);
+        }
+
+        {
+            GraphBuilder2::PassSetup::OutputRef outputRef(hDepthOutput, GraphBuilder::LoadOp_Clear);
+            outputRef.m_viewData.m_baseLayer = i;
+            setup.AddOutput(outputRef);
+        }
+
+        setup.m_callbackID = 0;
+        if (!i) // tbh this is a hack
+            setup.m_isResult = true;
+        setup.m_stencilClear = true; // also force depth clear
+        setup.m_pipelineStateVariant = &m_pipelineStateVariant;
+
+        char name[64];
+        sprintf_s(name, "%s layer %d", GetName(), i);
+        builder.AddPass(name, setup);
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 #ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {

@@ -265,7 +265,7 @@ namespace GraphBuilder2
         GraphPass*              m_resultPass;
     };
 
-    // Temporary mechanic to help phase things out
+    // Temporary mechanic to help phase things out (guess i could also have used -ve values in ResourceHandle enum)
     enum class StandardInputs
     {
         Source,
@@ -289,7 +289,7 @@ namespace GraphBuilder2
             uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
         };
         ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget, const OutputScale* outputScale = nullptr);
-        ResourceHandle CreateDepthOutput(const char* name, const OutputScale* outputScale = nullptr);
+        ResourceHandle CreateDepthOutput(const char* name, uint numMips, uint numLayers, const OutputScale* outputScale = nullptr);
         ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr);
 
         ResourceHandle FindResourceByName(const char* name);
