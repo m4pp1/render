@@ -209,7 +209,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // added g_depthTexture here and it didn't error on dx. why
             // ok, i /will/ use normals, but largely because i can't uav output from previous pass
             GraphBuilder2::PassSetup::InputRef halfDepths("g_ViewspaceDepthSource", hHalfDepths[passIndex], ShaderType_Frag);
-            halfDepths.m_viewData.m_baseMip = TextureViewData::AllMips; // this only works because of bugs in #dodgylayers
+            halfDepths.m_viewData.m_baseMip = GraphBuilder2::ViewData::AllMips;
             setup.AddInput(halfDepths);
             setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_NormalmapSource", hNormal, ShaderType_Frag));
 
@@ -305,13 +305,8 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         GraphBuilder2::PassSetup setup(builder);
 
         GraphBuilder2::PassSetup::InputRef inputRef("g_FinalSSAO", hFinal, ShaderType_Frag);
-        #if 0
-        inputRef.m_viewData.m_numMips = -1;// 1;// ALL;
-        inputRef.m_viewData.m_numLayers = -1;// 4;// ALL;
-        #else // TODO: this isn't what i intended, but it should work for now #dodgylayers
-        inputRef.m_viewData.m_baseLayer = TextureViewData::AllMips;
-        inputRef.m_viewData.m_baseMip = TextureViewData::AllLayers;
-        #endif
+        inputRef.m_viewData.m_baseLayer = GraphBuilder2::ViewData::AllMips;
+        inputRef.m_viewData.m_baseMip = GraphBuilder2::ViewData::AllLayers;
         setup.AddInput(inputRef);
 
         setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
@@ -626,7 +621,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     {
         GraphBuilder::PassSetup pass(templateData, "assao-apply");
 
-        pass.AddFragColourPassInput("g_FinalSSAO", finalRT, TextureViewData::AllMips, TextureViewData::AllLayers); // expects Texture2DArray, so give all slices
+        pass.AddFragColourPassInput("g_FinalSSAO", finalRT, GraphBuilder2::ViewData::AllMips, GraphBuilder2::ViewData::AllLayers); // expects Texture2DArray, so give all slices
         pass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
         pass.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Multiply, GraphBuilder::LoadOp_Load); // blend with original pass input

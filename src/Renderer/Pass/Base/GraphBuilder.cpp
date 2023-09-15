@@ -235,8 +235,12 @@ namespace GraphBuilder2
                     switch (inRef.m_aspect)
                     {
                     case PassSetup::Aspect::Colour:
-                        // TODO: see elsewhere #dodgylayers
-                        outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), inRef.m_viewData.m_baseMip, inRef.m_viewData.m_baseLayer, inRef.m_samplerSetup);
+                        {
+                            uint8_t mipIndex, layerIndex;
+                            ViewDataToTexutreViewData(inRef.m_viewData, mipIndex, layerIndex);
+
+                            outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), mipIndex, layerIndex, inRef.m_samplerSetup);
+                        }
                         break;
                     case PassSetup::Aspect::Depth:
                         outPassSetup.AddFragDepthPassInput(inRef.m_samplerName,inRes.m_resourceName.c_str(), inRef.m_skipDescriptorWrite);
@@ -303,5 +307,19 @@ namespace GraphBuilder2
             m_builderParams.m_isNewNode);
 
         m_graph->Attach_PostAddUpdateBuilderParams(outPassSetup, newPass, m_builderParams);
+    }
+
+    //
+    //
+    //
+
+    void Builder::ViewDataToTexutreViewData(const ViewData& inViewData, uint8_t& mipIndex, uint8_t& layerIndex) const
+    {
+        // TextureViewData isn't super-flexible, but ViewData is a good target, so just map what we can for now
+        assert(inViewData.m_numLayers == 1 || inViewData.m_numLayers == ViewData::AllLayers);
+        assert(inViewData.m_numMips == 1 || inViewData.m_numMips == ViewData::AllMips);
+
+        mipIndex = (inViewData.m_baseMip == ViewData::AllMips) ? TextureViewData::AllMips : inViewData.m_baseMip;
+        layerIndex = (inViewData.m_baseLayer == ViewData::AllLayers) ? TextureViewData::AllLayers : inViewData.m_baseLayer;
     }
 }

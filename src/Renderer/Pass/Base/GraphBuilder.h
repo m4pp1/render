@@ -354,6 +354,9 @@ namespace GraphBuilder2
 
     struct ViewData // an unpacked TextureViewData
     {
+        static const uint32_t   AllMips = -1;
+        static const uint32_t   AllLayers = -1;
+
         uint32_t                m_numMips = 1;
         uint32_t                m_baseMip = 0;
         uint32_t                m_numLayers = 1;
@@ -553,6 +556,8 @@ namespace GraphBuilder2
 
         void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup);
         void Common_CreatePasss(const GraphBuilder::PassSetup& outPassSetup);
+
+        void ViewDataToTexutreViewData(const ViewData& inViewData, uint8_t& mipIndex, uint8_t& layerIndex) const;
 
     private:
         Graph* m_graph;
