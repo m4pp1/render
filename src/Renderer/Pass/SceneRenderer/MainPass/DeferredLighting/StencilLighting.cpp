@@ -12,6 +12,9 @@
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "Maths/MiscGLM.h"
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
@@ -106,6 +109,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
     }
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int postCallbackID)
 {
     char passName[256];
@@ -162,6 +166,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetups.push_back(passSetup);
     }
 }
+#endif
 
 void StencilLighting::Attach(Device* device)
 {

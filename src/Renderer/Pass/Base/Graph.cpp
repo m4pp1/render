@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/Graph.h"
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "RenderAPI/Device.h"
@@ -107,6 +108,7 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     }
     else
 #endif
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
     {
         node->GatherPassSetups(builderParams.m_templateData, passSetups);
 
@@ -116,6 +118,11 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
             Attach_PostAddUpdateBuilderParams(passSetup, newPass, builderParams);
         }
     }
+#else
+    {
+        assert(false);
+    }
+#endif
     assertm(builderParams.m_numResultsAdded == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
 
     builderParams.m_sourcePass = builderParams.m_resultPass;

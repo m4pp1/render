@@ -13,16 +13,20 @@ protected:
     const bool DummyPass = false;
 
     bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
+    #endif
     void Update(const TemplateData& templateData) override;
 
 private:
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     std::string AddReducePasses(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
     void AddOneShotLastLowerstPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const std::string& lastPassName);
     void AddAdaptPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const std::string& lastPassName);
     void AddToneMapPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
     void AddUpdateLastLowestPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
     void AddDebugPass(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
+    #endif
 
 private:
     // pre/post

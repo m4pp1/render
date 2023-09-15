@@ -6,6 +6,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+//#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+//#endif
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
 #include "RenderAPI/Base/State/PipelineState.h"
@@ -43,7 +46,7 @@ protected:
         // could use builder.GetDepth(), or pass BuildParams and it's one of the globals
         // also for the shadow scene, when we have parallelism, it should use it's own depth buffer
         // [EDIT]: it does, use m_depthName
-        GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+        GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
         if (m_depthName != GraphBuilder::PassSetup::AttachmentNameDepth)
             hDepth = builder.CreateDepthOutput(m_depthName, &outputScale);
 
@@ -66,6 +69,7 @@ protected:
     }
 #endif
 
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     // old
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
     {
@@ -83,6 +87,7 @@ protected:
         setup.SetPipelineStateVariant(m_pipelineStateVariant);
         passSetups.push_back(setup);
     }
+    #endif
 
 private:
     PipelineStateVariant m_pipelineStateVariant;

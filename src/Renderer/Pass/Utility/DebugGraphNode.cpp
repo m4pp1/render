@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
@@ -38,6 +41,7 @@ DebugGraphNode::~DebugGraphNode()
     delete m_debugQueue;
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     const char* overlayTarget = GraphBuilder::PassSetup::AttachmentNameSource;
@@ -118,6 +122,7 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         subPassIndex++;
     }
 }
+#endif
 
 void DebugGraphNode::Init(Device* device)
 {

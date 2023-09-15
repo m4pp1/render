@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphPass.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "RenderAPI/Base/Buffer/VertexLayoutSetup.h"
 #include "RenderAPI/Base/Buffer/VertexBuffer.h"
 #include "RenderAPI/Base/Shader/ShaderCode.h"

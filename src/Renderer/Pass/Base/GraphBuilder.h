@@ -82,236 +82,6 @@ namespace GraphBuilder
         {
         }
     };
-
-    // keep this for now, but mainly to reduce changes to Graph and GraphPass
-    struct PassSetup
-    {
-    private:
-        struct OutputRef;
-    public:
-        friend GraphPass;
-        friend Graph;
-
-        static constexpr const char* AttachmentNameSource = "source";
-        static constexpr const char* AttachmentNameLastEnabled = "lastEnabled";
-        static constexpr const char* AttachmentNameDepth = "depth";
-
-        // probably a helper ctor is more useful
-        PassSetup(const GraphNode::TemplateData& templateData, const char* name)
-            : m_name(name)
-            , m_renderCallbackID(-1)
-            , m_constVertexData(nullptr)
-            , m_dynamicVertexData(nullptr)
-            , m_isResult(false)
-            , m_oneShot(false)
-            , m_width(templateData.m_width)
-            , m_height(templateData.m_height)
-            , m_depth(1)
-            , m_depthTest(true)
-            , m_depthWrite(true)
-            , m_stencilClear(false)
-            , m_stencilTest(StencilTest_None)
-            , m_pipelineStateVariant(nullptr)
-            , m_enabledFlagPtr(nullptr)
-        {
-        }
-
-        void AddVertFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, &name, 1, forceLinear, samplerSetup)); }
-        void AddFragFileInput(const char* samplerName, const char* name, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, &name, 1, forceLinear, samplerSetup)); }
-        void AddVertFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Vert].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
-        void AddFragFileArrayInput(const char* samplerName, const char** names, const size_t numNames, const bool forceLinear = false, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::File, samplerName, InputRef::Colour, names, numNames, forceLinear, samplerSetup)); }
-        void AddFragColourPassInput(const char* samplerName, const char* name, uint32_t mipLevel = -1, uint32_t arraySlice = 0, const TextureSamplerSetup* samplerSetup = nullptr) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Colour, &name, 1, false, samplerSetup, mipLevel, arraySlice)); }
-        void AddFragDepthPassInput(const char* samplerName, const char* name, const bool skipDescriptorWrite = false) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Depth, &name, 1, false, nullptr, TextureViewData::AllMips, TextureViewData::AllMips, skipDescriptorWrite)); }
-        void AddFragStencilPassInput(const char* samplerName, const char* name) { m_inputs[ShaderType_Frag].push_back(InputRef(InputRef::PassInput, samplerName, InputRef::Stencil, &name, 1, false, nullptr)); }
-        void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup, const bool skipDescriptorWrite = false) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, ShaderType_Frag, samplerSetup, skipDescriptorWrite)); }
-        void AddColourOutput(const char* name,
-            BlendMode blendMode = BlendMode_None,
-            LoadOp loadOp = LoadOp_DontCare,
-            DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
-            const glm::vec4* clearColour = nullptr,
-            uint32_t numMips = 1,
-            uint32_t baseMip = 0,
-            uint32_t numLayers = 1,
-            uint32_t baseLayer = 0) {
-            m_outputs.push_back(ColorOutput(name, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer));
-        }
-        void AddDepthOutput(const char* name,
-            uint32_t numMips = 1,
-            uint32_t baseMip = 0,
-            uint32_t numLayers = 1,
-            uint32_t baseLayer = 0) {
-            m_outputs.push_back(DepthOutput(name, numMips, baseMip, numLayers, baseLayer));
-        }
-        void AddCPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) { m_outputs.push_back(CPUOutput(name, format)); }
-        void AddPrebuiltOutput(const OutputRef& outputRef) { m_outputs.push_back(outputRef); } // pass ColorOutput, DepthOutput, CPUOutput you have built yourself
-        void SetRenderCallback(int callbackID) { m_renderCallbackID = callbackID; }
-        void SetConstVertexData(GraphNode::Vertex* vertices) { m_constVertexData = vertices; }
-        void SetDynamicVertexData(GraphNode::VertexData* vertexData) { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
-        void SetVertShader(const VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
-        void SetFragShader(const FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
-        void SetIsResult() { m_isResult = true; } // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
-        void SetSize(unsigned int width, unsigned int height) { m_width = width; m_height = height; }
-        void ReduceSize(int scale) { m_width /= scale; m_height /= scale; }
-        void SetDepth(unsigned int depth) { m_depth = depth; } // intended for CPUOutput, everything else is consistently 2D
-        void SetOneShot() { m_oneShot = true; }
-        void SetPipelineStateVariant(const PipelineStateVariant& variant) { m_pipelineStateVariant = &variant; }
-        void SetDepthTest(bool depthTest) { m_depthTest = depthTest; }
-        void SetDepthWrite(bool depthWrite) { m_depthWrite = depthWrite; }
-        void SetStencilClear(bool stencilClear) { m_stencilClear = stencilClear; }
-        void SetStencilTest(StencilTest stencilTest) { m_stencilTest = stencilTest; }
-        void SetEnabledFlagPtr(bool* enabledFlagPtr) { m_enabledFlagPtr = enabledFlagPtr; }
-
-    //private:
-        struct Base
-        {
-            Base(const char** name, const size_t numNames)
-                : m_skipDescriptorWrite(false)
-            {
-                const char** tail = name + numNames;
-                for (const char** n = name; n < tail; ++n)
-                    m_names.push_back(*n);
-            }
-
-            // output: name of render target
-            // input:  name of render target we reference, or filename(s)
-            std::vector<std::string>    m_names;
-            bool                        m_skipDescriptorWrite;
-        };
-
-        struct InputRef : public Base
-        {
-            enum Type { PassInput, File };
-            enum Aspect { Colour, Depth, Stencil }; // TODO: use of this is EXTREMELY skeletal currently, we want to favour this over isDepthStencil kinda checks
-            InputRef(Type type, const char* samplerName, Aspect aspect, const char** names, const size_t numNames, bool forceLinear, const TextureSamplerSetup* samplerSetup,
-                uint32_t mipLevel = TextureViewData::AllMips, uint32_t layerIndex = TextureViewData::AllLayers, const bool skipDescriptorWrite = false)
-                : Base(names, numNames) 
-                , m_samplerName(samplerName)
-                , m_aspect(aspect)
-                , m_type(type)
-                , m_forceLinear(forceLinear)
-            {
-                m_skipDescriptorWrite = skipDescriptorWrite;
-
-                m_viewData.m_mipIndex = mipLevel;
-                m_viewData.m_layerIndex = layerIndex;
-
-                if (samplerSetup)
-                    m_samplerSetup = *samplerSetup;
-                else if (m_type == PassInput)
-                    m_samplerSetup.m_uAddressing = m_samplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
-            }
-
-            // Material
-            const char* m_samplerName;
-            Type                        m_type;
-            Aspect                      m_aspect;
-            bool                        m_forceLinear;
-            TextureViewData             m_viewData;
-            TextureSamplerSetup         m_samplerSetup;
-        };
-
-        struct OutputRef : public Base
-        {
-            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
-                DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
-                const glm::vec4* clearColour = nullptr,
-                uint32_t numMips = 1, uint32_t baseMip = 0,
-                uint32_t numLayers = 1, uint32_t baseLayer = 0)
-                : Base(&name, 1)
-                , m_type(type)
-                , m_format(format)
-                , m_loadOp(loadOp)
-                , m_useCustomClear(false)
-                , m_skipDescriptorWrite(false)
-                , m_blendMode(blendMode) // TODO: does this need crc somewhere?
-                , m_numMips(numMips)
-                , m_numLayers(numLayers)
-            {
-                m_viewData.m_mipIndex = baseMip;
-                m_viewData.m_layerIndex = baseLayer;
-
-                if (clearColour)
-                {
-                    m_useCustomClear = true;
-                    m_customClearColour = *clearColour;
-                }
-            }
-
-            // Graph -> AttachmentRef
-            OutputType                  m_type;
-            DeviceRenderTargetFormat    m_format;
-            LoadOp                      m_loadOp;
-            bool                        m_useCustomClear;
-            bool                        m_skipDescriptorWrite;
-            glm::vec4                   m_customClearColour;
-            uint32_t                    m_numMips;
-            uint32_t                    m_numLayers;
-            TextureViewData             m_viewData;
-            // Pipeline
-            BlendMode                   m_blendMode;
-        };
-
-    public:
-        // weird placeholder
-        struct PublicInputRef : public InputRef
-        {
-        };
-
-        // slightly experimental derived classes: the Add*Output() helpers above have a lot of default parameters already.
-        // it seems helpful if you can create the structures in locals then use methods to set any extra parmas, we'll see.
-        struct ColorOutput : public OutputRef
-        {
-            ColorOutput(
-                const char* name,
-                BlendMode blendMode = BlendMode_None,
-                LoadOp loadOp = LoadOp_DontCare,
-                DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
-                const glm::vec4* clearColour = nullptr,
-                uint32_t numMips = 1,
-                uint32_t baseMip = 0,
-                uint32_t numLayers = 1,
-                uint32_t baseLayer = 0) : OutputRef(name, OutputType::Default, blendMode, loadOp, format, clearColour, numMips, baseMip, numLayers, baseLayer) {}
-        };
-
-        struct DepthOutput : public OutputRef
-        {
-            DepthOutput(
-                const char* name,
-                uint32_t numMips = 1,
-                uint32_t baseMip = 0,
-                uint32_t numLayers = 1,
-                uint32_t baseLayer = 0) : OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat, nullptr, numMips, baseMip, numLayers, baseLayer) {}
-            void SetSkipDescriptorWrite() { m_skipDescriptorWrite = true; }
-        };
-
-        struct CPUOutput : public OutputRef
-        {
-            CPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) : OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format) {}
-        };
-
-    private:
-        std::string                 m_name;
-        std::vector<InputRef>       m_inputs[num_ShaderType];
-        std::vector<OutputRef>      m_outputs;
-        std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
-        int                         m_renderCallbackID;  // if !=0, we'll callback Render() with this id instead of running the below shader
-        GraphNode::Vertex*          m_constVertexData;
-        GraphNode::VertexData*      m_dynamicVertexData;
-        ShaderData                  m_shaderData[num_ShaderType];
-        bool                        m_isResult;
-        bool                        m_oneShot;
-        // all outputs share the same dimensions (Vulkan FrameBuffer rules)
-        unsigned int                m_width;
-        unsigned int                m_height;
-        unsigned int                m_depth;
-        // Pipeline: could roll these into a DepthStencilStateSetup and just pass that in. would also remove StencilTest enum
-        bool                        m_depthTest;
-        bool                        m_depthWrite;
-        StencilTest                 m_stencilTest;
-        bool                        m_stencilClear;
-        const PipelineStateVariant* m_pipelineStateVariant;
-        bool* m_enabledFlagPtr;
-    };
 }
 
 // general design goals
@@ -495,6 +265,14 @@ namespace GraphBuilder2
         GraphPass*              m_resultPass;
     };
 
+    // Temporary mechanic to help phase things out
+    enum class StandardInputs
+    {
+        Source,
+        LastEnabled,
+        Depth,
+    };
+
     // Builder class could be pure-virtual and implemented internally to hide some specifics
     // - likely this will be called by a Graph method and will call back to that
     class Builder
@@ -515,6 +293,7 @@ namespace GraphBuilder2
         ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr);
 
         ResourceHandle FindResourceByName(const char* name);
+        ResourceHandle FindResourceByEnum(StandardInputs standardInput);
 
         ResourceHandle CreateFileInput(const char* filename);
         ResourceHandle CreateFileArrayInput(const char** filenames, const size_t numNames);

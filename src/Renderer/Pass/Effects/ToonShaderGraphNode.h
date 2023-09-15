@@ -9,7 +9,9 @@ public:
 
 protected:
     bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
+    #endif
     void Attach(Device* device) override { UpdateScreenSize(device); }
     void Update(const TemplateData& templateData) override;
 

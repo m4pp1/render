@@ -20,6 +20,9 @@
 #include "RenderAPI/Base/Texture/TextureView.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
 
+// defines to try and deprecate old api
+//#define GRAPH_BUILDER_DISABLE_LEGACY
+
 class Device;
 //class Pass;
 class Material;
@@ -100,8 +103,14 @@ public:
     // (all methods act on the entire Pass unless "SubPass" is part of the method name)
     //
 
+    #if defined(GRAPH_BUILDER_DISABLE_LEGACY) && 0
+    virtual bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) = 0; // alternative to GatherPassSetups(), called first
+    #else
     virtual bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) { return false; } // alternative to GatherPassSetups(), called first
+    #endif
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     virtual void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) = 0;
+    #endif
 
     virtual void Attach(Device* device) {}
 

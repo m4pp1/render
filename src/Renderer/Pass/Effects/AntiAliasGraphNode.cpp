@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/AntiAliasGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "RenderAPI/Device.h"
 
 AntiAliasGraphNode::AntiAliasGraphNode()
@@ -20,7 +23,7 @@ AntiAliasGraphNode::AntiAliasGraphNode()
 bool AntiAliasGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("aaTarget", 1, 1);
 
@@ -39,6 +42,7 @@ bool AntiAliasGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuild
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void AntiAliasGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     GraphBuilder::PassSetup setup(templateData, "aa-apply");
@@ -54,6 +58,7 @@ void AntiAliasGraphNode::GatherPassSetups(const TemplateData& templateData, std:
 
     passSetups.push_back(setup);
 }
+#endif
 
 void AntiAliasGraphNode::Update(const TemplateData& templateData)
 {

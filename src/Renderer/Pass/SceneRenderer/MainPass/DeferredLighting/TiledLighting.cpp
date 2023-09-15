@@ -9,6 +9,9 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceTimer.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "System/Timer.h"
 #include "System/Log.h"
 
@@ -68,6 +71,7 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     builder.AddPass(passName, setup);
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int preCallbackID)
 {
     char passName[256];
@@ -91,6 +95,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::Te
         passSetups.push_back(passSetup);
     }
 }
+#endif
 
 void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder)
 {
@@ -151,6 +156,7 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
     builder.AddPass(passName, setup);
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     char passName[256];
@@ -201,6 +207,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         passSetups.push_back(passSetup);
     }
 }
+#endif
 
 void TiledLighting::Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights)
 {

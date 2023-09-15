@@ -21,6 +21,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/ToneMapGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "RenderAPI/Device.h"
 
 #define TONEMAP_DEBUG
@@ -70,7 +73,7 @@ ToneMapGraphNode::ToneMapGraphNode()
 bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     GraphBuilder2::Builder::OutputScale outputScale;
     outputScale.m_fromBuilderParams = false;
     outputScale.m_sizeZ = 1;
@@ -256,7 +259,7 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 #endif
 }
 
-
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void ToneMapGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     std::string lastPass = AddReducePasses(templateData, passSetups);
@@ -286,6 +289,7 @@ void ToneMapGraphNode::GatherPassSetups(const TemplateData& templateData, std::v
         passSetups.push_back(setup);
     }
 }
+#endif
 
 void ToneMapGraphNode::Update(const TemplateData& templateData)
 {
@@ -298,6 +302,7 @@ void ToneMapGraphNode::Update(const TemplateData& templateData)
     m_applyFragUB.m_dirty = true;
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 std::string ToneMapGraphNode::AddReducePasses(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     using namespace GraphBuilder;
@@ -455,3 +460,4 @@ void ToneMapGraphNode::AddDebugPass(const TemplateData& templateData, std::vecto
     passSetups.push_back(setup);
 #endif
 }
+#endif

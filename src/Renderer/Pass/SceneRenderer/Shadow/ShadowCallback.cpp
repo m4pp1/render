@@ -2,6 +2,9 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCallback.h"
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowCasterSceneGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 
 void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder2::Builder& builder, GraphBuilder2::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
@@ -21,6 +24,7 @@ void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder2::Builder& build
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant)
 {
     // explicitly adding a pass input will ensure the image has been transitioned properly by Graph
@@ -33,6 +37,7 @@ void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder::PassSetup& shad
     variant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("CASCADING_SHADOW_MAPS", "1"));
 #endif
 }
+#endif
 
 const ShadowFameData* ShadowCallback::GetFrameData()
 {

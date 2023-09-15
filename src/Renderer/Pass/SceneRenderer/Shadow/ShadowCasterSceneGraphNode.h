@@ -46,7 +46,9 @@ public:
     void End(Device* device) override;
 
 protected:
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
+    #endif
     void TweakEventRaised(int id) override;
 
 private:

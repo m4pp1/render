@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/BloomGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 
 BloomGraphNode::BloomGraphNode()
     : GraphNode("Bloom")
@@ -17,7 +20,7 @@ BloomGraphNode::BloomGraphNode()
 bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     
     GraphBuilder2::Builder::OutputScale outputScale;
     outputScale.m_builderParamsDivisor = downScale;
@@ -73,7 +76,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 #endif
 }
 
-
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
 void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
@@ -124,6 +127,7 @@ void BloomGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         passSetups.push_back(resolve);
     }
 }
+#endif
 
 void BloomGraphNode::Update(const TemplateData& templateData)
 {

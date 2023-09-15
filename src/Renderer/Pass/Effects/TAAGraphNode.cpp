@@ -5,6 +5,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/TAAGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "Renderer/View/View.h"
 
 #define TAA_JITTER
@@ -63,7 +66,7 @@ void InitTAAPass(
 bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     GraphBuilder2::ResourceHandle hVelocity = builder.FindResourceByName("mainScene-velocity"); // TODO: dehack scene name
 
     #ifdef TAA_DOUBLE_BUFFER
@@ -128,7 +131,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     // because we have to have a single result, we add a fake here
     // this conceptually writes to the 'LastEnabled' (ie. either even or odd)
     {
-        GraphBuilder2::ResourceHandle hLastEnabled = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
+        GraphBuilder2::ResourceHandle hLastEnabled = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::LastEnabled);
 
         GraphBuilder2::PassSetup setup(builder);
         setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastEnabled, GraphBuilder::LoadOp_Load)); // hacky: explicitly pass load even though we don't actually render
@@ -170,6 +173,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void TAAGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     std::string defines;
@@ -286,6 +290,7 @@ void TAAGraphNode::GatherPassSetups(const TemplateData& templateData, std::vecto
     }
     #endif
 }
+#endif
 
 void TAAGraphNode::Attach(Device* device) 
 { 

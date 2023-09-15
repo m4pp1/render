@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "Renderer/Pass/Base/Graph.h" // currently only for GraphPass::m_name, but likely this class will become more callback based
 
 //
@@ -127,6 +128,21 @@ namespace GraphBuilder2
         assert(data.m_attachment);
 
         return AddResource(data);
+    }
+
+    ResourceHandle Builder::FindResourceByEnum(StandardInputs standardInput)
+    {
+        switch (standardInput)
+        {
+        case StandardInputs::Source:
+            return FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+        case StandardInputs::LastEnabled:
+            return FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
+        case StandardInputs::Depth:
+            return FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+        }
+        assert(false);
+        return ResourceHandle::Invalid;
     }
 
     //

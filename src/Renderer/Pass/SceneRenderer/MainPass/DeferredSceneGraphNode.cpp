@@ -10,6 +10,9 @@
 #include "RenderAPI/Device.h"
 #include "Renderer/View/ViewLighting.h"
 #include "Renderer/Scene/SceneFlags.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 
 enum GBufferNormals
 {
@@ -105,6 +108,7 @@ DeferredSceneGraphNode::~DeferredSceneGraphNode()
 {
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void DeferredSceneGraphNode::SetupGenericOutputPass(GraphBuilder::PassSetup& passSetup, const GraphBuilder::LoadOp loadOp) const
 {
     DeviceRenderTargetFormat normalsFormat;
@@ -132,6 +136,7 @@ void DeferredSceneGraphNode::SetupGenericOutputPass(GraphBuilder::PassSetup& pas
     passSetup.AddDepthOutput(m_depthName);
     passSetup.ReduceSize(m_downscale);
 }
+#endif
 
 bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
@@ -251,7 +256,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 #endif
 }
 
-
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     char passName[256];
@@ -314,6 +319,7 @@ void DeferredSceneGraphNode::GatherPassSetups(const TemplateData& templateData, 
         passSetups.push_back(setup);
     }
 }
+#endif
 
 void DeferredSceneGraphNode::Attach(Device* device)
 {

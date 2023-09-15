@@ -6,6 +6,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/SSAOGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
@@ -53,8 +56,8 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     #endif
     const bool singlePass = !downscale;
 
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
-    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
 
     GraphBuilder2::ResourceHandle hRandom = builder.CreateFileInput(g_randomTextureFilename);
@@ -123,6 +126,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
 #ifdef SSAO_DOWNSCALE
@@ -176,6 +180,7 @@ void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vect
     passSetups.push_back(setup);
 #endif
 }
+#endif
 
 void SSAOGraphNode::Update(const TemplateData& templateData)
 {

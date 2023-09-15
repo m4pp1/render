@@ -33,7 +33,9 @@ public:
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
+    #endif
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
     void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;

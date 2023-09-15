@@ -3,6 +3,9 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowUtil.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
@@ -103,6 +106,7 @@ void ShadowCasterSceneGraphNode::TweakEventRaised(int id)
 {
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     if (!WriteColourBuffer)
@@ -142,6 +146,7 @@ void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateDa
 
     m_aspectRatio = w / h;
 }
+#endif
 
 void ShadowCasterSceneGraphNode::Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
 {

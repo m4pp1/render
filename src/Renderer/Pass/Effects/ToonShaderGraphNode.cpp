@@ -7,6 +7,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/ToonShaderGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "RenderAPI/Device.h"
 
 ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
@@ -26,10 +29,10 @@ ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
 bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1 // note: relies on deferred renderer; samples diffuse and normal
-    GraphBuilder2::ResourceHandle hSource  = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
+    GraphBuilder2::ResourceHandle hSource  = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     GraphBuilder2::ResourceHandle hDiffuse = builder.FindResourceByName("mainScene-diffuse"); // TODO: hack, pass scene name instead
     GraphBuilder2::ResourceHandle hNormal  = builder.FindResourceByName("mainScene-normal");  // TODO: hack, pass scene name instead
-    GraphBuilder2::ResourceHandle hDepth   = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    GraphBuilder2::ResourceHandle hDepth   = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
 
     GraphBuilder2::ResourceHandle hLuma = builder.CreateFileInput("ToonLum.bmp");
 
@@ -82,6 +85,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void ToonShaderGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     // first pass: toon shading. re-lights using threshold( lum(lighting_output) / lum(diffuse) )
@@ -122,6 +126,7 @@ void ToonShaderGraphNode::GatherPassSetups(const TemplateData& templateData, std
         passSetups.push_back(setup);
     }
 }
+#endif
 
 void ToonShaderGraphNode::Update(const TemplateData& templateData)
 {

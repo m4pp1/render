@@ -11,7 +11,9 @@ protected:
     static const int downScale = 4;
 
     bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
+    #endif
     void Update(const TemplateData& templateData) override;
 
 private:

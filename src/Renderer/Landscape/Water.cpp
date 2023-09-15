@@ -21,6 +21,7 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "System/FileSystem.h"
 
 //#define BACKGROUND_PASS_AND_LINEARISE_DEPTH // TODO: this is very legacy and should probably be binned
@@ -387,6 +388,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     using namespace GraphBuilder;
@@ -534,6 +536,7 @@ void WaterGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         passSetups.push_back(setup);
     }
 }
+#endif
 
 void WaterGraphNode::RenderSubPass(Device* device, const RenderData& renderData)
 {

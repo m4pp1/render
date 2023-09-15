@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/GodRaysGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/MiscGLM.h"
@@ -84,8 +87,8 @@ void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
 bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
-    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
 
     GraphBuilder2::ResourceHandle hGlow = builder.CreateFileInput("Glow.png");
 
@@ -192,6 +195,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
     const char* occlusionTextureName = "GodRaysOcclusion";
@@ -275,3 +279,4 @@ void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::v
     }
 #endif
 }
+#endif

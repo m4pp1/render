@@ -4,6 +4,9 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/ASSAOGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
+#endif
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
@@ -48,8 +51,8 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     //
 
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
-    GraphBuilder2::ResourceHandle hDepth  = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hDepth  = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO:
 
     GraphBuilder2::Builder::OutputScale halfScale;
@@ -346,6 +349,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 #endif
 }
 
+#ifndef GRAPH_BUILDER_DISABLE_LEGACY
 // DeviceRenderTargetFormat_DefaultMonoTarget instead? doesn't explicitly specify if it's 8bit/float though
 void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
@@ -654,6 +658,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
     }
 #endif
 }
+#endif
 
 float Clamp(const float val, const float min, const float max)
 {

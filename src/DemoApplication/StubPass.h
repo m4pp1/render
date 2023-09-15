@@ -10,6 +10,7 @@ public:
     {
     }
 
+    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override
     {
         GraphBuilder::PassSetup setup(templateData, "copy");
@@ -20,4 +21,5 @@ public:
         setup.SetIsResult();
         passSetups.push_back(setup);
     }
+    #endif
 };
