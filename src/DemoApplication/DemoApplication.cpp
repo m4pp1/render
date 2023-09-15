@@ -682,7 +682,7 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 
 #ifdef USE_STUB_PASS
     m_device->BeginFrame();
-    m_device->BeginView();
+    m_device->BeginView(true); // TODO: i just hacked a 'true' in here to get it to build, come back to this when this is worth testing
 #else
     Input::Update(dt);
 

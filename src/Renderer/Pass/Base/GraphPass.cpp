@@ -85,6 +85,9 @@ void GraphPass::Attach(Device* device)
     {
         // shaders
 
+        assert(m_shaderData[ShaderType_Vert].HasShader());
+        assert(m_shaderData[ShaderType_Frag].HasShader());
+
         ShaderCodeSetup& vertSetup(m_shaderData[ShaderType_Vert]);
         ShaderCodeSetup& fragSetup(m_shaderData[ShaderType_Frag]);
 
