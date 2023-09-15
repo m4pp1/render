@@ -41,6 +41,106 @@ DebugGraphNode::~DebugGraphNode()
     delete m_debugQueue;
 }
 
+bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+{
+#if 1
+    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hDepth  = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
+
+    GraphBuilder2::ResourceHandle hOverlayTarget = hSource;
+    GraphBuilder2::ResourceHandle hLinearisedZBuffer = builder.CreateColourOutput("debugpass_fixed_zbuffer", 1, 1);
+
+    GraphBuilder2::Builder::OutputScale nativeOutputScale;
+    nativeOutputScale.m_fromBuilderParams = false;
+    nativeOutputScale.m_sizeX = Device::Get()->GetUnscaledWidth();
+    nativeOutputScale.m_sizeY = Device::Get()->GetUnscaledHeight();
+    nativeOutputScale.m_sizeZ = 1;
+    GraphBuilder2::ResourceHandle hNativeResolutionOutput = builder.CreateColourOutput("debugNativeResOutput", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &nativeOutputScale);
+
+    // TODO: at some point, rework this to somehow get pass handles
+    int subPassIndex = 0;
+    m_copyZBufferSubPassIndex = -1;
+    m_overlaySubPassIndexDefault = -1;
+    m_overlaySubPassIndexZBuffer = -1;
+
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLinearisedZBuffer, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
+        setup.m_enabledFlagPtr = &m_needsZBufferConvert;
+        builder.AddPass("copy if zbuffer", setup);
+
+        m_copyZBufferSubPassIndex = subPassIndex; subPassIndex++;
+    }
+
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, GraphBuilder::LoadOp_Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth,  GraphBuilder::LoadOp_Load));
+        setup.m_callbackID = Callback_DepthTest;
+        builder.AddPass("debug with depthtest", setup);
+
+        subPassIndex++;
+    }
+
+    unsigned int downscale = Device::Get()->GetDownscale();
+    if (downscale)
+    {
+        // HACK: because we SetSize(), technically all subsequent renders to this target will 
+        // have the wrong TemplateData.m_width/height - see comment in Graph::Attach_AddNode().
+        // in practice, only our overlay pass and copy remain and they don't read them.
+        // TODO: at a push i think it might be possible to use target the backbuffer here
+        //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
+        hOverlayTarget = hNativeResolutionOutput;
+
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOverlayTarget, GraphBuilder::LoadOp_DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("CopyPixel.hlsl");
+        builder.AddPass("upscale to native", setup);
+
+        subPassIndex++;
+    }
+
+    // default overlay
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOverlayTarget, GraphBuilder::LoadOp_Load));
+        setup.m_callbackID = Callback_Overlay;
+        setup.m_enabledFlagPtr = &m_needsZBufferConvertInv;
+        builder.AddPass("debug overlay default", setup);
+        m_overlaySubPassIndexDefault = subPassIndex; subPassIndex++;
+    }
+
+    // overlay for zbuffer texture
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_dummyInput", hLinearisedZBuffer, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOverlayTarget, GraphBuilder::LoadOp_Load));
+        setup.m_callbackID = Callback_Overlay;
+        setup.m_enabledFlagPtr = &m_needsZBufferConvert;
+        builder.AddPass("debug overlay zbuffer", setup);
+        m_overlaySubPassIndexZBuffer = subPassIndex; subPassIndex++;
+    }
+
+    // clunky pass so we only have a single result
+    {
+        GraphBuilder2::PassSetup setup(builder);
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOverlayTarget, GraphBuilder::LoadOp_Load));
+        setup.m_callbackID = Callback_NoOp;
+        setup.m_isResult = true;
+        builder.AddPass("noop", setup);
+        subPassIndex++;
+    }
+
+    return true;
+#else
+    return false;
+#endif
+}
+
 #ifndef GRAPH_BUILDER_DISABLE_LEGACY
 void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
 {
