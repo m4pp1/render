@@ -50,7 +50,7 @@ namespace GraphBuilder2
         return CreateGenericOutput(name, format, 1, 1, outputScale, GraphBuilder::OutputType::CPU);
     }
 
-    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, GraphBuilder::OutputType outputType)
+    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, int outputType)
     {
         ResourceData data(ResourceType::Attachment, name);
 
@@ -82,7 +82,7 @@ namespace GraphBuilder2
             sz,
             numMips,
             numLayers,
-            outputType);
+            (GraphBuilder::OutputType)outputType);
 
         return AddResource(data);
     }

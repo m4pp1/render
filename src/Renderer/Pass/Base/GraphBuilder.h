@@ -21,14 +21,6 @@ struct Attachment;
 
 namespace GraphBuilder
 {
-    enum OutputType
-    {
-        Default,
-        Depth,
-        CPU,
-        Present,
-    };
-
     enum StencilTest
     {
         StencilTest_None,
@@ -332,7 +324,7 @@ namespace GraphBuilder2
     private:
         Builder();
 
-        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, GraphBuilder::OutputType outputType);
+        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, int outputType);
         ResourceHandle AddResource(const ResourceData& data);
 
         void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup);

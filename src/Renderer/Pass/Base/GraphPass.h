@@ -1,7 +1,7 @@
 // internal class for Graph
 
 #include "stdafx.h"
-#include "Renderer/Pass/Base/GraphBuilder.h"
+#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderType.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"

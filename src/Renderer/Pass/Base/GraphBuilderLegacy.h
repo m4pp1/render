@@ -9,6 +9,14 @@
 
 namespace GraphBuilder
 {
+    enum OutputType
+    {
+        Default,
+        Depth,
+        CPU,
+        Present,
+    };
+
     // keep this for now, but mainly to reduce changes to Graph and GraphPass
     struct PassSetup
     {
