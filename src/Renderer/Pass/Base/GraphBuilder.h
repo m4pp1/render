@@ -276,6 +276,14 @@ namespace GraphBuilder2
         Depth,
     };
 
+    // hopefully this should render PassSetup's templateData use redundant, as it's very weird (scale should be a property of the output, not the pass)
+    struct OutputScale
+    {
+        bool    m_fromBuilderParams = true;
+        float   m_builderParamsDivisor = 1.0f;
+        uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
+    };
+
     // Builder class could be pure-virtual and implemented internally to hide some specifics
     // - likely this will be called by a Graph method and will call back to that
     class Builder
@@ -285,12 +293,6 @@ namespace GraphBuilder2
         const BuilderParams& GetParams() const { return m_builderParams; }
 
         // resources
-        struct OutputScale // hopefully this should render PassSetup's templateData use redundant, as it's very weird (scale should be a property of the output, not the pass)
-        {
-            bool    m_fromBuilderParams = true;
-            float   m_builderParamsDivisor = 1.0f;
-            uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
-        };
         ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget, const OutputScale* outputScale = nullptr);
         ResourceHandle CreateDepthOutput(const char* name, uint numMips, uint numLayers, const OutputScale* outputScale = nullptr);
         ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr);

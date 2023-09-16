@@ -133,7 +133,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         builder.AddPass("godrays-apply-glow", setup);
     }
     #else
-    GraphBuilder2::Builder::OutputScale halfScale;
+    GraphBuilder2::OutputScale halfScale;
     halfScale.m_builderParamsDivisor = 2.0f;
     GraphBuilder2::ResourceHandle hGlowMaskedByStencil = builder.CreateColourOutput("GodRaysOcclusion", 1, 1, DeviceRenderTargetFormat_R_U8_Linear, &halfScale);
 

@@ -272,7 +272,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     #ifdef WATER_USE_LOWRES_SOURCE
     // copy "source" to downscaled "downscaleTarget". then render the water geometry (using the reduced  "downscaleTarget" texture) over the original "source" (which is kinda dubious)
-    GraphBuilder2::Builder::OutputScale outputScale;
+    GraphBuilder2::OutputScale outputScale;
     outputScale.m_builderParamsDivisor = 2; // in the previous code this checked 'm_halfResolutionTarget' which was only set if 
 
     GraphBuilder2::ResourceHandle hDownscaledSourceCopy = builder.CreateColourOutput("downscaleTarget", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);

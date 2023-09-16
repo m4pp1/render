@@ -22,7 +22,7 @@ void ForwardSceneRendererPass::RenderSubPass(Device* device, const RenderData& r
 
 bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
-    GraphBuilder2::Builder::OutputScale outputScale;
+    GraphBuilder2::OutputScale outputScale;
     outputScale.m_builderParamsDivisor = m_downscale;
 
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(GetName(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);

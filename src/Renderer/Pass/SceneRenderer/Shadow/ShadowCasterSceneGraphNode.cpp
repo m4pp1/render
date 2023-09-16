@@ -112,7 +112,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
 
-    GraphBuilder2::Builder::OutputScale outputScale;
+    GraphBuilder2::OutputScale outputScale;
     #if !defined(ANDROID) //&& 0
     outputScale.m_builderParamsDivisor = m_downscale;
     m_aspectRatio = (float)builderParams.m_templateData.m_width / (float)builderParams.m_templateData.m_height;

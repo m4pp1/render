@@ -50,7 +50,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     GraphBuilder2::ResourceHandle hOverlayTarget = hSource;
     GraphBuilder2::ResourceHandle hLinearisedZBuffer = builder.CreateColourOutput("debugpass_fixed_zbuffer", 1, 1);
 
-    GraphBuilder2::Builder::OutputScale nativeOutputScale;
+    GraphBuilder2::OutputScale nativeOutputScale;
     nativeOutputScale.m_fromBuilderParams = false;
     nativeOutputScale.m_sizeX = Device::Get()->GetUnscaledWidth();
     nativeOutputScale.m_sizeY = Device::Get()->GetUnscaledHeight();

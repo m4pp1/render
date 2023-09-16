@@ -74,7 +74,7 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 {
 #if 1
     GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
-    GraphBuilder2::Builder::OutputScale outputScale;
+    GraphBuilder2::OutputScale outputScale;
     outputScale.m_fromBuilderParams = false;
     outputScale.m_sizeZ = 1;
 

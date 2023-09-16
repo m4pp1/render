@@ -81,7 +81,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
         }
         else
         {
-            GraphBuilder2::Builder::OutputScale halfScale;
+            GraphBuilder2::OutputScale halfScale;
             halfScale.m_builderParamsDivisor = 2.0f;
             hTemp = builder.CreateColourOutput("ssaoTemp", 1, 1, DeviceRenderTargetFormat_R_U8_Linear, &halfScale);
         }

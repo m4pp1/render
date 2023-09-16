@@ -22,7 +22,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 #if 1
     GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     
-    GraphBuilder2::Builder::OutputScale outputScale;
+    GraphBuilder2::OutputScale outputScale;
     outputScale.m_builderParamsDivisor = downScale;
 
     GraphBuilder2::ResourceHandle hScaleOutput = builder.CreateColourOutput("bloom-scale", 1, 1, DeviceRenderTargetFormat_ARGB_U8, &outputScale);
