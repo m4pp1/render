@@ -1,9 +1,26 @@
-// move <the setup structs which GraphNode derived classes use> out of the main GraphNode class
-// - this is more inkeeping with the ClassName.h & ClassNameSetup.h convention used elsewhere
-// - a huge proportion of GraphNode.h was setup, which felt weird
-// - slightly reduces the dependencies on GraphNode.h derived class header files
-//   (though we now need this include in all GraphNode.cpp files)
-// - hopefully this can ultimately become an actual setup class
+/*
+ * general design goals
+ * - a more readable and modern render graph
+ * - explicit declaration of render targets (also avoiding 'create if doesn't exist')
+ *   as per the internals, we destinguish 1/ creation of resources 2/ referencing of resources (eg. subresources, certain Aspects)
+ * - where possible favour handles over names
+ * - less monolithic pass setup
+ * - more 'create on the fly', rather than heavy queueing (of a whole GraphNode's passes)
+ * - where possible
+ *   - use public data to reduce header length
+ *   - use mandatory params where we need to encourage caller to think about requirements
+ *   - make it possible to create majority of OutputRef/InputRef as temporaries
+ * 
+ * PassSetup implementation
+ * - want to be able to create passes as we go, 
+ *   - means we fail early, ideally close to the cause
+ *   - looking up previous passes becomes consistent, as they're all added to the same place
+ * - however, to do that we need to know when we've finished initialising the Pass,
+ *   which either requires separate: create pass, add inputs/outputs, add pass
+ *   or we use a setup struct (i chose the latter)
+ * - although using PassSetups becamse monolithic before, hopefully we can improve on that (didn't really work out :P)
+ * 
+ */
 
 #pragma once
 
@@ -18,26 +35,6 @@ struct PipelineStateVariant;
 struct GraphPass;
 class Graph;
 struct Attachment;
-
-// general design goals
-// - more readable and modern render graph
-// - explicit declaration of inputs (also avoiding 'create if doesn't exist')
-//   as per the internals, we destinguish 1/ creation of resources 2/ referencing of resources (eg. subresources, certain Aspects)
-// - less monolithic pass setup
-// - 'create on the fly', rather than heavy queueing
-// - where possible 
-//   - use public data to reduce header size
-//   - use mandatory params where we need to encourage caller to think about requirements
-//   - make it possible to create majority of OutputRef/InputRef as temporaries
-//
-// PassSetup implementation
-// - want to be able to create passes as we go, 
-//   - means we fail early, ideally close to the cause
-//   - looking up previous passes becomes consistent, as they're all added to the same place
-// - however, to do that we need to know when we've finished initialising the Pass,
-//   which either requires separate: create pass, add inputs/outputs, add pass
-//   or we use a setup struct
-// - although using PassSetups becamse monolithic before, hopefully we can improve on that
 
 // being spineless, i'm leaving this code and #if-ing it out, despite the fact it doesn't make sense any more;
 // - the old design was 'create on demand' and render targets were created as a result of outputs being added to a pass
@@ -152,7 +149,8 @@ namespace GraphBuilder2
     };
 
     //
-    // PassSetup and derived classes
+    // PassSetup
+    // 
     // #WeirdCallback handles odd cases which don't seem that callbacky to me
     // - see GraphPass::Attach(): we're a callback pass, but have specified a shader
     //
@@ -257,8 +255,7 @@ namespace GraphBuilder2
         uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
     };
 
-    // Builder class could be pure-virtual and implemented internally to hide some specifics
-    // - likely this will be called by a Graph method and will call back to that
+    // Main Builder class, called by Graph method and we callback to that (weird, but convenient)
     class Builder
     {
     public:
@@ -291,6 +288,7 @@ namespace GraphBuilder2
             ResourceData(ResourceType resourceType, std::string resourceName)
                 : m_resourceType(resourceType)
                 , m_resourceName(resourceName)
+                , m_attachment(nullptr)
             {
             }
 
