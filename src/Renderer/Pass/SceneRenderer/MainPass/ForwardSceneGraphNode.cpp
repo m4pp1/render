@@ -35,7 +35,7 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
         hDepth = builder.CreateDepthOutput(m_depthName, 1, 1, &outputScale);
 
     GraphBuilder2::PassSetup setup(builderParams.m_templateData);
-    GraphBuilder::LoadOp loadOp = HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear;
+    LoadOp loadOp = HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear;
     setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, loadOp));
     setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, loadOp));
     setup.m_isResult = true;
@@ -60,7 +60,7 @@ void ForwardSceneRendererPass::GatherPassSetups(const TemplateData& templateData
     if (m_shadowCallback)
         m_shadowCallback->ApplyToSubPassSetupAndVariant(setup, m_pipelineStateVariant);
 
-    setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? GraphBuilder::LoadOp_DontCare : GraphBuilder::LoadOp_Clear);
+    setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear);
     setup.AddDepthOutput(m_depthName);
     setup.SetRenderCallback(0);
     setup.SetIsResult();

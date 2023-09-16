@@ -30,7 +30,7 @@ bool AntiAliasGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuild
     GraphBuilder2::PassSetup setup(builder);
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, GraphBuilder::LoadOp_DontCare));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, LoadOp::DontCare));
     setup.SetVertShader(GraphBuilder::VertShaderData("DeferredLightingVertex.hlsl"));
     setup.SetFragShader(GraphBuilder::FragShaderData("AntiAliasPixel.hlsl", &m_fragUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
     setup.m_isResult = true;

@@ -234,13 +234,7 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
             PassSetup::Output output;
 
             output.m_name = attachment->m_name;
-
-            switch (attachmentRef->m_loadOp)
-            {
-            case GraphBuilder::LoadOp::LoadOp_DontCare:  output.m_loadOp = LoadOp::DontCare;  break;
-            case GraphBuilder::LoadOp::LoadOp_Clear:     output.m_loadOp = LoadOp::Clear;     break;
-            case GraphBuilder::LoadOp::LoadOp_Load:      output.m_loadOp = LoadOp::Load;      break;
-            }
+            output.m_loadOp = attachmentRef->m_loadOp;
             // TODO: m_storeOp based on 'is it ever used again'
 
             output.m_needLayout = attachmentRef->m_needLayout;
@@ -465,7 +459,7 @@ void GraphPass::Begin(Device* device)
             else
                 tempInputs.push_back(ref->m_attachment->m_outputTexture);
         for (const AttachmentRef* ref : m_outputs)
-            if (ref->m_loadOp == GraphBuilder::LoadOp_Load)
+            if (ref->m_loadOp == LoadOp::Load)
                 allInputs.push_back(ref->m_attachment->m_outputTexture);
         m_ownerNode->PreRenderSubPass(device, allInputs, tempInputs, m_callbackID);
         // <<

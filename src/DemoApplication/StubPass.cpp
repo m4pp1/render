@@ -12,7 +12,7 @@ bool StubPass::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::Build
 
     GraphBuilder2::PassSetup setup(builder);
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hImage, ShaderType_Frag));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, GraphBuilder::LoadOp_DontCare));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, LoadOp::DontCare));
     setup.SetVertShader("StubVertex.hlsl");
     setup.SetFragShader("StubPixel.hlsl");
     setup.m_isResult = true;

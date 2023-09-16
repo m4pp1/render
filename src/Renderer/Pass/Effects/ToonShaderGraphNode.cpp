@@ -55,7 +55,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_diffuseTexture", hDiffuse, ShaderType_Frag));
         setup.AddInput(toonInputRef);
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hShadingOutput, GraphBuilder::LoadOp_DontCare));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hShadingOutput, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("ToonShadingPixel.hlsl"));
@@ -70,7 +70,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture",  hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutlineOutput, GraphBuilder::LoadOp_DontCare));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutlineOutput, LoadOp::DontCare));
         setup.m_isResult = true;
 
         setup.SetVertShader("CopyVertex.hlsl");

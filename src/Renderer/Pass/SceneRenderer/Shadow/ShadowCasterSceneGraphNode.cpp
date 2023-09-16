@@ -138,13 +138,13 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
 
         if (WriteColourBuffer)
         {
-            GraphBuilder2::PassSetup::OutputRef outputRef(hColourOutput, GraphBuilder::LoadOp_Clear);
+            GraphBuilder2::PassSetup::OutputRef outputRef(hColourOutput, LoadOp::Clear);
             outputRef.m_viewData.m_baseLayer = i;
             setup.AddOutput(outputRef);
         }
 
         {
-            GraphBuilder2::PassSetup::OutputRef outputRef(hDepthOutput, GraphBuilder::LoadOp_Clear);
+            GraphBuilder2::PassSetup::OutputRef outputRef(hDepthOutput, LoadOp::Clear);
             outputRef.m_viewData.m_baseLayer = i;
             setup.AddOutput(outputRef);
         }
@@ -193,7 +193,7 @@ void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateDa
 
         GraphBuilder::PassSetup setup(templateData, name);
         if (WriteColourBuffer)
-            setup.AddColourOutput(GetName(), BlendMode_None, GraphBuilder::LoadOp_Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
+            setup.AddColourOutput(GetName(), BlendMode_None, LoadOp::Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
         setup.AddDepthOutput(m_depthName, 1, 0, numShadowPasses, i);
         setup.SetRenderCallback(0);
         if (!i) // tbh this is a hack

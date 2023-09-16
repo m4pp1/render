@@ -12,7 +12,7 @@ bool CopyGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
 
     GraphBuilder2::PassSetup setup(builder);
     setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTarget, GraphBuilder::LoadOp_DontCare));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTarget, LoadOp::DontCare));
     setup.SetVertShader("CopyVertex.hlsl");
     setup.SetFragShader("CopyPixel.hlsl");
     setup.m_isResult = true;

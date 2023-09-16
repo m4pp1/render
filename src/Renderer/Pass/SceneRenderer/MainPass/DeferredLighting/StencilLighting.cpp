@@ -64,13 +64,13 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         depthInput.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth;
         setup.AddInput(depthInput); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, GraphBuilder::LoadOp_Load));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, GraphBuilder::LoadOp_Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, LoadOp::Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, LoadOp::Load));
         setup.m_depthWrite = false;
         setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
 
         if (data.m_debugWritePosBuffer)
-            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hPosition, GraphBuilder::LoadOp_Load));
+            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hPosition, LoadOp::Load));
 
         setup.SetVertShader("DeferredLightingVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
@@ -98,8 +98,8 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         setup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
         // <<
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, GraphBuilder::LoadOp_Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, GraphBuilder::LoadOp_Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, LoadOp::Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, LoadOp::Load));
         setup.m_depthWrite = false;
         setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
         setup.m_callbackID = postCallbackID;
@@ -123,7 +123,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
         passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, GraphBuilder::LoadOp_Load);
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, LoadOp::Load);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
@@ -157,7 +157,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         passSetup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
         // <<
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add, GraphBuilder::LoadOp_Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add, LoadOp::Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);

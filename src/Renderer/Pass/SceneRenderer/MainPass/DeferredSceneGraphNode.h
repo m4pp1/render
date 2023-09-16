@@ -3,8 +3,8 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowReceiverSceneGraphNode.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/StencilLighting.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/DeferredLighting/TiledLighting.h"
-#include "Renderer/Pass/Base/GraphBuilder.h" // for GraphBuilder::LoadOp_DontCare
 #include "RenderAPI/Base/State/PipelineState.h"
+#include "RenderAPI/Base/Pass/LoadOp.h"
 
 // TODO: we need to support this in ForwardSceneRenderer too
 enum VelocityFormat : int
@@ -40,7 +40,7 @@ protected:
     void Detach(Device* device) override;
 
 private:
-    void SetupGenericOutputPass(GraphBuilder::PassSetup& passSetup, const GraphBuilder::LoadOp loadOp = GraphBuilder::LoadOp_DontCare) const;
+    void SetupGenericOutputPass(GraphBuilder::PassSetup& passSetup, const LoadOp loadOp = LoadOp::DontCare) const;
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;

@@ -64,7 +64,7 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     setup.m_depth = m_tilesZ;
     #endif // <<
     setup.m_callbackID = preCallbackID;
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_hTile, GraphBuilder::LoadOp_DontCare));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_hTile, LoadOp::DontCare));
 
     char passName[256];
     sprintf(passName, "%s-tiles", m_sceneName.c_str());
@@ -133,13 +133,13 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
     depthInput.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth;
     setup.AddInput(depthInput);
 
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, GraphBuilder::LoadOp_Load));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, GraphBuilder::LoadOp_Load));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, LoadOp::Load));
+    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, LoadOp::Load));
     setup.m_depthWrite = false;
     setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
 
     if (data.m_debugWritePosBuffer)
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hPosition, GraphBuilder::LoadOp_Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hPosition, LoadOp::Load));
 
     setup.SetVertShader("DeferredLightingVertex.hlsl");
     std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";
@@ -183,7 +183,7 @@ void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassS
         if (data.m_shadowCallback)
             data.m_shadowCallback->ApplyToSubPassSetupAndVariant(passSetup, *data.m_applyPassPipelineStateVariant);
 
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, GraphBuilder::LoadOp_Load);
+        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, LoadOp::Load);
         passSetup.AddDepthOutput(data.m_depthName);
         passSetup.SetDepthWrite(false);
         passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);

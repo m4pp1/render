@@ -82,7 +82,7 @@ struct AttachmentRef
     BlendMode                   m_blendMode;
     TextureLayout               m_needLayout;
     TextureLayout               m_nextLayout;
-    GraphBuilder::LoadOp        m_loadOp;
+    LoadOp                      m_loadOp;
     glm::vec4                   m_clearColour;
 };
 

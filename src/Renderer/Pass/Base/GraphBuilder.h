@@ -10,6 +10,7 @@
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 #include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
+#include "RenderAPI/Base/Pass/LoadOp.h"
 #include "RenderAPI/DeviceTypes.h"
 #include "Renderer/Pass/Base/GraphNode.h" // for GraphNode::TemplateData (bit weird)
 
@@ -26,13 +27,6 @@ namespace GraphBuilder
         Depth,
         CPU,
         Present,
-    };
-
-    enum LoadOp // clunky dupe of RenderPass enum
-    {
-        LoadOp_DontCare,
-        LoadOp_Clear,
-        LoadOp_Load
     };
 
     enum StencilTest
@@ -155,7 +149,7 @@ namespace GraphBuilder2
         // outputs
         struct OutputRef
         {
-            OutputRef(ResourceHandle hResource, GraphBuilder::LoadOp loadOp, BlendMode blendMode = BlendMode_None)
+            OutputRef(ResourceHandle hResource, LoadOp loadOp, BlendMode blendMode = BlendMode_None)
                 : m_hResource(hResource)
                 , m_loadOp(loadOp) // vulkanspeak: "DontCare" means you will write all pixels, ie. no need to clear or load
                 , m_blendMode(blendMode)
@@ -164,7 +158,7 @@ namespace GraphBuilder2
             }
 
             ResourceHandle              m_hResource;
-            GraphBuilder::LoadOp        m_loadOp = GraphBuilder::LoadOp_DontCare;
+            LoadOp                      m_loadOp = LoadOp::DontCare;
             BlendMode                   m_blendMode;
             DeviceRenderTargetFormat    m_format = DeviceRenderTargetFormat_DefaultColourTarget;
             const glm::vec4*            m_clearColour = nullptr;

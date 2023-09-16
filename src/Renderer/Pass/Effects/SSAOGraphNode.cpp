@@ -90,7 +90,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(singlePass ? hTarget : hTemp, GraphBuilder::LoadOp_DontCare));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(singlePass ? hTarget : hTemp, LoadOp::DontCare));
 
         std::string ssaoDefines("DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS"); // TODO: defines are a fudge
         if (singlePass)
@@ -110,8 +110,8 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
 
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hTemp, ShaderType_Frag));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, GraphBuilder::LoadOp_Load, BlendMode_Subtract));
-        //setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, GraphBuilder::LoadOp_Load)); // i think we need this to fudge the depth back into write << no, it's written in debug pass
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, LoadOp::Load, BlendMode_Subtract));
+        //setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load)); // i think we need this to fudge the depth back into write << no, it's written in debug pass
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
@@ -137,7 +137,7 @@ void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vect
         setup.AddFragDepthPassInput("g_depthTexture", GraphBuilder::PassSetup::AttachmentNameDepth);
         setup.AddFragDepthPassInput("g_normalTexture", "mainScene-normal"); // TODO: hack, pass scene name instead
 
-        setup.AddColourOutput("ssaoTarget", BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
+        setup.AddColourOutput("ssaoTarget", BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_U8_Linear); // TODO: original also checked DEBUG_OUTPUT_POS_TEXTURE and wrote to m_testTexture
 
         setup.SetVertShader("DeferredLightingVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, "DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS")); // TODO: defines are a fudge
@@ -152,7 +152,7 @@ void SSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vect
         GraphBuilder::PassSetup setup(templateData, "ssao-apply");
     
         setup.AddFragColourPassInput("g_colourTexture", "ssaoTarget");
-        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Subtract, GraphBuilder::LoadOp_Load); // this should sample the input to the pass, not the subpass
+        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Subtract, LoadOp::Load); // this should sample the input to the pass, not the subpass
         //setup.AddDepthOutput(PassSetup::AttachmentNameDepth); // i think we need this to fudge the depth back into write << no, it's written in debug pass
     
         setup.SetVertShader("CopyVertex.hlsl");

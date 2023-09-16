@@ -102,13 +102,13 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_DepthSource", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth)); // added g_depthTexture here and it didn't error on dx. why
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[0], GraphBuilder::LoadOp_DontCare));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[0], LoadOp::DontCare));
         if (qualityLevel >= 0)
         {
-            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[1], GraphBuilder::LoadOp_DontCare));
-            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[2], GraphBuilder::LoadOp_DontCare));
+            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[1], LoadOp::DontCare));
+            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[2], LoadOp::DontCare));
         }
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[3], GraphBuilder::LoadOp_DontCare));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[3], LoadOp::DontCare));
 
         #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
         setup.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
@@ -150,7 +150,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // shader : m_pixelShaderPrepareDepthMip[i - 1] << actually PSPrepareDepthMip[i]
 
             GraphBuilder2::PassSetup::InputRef inputRef(nullptr, hHalfDepths[0], ShaderType_Frag);
-            GraphBuilder2::PassSetup::OutputRef outputRef(hHalfDepths[0], GraphBuilder::LoadOp_DontCare);
+            GraphBuilder2::PassSetup::OutputRef outputRef(hHalfDepths[0], LoadOp::DontCare);
             for (int d = 0; d < 4; d++)
             {
                 inputRef.m_hResource = outputRef.m_hResource = hHalfDepths[d];
@@ -190,7 +190,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // as a workaround i have this dummy pass which writes /something/ there
             GraphBuilder2::PassSetup setup(builder);
 
-            GraphBuilder2::PassSetup::OutputRef outputRef(hFinal, GraphBuilder::LoadOp_DontCare);
+            GraphBuilder2::PassSetup::OutputRef outputRef(hFinal, LoadOp::DontCare);
             outputRef.m_viewData.m_baseLayer = passIndex;
 
             setup.SetVertShader("CopyVertex.hlsl");
@@ -226,7 +226,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             uint32_t numLayers                    = (blurPasses == 0) ? 4         : 1;      // TODO: shouldn't this be ?1:4
             uint32_t layerIndex                   = (blurPasses == 0) ? passIndex : 0;
 
-            GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, GraphBuilder::LoadOp_DontCare);
+            GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, LoadOp::DontCare);
             //outputRef.m_viewData.m_numLayers = numLayers; again, i'm assuming this shouldn't be here (or we'd overwrite)
             outputRef.m_viewData.m_baseLayer = layerIndex;
             setup.AddOutput(outputRef);
@@ -269,7 +269,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
                 uint32_t numLayers                    = (i == (blurPasses - 1)) ? 4         : 1;
                 uint32_t layerIndex                   = (i == (blurPasses - 1)) ? passIndex : 0;
 
-                GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, GraphBuilder::LoadOp_DontCare);
+                GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, LoadOp::DontCare);
                 //outputRef.m_viewData.m_numLayers = numLayers; again, i'm assuming this shouldn't be here
                 outputRef.m_viewData.m_baseLayer = layerIndex;
                 setup.AddOutput(outputRef);
@@ -314,10 +314,10 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, GraphBuilder::LoadOp_Load, BlendMode_Multiply)); // blend with original pass input
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, LoadOp::Load, BlendMode_Multiply)); // blend with original pass input
 
         #if 1 // looks a bit severe on the skybox, so add stencil test
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, GraphBuilder::LoadOp_Load));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load));
         setup.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
         setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
         #endif
@@ -396,13 +396,13 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 
         // added g_depthTexture here and it didn't error on dx. why
         pass.AddFragDepthPassInput("g_DepthSource", GraphBuilder::PassSetup::AttachmentNameDepth);
-        pass.AddColourOutput(halfDepths[0], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+        pass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
         if (qualityLevel >= 0)
         {
-            pass.AddColourOutput(halfDepths[1], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
-            pass.AddColourOutput(halfDepths[2], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+            pass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+            pass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
         }
-        pass.AddColourOutput(halfDepths[3], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
+        pass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels);
 
         #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
         pass.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
@@ -449,10 +449,10 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
             // inputs : m_halfDepthsMipViews[0..3][i - 1].SRV
             // shader : m_pixelShaderPrepareDepthMip[i - 1] << actually PSPrepareDepthMip[i]
 
-            pass.AddColourOutput(halfDepths[0], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
-            pass.AddColourOutput(halfDepths[1], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
-            pass.AddColourOutput(halfDepths[2], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
-            pass.AddColourOutput(halfDepths[3], BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[0], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[1], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[2], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
+            pass.AddColourOutput(halfDepths[3], BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_R_Float, nullptr, mipLevels, i);
 
             pass.AddFragColourPassInput(sourceNames[0], halfDepths[0], i - 1, 0);
             pass.AddFragColourPassInput(sourceNames[1], halfDepths[1], i - 1, 0);
@@ -479,7 +479,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
             sprintf(passName, "assao-pass-%d-fudge", passIndex);
 
             GraphBuilder::PassSetup pass(templateData, passName);
-            pass.AddColourOutput(finalRT, BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, 1, passIndex);
+            pass.AddColourOutput(finalRT, BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, 1, passIndex);
 
             pass.SetVertShader("CopyVertex.hlsl");
             pass.SetFragShader(GraphBuilder::FragShaderData("WritePixel.hlsl"));
@@ -516,7 +516,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
             uint32_t numLayers  = (blurPasses == 0) ? 4        : 1;      // TODO: shouldn't this be ?1:4
             uint32_t layerIndex = (blurPasses == 0) ? passIndex: 0;
 
-            pass.AddColourOutput(output, BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
+            pass.AddColourOutput(output, BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
 
             const char* generateShaderNames[5] =
             {
@@ -561,7 +561,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
                 const char* output  = (i == (blurPasses-1)) ? finalRT  : pongRT;
                 uint32_t numLayers  = (i == (blurPasses-1)) ? 4        : 1;
                 uint32_t layerIndex = (i == (blurPasses-1)) ? passIndex: 0;
-                pass.AddColourOutput(output, BlendMode_None, GraphBuilder::LoadOp_DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
+                pass.AddColourOutput(output, BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_RG_U8_Linear, nullptr, 1, 0, numLayers, layerIndex);
 
                 const char* blurShaderName;
                 if (qualityLevel > 0)
@@ -628,7 +628,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         pass.AddFragColourPassInput("g_FinalSSAO", finalRT, GraphBuilder2::ViewData::AllMips, GraphBuilder2::ViewData::AllLayers); // expects Texture2DArray, so give all slices
         pass.AddFragCustomSampler("g_LinearClampSampler", linearClampSampler); // pretty sure this is the default, but setting to be sure
 
-        pass.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Multiply, GraphBuilder::LoadOp_Load); // blend with original pass input
+        pass.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Multiply, LoadOp::Load); // blend with original pass input
         
         #if 1 // looks a bit severe on the skybox, so add stencil test
         pass.AddDepthOutput(GraphBuilder::PassSetup::AttachmentNameDepth);

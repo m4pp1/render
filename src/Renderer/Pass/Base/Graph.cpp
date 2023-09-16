@@ -192,7 +192,7 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, 
         attachmentRef->m_clearColour = outputRef.m_useCustomClear ? outputRef.m_customClearColour : defaultClearColour;
 
         if (outputRef.m_blendMode != BlendMode_None)
-            assertm(attachmentRef->m_loadOp == GraphBuilder::LoadOp_Load, "pass %s output %s specifies a blend mode, but LoadOp isn\'t load", passSetup.m_name.c_str(), outputName);
+            assertm(attachmentRef->m_loadOp == LoadOp::Load, "pass %s output %s specifies a blend mode, but LoadOp isn\'t load", passSetup.m_name.c_str(), outputName);
 
         if (outputRef.m_skipDescriptorWrite)
             attachmentRef->m_flags |= AttachmentRef::Flag_SkipDescriptorWrite;
@@ -996,7 +996,7 @@ void Graph::Begin(Device* device)
                         ref.m_attachment = attachment;
                         ref.m_viewData = transition.m_viewData;
                         ref.m_needLayout = TextureLayout_Read;
-                        ref.m_loadOp = GraphBuilder::LoadOp_Load;
+                        ref.m_loadOp = LoadOp::Load;
                         ref.m_flags = flags;
 
                         // add it to m_passInputs[]

@@ -29,7 +29,7 @@ bool ChromaticShiftGraphNode::Build(GraphBuilder2::Builder& builder, const Graph
     {
         GraphBuilder2::PassSetup setup(builder);
         setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, GraphBuilder::LoadOp_DontCare));
+        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, LoadOp::DontCare));
         setup.SetVertShader(GraphBuilder::VertShaderData("CopyVertex.hlsl"));
         setup.SetFragShader(GraphBuilder::FragShaderData("ChromaticShiftPixel.hlsl", &m_fragUB));
         setup.m_isResult = true;

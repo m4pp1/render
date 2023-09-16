@@ -52,7 +52,7 @@ namespace GraphBuilder
         void AddFragCustomSampler(const char* samplerName, const TextureSamplerSetup& samplerSetup, const bool skipDescriptorWrite = false) { m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup(samplerName, ShaderType_Frag, samplerSetup, skipDescriptorWrite)); }
         void AddColourOutput(const char* name,
             BlendMode blendMode = BlendMode_None,
-            LoadOp loadOp = LoadOp_DontCare,
+            LoadOp loadOp = LoadOp::DontCare,
             DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
             const glm::vec4* clearColour = nullptr,
             uint32_t numMips = 1,
@@ -138,7 +138,7 @@ namespace GraphBuilder
 
         struct OutputRef : public Base
         {
-            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp_DontCare,
+            OutputRef(const char* name, OutputType type, BlendMode blendMode = BlendMode_None, LoadOp loadOp = LoadOp::DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_ARGB_Float,
                 const glm::vec4* clearColour = nullptr,
                 uint32_t numMips = 1, uint32_t baseMip = 0,
@@ -190,7 +190,7 @@ namespace GraphBuilder
             ColorOutput(
                 const char* name,
                 BlendMode blendMode = BlendMode_None,
-                LoadOp loadOp = LoadOp_DontCare,
+                LoadOp loadOp = LoadOp::DontCare,
                 DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget,
                 const glm::vec4* clearColour = nullptr,
                 uint32_t numMips = 1,
@@ -206,13 +206,13 @@ namespace GraphBuilder
                 uint32_t numMips = 1,
                 uint32_t baseMip = 0,
                 uint32_t numLayers = 1,
-                uint32_t baseLayer = 0) : OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp_DontCare, num_DeviceRenderTargetFormat, nullptr, numMips, baseMip, numLayers, baseLayer) {}
+                uint32_t baseLayer = 0) : OutputRef(name, OutputType::Depth, BlendMode_None, LoadOp::DontCare, num_DeviceRenderTargetFormat, nullptr, numMips, baseMip, numLayers, baseLayer) {}
             void SetSkipDescriptorWrite() { m_skipDescriptorWrite = true; }
         };
 
         struct CPUOutput : public OutputRef
         {
-            CPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) : OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp_DontCare, format) {}
+            CPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) : OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp::DontCare, format) {}
         };
 
     private:
