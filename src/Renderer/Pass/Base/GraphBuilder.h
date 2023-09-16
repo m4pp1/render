@@ -166,17 +166,6 @@ namespace GraphBuilder2
         ViewData                m_viewData;
     };
 
-    // simplified DepthStencilStateSetup
-
-    struct DepthStencilState
-    {
-        bool                    m_depthTest = true;
-        bool                    m_depthWrite = true;
-        bool                    m_stencilPassIfSet = false;
-        bool                    m_stencilPassIfClear = false;
-        bool                    m_stencilClear = false;
-    };
-
     //
     // PassSetup and derived classes
     // #WeirdCallback handles odd cases which don't seem that callbacky to me
@@ -213,11 +202,20 @@ namespace GraphBuilder2
         void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
         void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
         GraphNode::Vertex*              m_constVertexData = nullptr;
-        DepthStencilState               m_depthStencil;
         const PipelineStateVariant*     m_pipelineStateVariant = nullptr;
         bool*                           m_enabledFlagPtr = nullptr;
         int                             m_callbackID = -1;
         std::vector<MaterialSetup::CustomSamplerSetup> m_customSamplerSetups;
+
+        struct DepthStencilState // simplified DepthStencilStateSetup (no disadvantage do declaring this inside the struct, as we don't need to refer to it externally)
+        {
+            bool                        m_depthTest = true;
+            bool                        m_depthWrite = true;
+            bool                        m_stencilPassIfSet = false;
+            bool                        m_stencilPassIfClear = false;
+            bool                        m_stencilClear = false;
+        };
+        DepthStencilState               m_depthStencil;
 
     private:
         #ifdef ALLOW_GRAPH_BUILDER_2_SIZE
