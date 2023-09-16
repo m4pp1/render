@@ -353,7 +353,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(GraphBuilder::FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
-        setup.m_depthWrite = false;
+        setup.m_depthStencil.m_depthWrite = false;
         setup.m_callbackID = PassID_Refraction;
 
         if (!m_hasReflectPass)

@@ -200,7 +200,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
             setup.AddOutput(velocityOutput);
         }
         setup.m_callbackID = Callback_SkyBox;
-        setup.m_stencilClear = true; // also force depth clear
+        setup.m_depthStencil.m_stencilClear = true; // also force depth clear
         ///setup.ReduceSize(m_downscale); // fix: first reference of depth. for deferred pass, we'll need depth to be same size as other attachments [TODO: we don't work off "first reference" fixme]
 
         sprintf(passName, "%s-skybox", GetName());

@@ -21,13 +21,6 @@ struct Attachment;
 
 namespace GraphBuilder
 {
-    enum StencilTest
-    {
-        StencilTest_None,
-        StencilTest_IfSet,
-        StencilTest_IfClear,
-    };
-
     struct ShaderData : ShaderCodeSetup
     {
         ShaderData(ShaderType shaderType, const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
@@ -173,6 +166,17 @@ namespace GraphBuilder2
         ViewData                m_viewData;
     };
 
+    // simplified DepthStencilStateSetup
+
+    struct DepthStencilState
+    {
+        bool                    m_depthTest = true;
+        bool                    m_depthWrite = true;
+        bool                    m_stencilPassIfSet = false;
+        bool                    m_stencilPassIfClear = false;
+        bool                    m_stencilClear = false;
+    };
+
     //
     // PassSetup and derived classes
     // #WeirdCallback handles odd cases which don't seem that callbacky to me
@@ -209,10 +213,7 @@ namespace GraphBuilder2
         void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
         void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
         GraphNode::Vertex*              m_constVertexData = nullptr;
-        bool                            m_depthTest = true; // Pipeline: could roll these 4 into a DepthStencilStateSetup and just pass that in. would also remove StencilTest enum
-        bool                            m_depthWrite = true;
-        GraphBuilder::StencilTest       m_stencilTest = GraphBuilder::StencilTest_None;
-        bool                            m_stencilClear = false;
+        DepthStencilState               m_depthStencil;
         const PipelineStateVariant*     m_pipelineStateVariant = nullptr;
         bool*                           m_enabledFlagPtr = nullptr;
         int                             m_callbackID = -1;

@@ -208,10 +208,13 @@ namespace GraphBuilder2
         if (inPassSetup.m_dynamicVertexData)
             outPassSetup.SetDynamicVertexData(inPassSetup.m_dynamicVertexData);
         outPassSetup.SetConstVertexData(inPassSetup.m_constVertexData);
-        outPassSetup.SetDepthTest(inPassSetup.m_depthTest);
-        outPassSetup.SetDepthWrite(inPassSetup.m_depthWrite);
-        outPassSetup.SetStencilTest(inPassSetup.m_stencilTest);
-        outPassSetup.SetStencilClear(inPassSetup.m_stencilClear);
+        outPassSetup.SetDepthTest(inPassSetup.m_depthStencil.m_depthTest);
+        outPassSetup.SetDepthWrite(inPassSetup.m_depthStencil.m_depthWrite);
+        if (inPassSetup.m_depthStencil.m_stencilPassIfSet)
+            outPassSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
+        else if (inPassSetup.m_depthStencil.m_stencilPassIfClear)
+            outPassSetup.SetStencilTest(GraphBuilder::StencilTest_IfClear);
+        outPassSetup.SetStencilClear(inPassSetup.m_depthStencil.m_stencilClear);
         if (inPassSetup.m_pipelineStateVariant)
             outPassSetup.SetPipelineStateVariant(*inPassSetup.m_pipelineStateVariant);
         outPassSetup.SetEnabledFlagPtr(inPassSetup.m_enabledFlagPtr);

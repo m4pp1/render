@@ -39,7 +39,7 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
     setup.AddOutput(GraphBuilder2::OutputRef(hOutput, loadOp));
     setup.AddOutput(GraphBuilder2::OutputRef(hDepth, loadOp));
     setup.m_isResult = true;
-    setup.m_stencilClear = true; // also force depth clear # TODO: afaics GraphPass::SetStateHash() is what would use this, but the code is #if'd out
+    setup.m_depthStencil.m_stencilClear = true; // also force depth clear # TODO: afaics GraphPass::SetStateHash() is what would use this, but the code is #if'd out
     ///setup.ReduceSize(m_downscale); [obsolete]
     setup.m_pipelineStateVariant = &m_pipelineStateVariant;
     setup.m_callbackID = 0;

@@ -66,8 +66,8 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
 
         setup.AddOutput(GraphBuilder2::OutputRef(data.m_hOutput, LoadOp::Load));
         setup.AddOutput(GraphBuilder2::OutputRef(data.m_hDepth, LoadOp::Load));
-        setup.m_depthWrite = false;
-        setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
+        setup.m_depthStencil.m_depthWrite = false;
+        setup.m_depthStencil.m_stencilPassIfSet = true;
 
         if (data.m_debugWritePosBuffer)
             setup.AddOutput(GraphBuilder2::OutputRef(data.m_hPosition, LoadOp::Load));
@@ -100,8 +100,8 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
 
         setup.AddOutput(GraphBuilder2::OutputRef(data.m_hOutput, LoadOp::Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         setup.AddOutput(GraphBuilder2::OutputRef(data.m_hDepth, LoadOp::Load));
-        setup.m_depthWrite = false;
-        setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
+        setup.m_depthStencil.m_depthWrite = false;
+        setup.m_depthStencil.m_stencilPassIfSet = true;
         setup.m_callbackID = postCallbackID;
 
         sprintf(passName, "%s-applyLightCustom", sceneName);

@@ -135,8 +135,8 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
 
     setup.AddOutput(GraphBuilder2::OutputRef(data.m_hOutput, LoadOp::Load));
     setup.AddOutput(GraphBuilder2::OutputRef(data.m_hDepth, LoadOp::Load));
-    setup.m_depthWrite = false;
-    setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
+    setup.m_depthStencil.m_depthWrite = false;
+    setup.m_depthStencil.m_stencilPassIfSet = true;
 
     if (data.m_debugWritePosBuffer)
         setup.AddOutput(GraphBuilder2::OutputRef(data.m_hPosition, LoadOp::Load));

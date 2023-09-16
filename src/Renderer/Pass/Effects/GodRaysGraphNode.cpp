@@ -112,9 +112,9 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         setup.SetFragShader("CopyPixel.hlsl");
 
         setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
-        setup.m_depthTest = false;
-        setup.m_depthWrite = false;
-        setup.m_stencilTest = GraphBuilder::StencilTest_IfClear;
+        setup.m_depthStencil.m_depthTest = false;
+        setup.m_depthStencil.m_depthWrite = false;
+        setup.m_depthStencil.m_stencilPassIfClear = true;
 
         builder.AddPass("godrays-build-occlusion", setup);
     }

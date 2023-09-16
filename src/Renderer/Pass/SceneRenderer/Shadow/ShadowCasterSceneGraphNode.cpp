@@ -152,7 +152,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
         setup.m_callbackID = 0;
         if (!i) // tbh this is a hack
             setup.m_isResult = true;
-        setup.m_stencilClear = true; // also force depth clear
+        setup.m_depthStencil.m_stencilClear = true; // also force depth clear
         setup.m_pipelineStateVariant = &m_pipelineStateVariant;
 
         char name[64];

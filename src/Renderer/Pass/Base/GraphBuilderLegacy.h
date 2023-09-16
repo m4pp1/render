@@ -17,6 +17,13 @@ namespace GraphBuilder
         Present,
     };
 
+    enum StencilTest
+    {
+        StencilTest_None,
+        StencilTest_IfSet,
+        StencilTest_IfClear,
+    };
+
     // keep this for now, but mainly to reduce changes to Graph and GraphPass
     struct PassSetup
     {

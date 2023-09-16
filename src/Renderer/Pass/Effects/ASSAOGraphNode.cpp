@@ -326,8 +326,8 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         #if 1 // looks a bit severe on the skybox, so add stencil test
         setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load));
-        setup.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
-        setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
+        setup.m_depthStencil.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
+        setup.m_depthStencil.m_stencilPassIfSet = true;
         #endif
 
         const char* applyShaderName;
