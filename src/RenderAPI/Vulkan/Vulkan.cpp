@@ -635,7 +635,7 @@ void Vulkan::InitDefaultRenderPassSetup()
             output.m_texture = m_dummyOutputTexture;
             output.m_viewData.m_mipIndex = 0;
             output.m_viewData.m_layerIndex = 0;
-            output.m_loadOp = PassSetup::LoadOp_Clear;
+            output.m_loadOp = LoadOp::Clear;
             output.m_isPresent = false;
             renderPassSetup.m_outputs.push_back(output);
         }

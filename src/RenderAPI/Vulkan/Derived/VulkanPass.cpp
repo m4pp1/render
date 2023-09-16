@@ -376,7 +376,7 @@ void VulkanPass::Begin(uint32_t swapIndex, const VkExtent2D& extent, CommandBuff
         // >> workaround for UNASSIGNED-BestPractices-vkCmdBeginRenderPass-ClearValueWithoutLoadOpClear
         bool anyLoadOpClear = false;
         for (const PassSetup::Output& output : m_renderPassSetup.m_outputs)
-            if (output.m_loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR)
+            if (output.m_loadOp == LoadOp::Clear)
                 anyLoadOpClear = true;
         if (!anyLoadOpClear)
             renderPassInfo.clearValueCount = 0;
@@ -582,9 +582,9 @@ const VulkanPass::SetupToPass* VulkanPass::FindOrCreateRenderPass(const PassSetu
 
             switch (depthStencil->m_loadOp)
             {
-            case PassSetup::LoadOp_Load:      depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-            case PassSetup::LoadOp_Clear:     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-            case PassSetup::LoadOp_DontCare:  depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+            case LoadOp::Load:      depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+            case LoadOp::Clear:     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+            case LoadOp::DontCare:  depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
             }
             depthAttachment.stencilLoadOp = depthAttachment.loadOp;
 
@@ -606,9 +606,9 @@ const VulkanPass::SetupToPass* VulkanPass::FindOrCreateRenderPass(const PassSetu
 
             switch (output.m_loadOp)
             {
-            case PassSetup::LoadOp_Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
-            case PassSetup::LoadOp_Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
-            case PassSetup::LoadOp_DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
+            case LoadOp::Load:      colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; break;
+            case LoadOp::Clear:     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; break;
+            case LoadOp::DontCare:  colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; break;
             }
             colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
             colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;

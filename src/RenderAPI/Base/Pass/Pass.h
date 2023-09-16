@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include "RenderAPI/Base/Pass/LoadOp.h"
 #include "RenderAPI/Base/State/BlendStateSetup.h"
 #include "RenderAPI/Base/Texture/TextureLayout.h"
 #include "RenderAPI/Base/Texture/TextureView.h"
@@ -24,15 +25,6 @@ public:
 
 struct PassSetup
 {
-    enum LoadOp
-    {
-        LoadOp_Load,        // load previous texture contents
-        LoadOp_Clear,       // explicitly clear texture
-        LoadOp_DontCare,    // previous contents don't matter (as we will overwrite them)
-
-        //num_LoadOp
-    };
-
     struct Base
     {
         std::string             m_name;

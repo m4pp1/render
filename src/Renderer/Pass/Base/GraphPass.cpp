@@ -237,9 +237,9 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
 
             switch (attachmentRef->m_loadOp)
             {
-            case GraphBuilder::LoadOp::LoadOp_DontCare:  output.m_loadOp = PassSetup::LoadOp_DontCare;  break;
-            case GraphBuilder::LoadOp::LoadOp_Clear:     output.m_loadOp = PassSetup::LoadOp_Clear;     break;
-            case GraphBuilder::LoadOp::LoadOp_Load:      output.m_loadOp = PassSetup::LoadOp_Load;      break;
+            case GraphBuilder::LoadOp::LoadOp_DontCare:  output.m_loadOp = LoadOp::DontCare;  break;
+            case GraphBuilder::LoadOp::LoadOp_Clear:     output.m_loadOp = LoadOp::Clear;     break;
+            case GraphBuilder::LoadOp::LoadOp_Load:      output.m_loadOp = LoadOp::Load;      break;
             }
             // TODO: m_storeOp based on 'is it ever used again'
 
@@ -255,7 +255,7 @@ void GraphPass::SetStateHash(Device* device, const uint32_t stateHash)
                 #if 1
                 // this seems simpler, it also handles first use is 'debug' and the below case
                 // if we knew we 'wrote all pixels', then DontCare would be preferable
-                output.m_loadOp = output.m_isFirstUse ? PassSetup::LoadOp_Clear : PassSetup::LoadOp_Load;
+                output.m_loadOp = output.m_isFirstUse ? LoadOp::Clear : LoadOp::Load;
                 #else
                 if (m_flags & Flag_StencilClear)
                     output.m_loadOp = RenderPassSetup::LoadOp_Clear; // logic is a bit weird, but should do the job

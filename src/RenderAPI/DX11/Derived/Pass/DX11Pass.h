@@ -21,14 +21,14 @@ public:
             {
                 m_depthTarget.m_texture = static_cast<DX11DepthStencilTexture*>(output.m_texture);
                 m_depthTarget.m_viewData = output.m_viewData;
-                m_depthTarget.m_clearDepthStencil = (output.m_loadOp == PassSetup::LoadOp_Clear);
+                m_depthTarget.m_clearDepthStencil = (output.m_loadOp == LoadOp::Clear);
             }
             else
             {
                 m_targets.push_back(
                     Target(
                         static_cast<DX11RenderTargetTexture*>(output.m_texture), output.m_viewData,
-                        output.m_loadOp == PassSetup::LoadOp_Clear, output.m_clearColour));
+                        output.m_loadOp == LoadOp::Clear, output.m_clearColour));
             }
         }
 
