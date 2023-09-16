@@ -46,16 +46,16 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
         toonLumSamplerSetup.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
         toonLumSamplerSetup.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
 
-        GraphBuilder2::PassSetup::InputRef toonInputRef("g_toonLumTexture", hLuma, ShaderType_Frag);
+        GraphBuilder2::InputRef toonInputRef("g_toonLumTexture", hLuma, ShaderType_Frag);
         toonInputRef.m_forceLinear = true;
         toonInputRef.m_samplerSetup = &toonLumSamplerSetup;
 
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_lightingTexture", hSource, ShaderType_Frag)); // lit output
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_diffuseTexture", hDiffuse, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_lightingTexture", hSource, ShaderType_Frag)); // lit output
+        setup.AddInput(GraphBuilder2::InputRef("g_diffuseTexture", hDiffuse, ShaderType_Frag));
         setup.AddInput(toonInputRef);
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hShadingOutput, LoadOp::DontCare));
+        setup.AddOutput(GraphBuilder2::OutputRef(hShadingOutput, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("ToonShadingPixel.hlsl"));
@@ -66,11 +66,11 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
     // second pass: add outline by neighbour sampling, looking for normal and depth discontinuities
     {
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hShadingOutput, ShaderType_Frag));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture",  hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hShadingOutput, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_depthTexture",  hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutlineOutput, LoadOp::DontCare));
+        setup.AddOutput(GraphBuilder2::OutputRef(hOutlineOutput, LoadOp::DontCare));
         setup.m_isResult = true;
 
         setup.SetVertShader("CopyVertex.hlsl");

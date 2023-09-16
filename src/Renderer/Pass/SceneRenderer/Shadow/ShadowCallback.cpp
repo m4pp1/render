@@ -15,8 +15,8 @@ void ShadowCallback::ApplyToSubPassSetupAndVariant(GraphBuilder2::Builder& build
 
     GraphBuilder2::ResourceHandle hShadowTexture = builder.FindResourceByName(shadowMapName); // TODO: we should pass a handle instead of looking this up again
 
-    GraphBuilder2::PassSetup::InputRef inputRef("g_shadowTexture", hShadowTexture, ShaderType::ShaderType_Frag);
-    inputRef.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth; // TODO: possibly aspect should be an optional ctor param
+    GraphBuilder2::InputRef inputRef("g_shadowTexture", hShadowTexture, ShaderType::ShaderType_Frag);
+    inputRef.m_aspect = GraphBuilder2::Aspect::Depth; // TODO: possibly aspect should be an optional ctor param
     inputRef.m_skipDescriptorWrite = true;
     shadowReceiverSubPassSetup.AddInput(inputRef);
 

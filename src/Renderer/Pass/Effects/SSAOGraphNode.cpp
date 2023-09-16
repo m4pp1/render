@@ -61,7 +61,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
 
     GraphBuilder2::ResourceHandle hRandom = builder.CreateFileInput(g_randomTextureFilename);
-    GraphBuilder2::PassSetup::InputRef random("g_randomTexture", hRandom, ShaderType_Frag);
+    GraphBuilder2::InputRef random("g_randomTexture", hRandom, ShaderType_Frag);
     random.m_forceLinear = true;
 
     GraphBuilder2::ResourceHandle hTemp;
@@ -75,7 +75,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
         GraphBuilder2::ResourceHandle hTarget;
         if (singlePass)
         {
-            setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+            setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
 
             hTarget = builder.CreateColourOutput("ssaoTarget", 1, 1);
         }
@@ -87,10 +87,10 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
         }
 
         setup.AddInput(random);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth));
+        setup.AddInput(GraphBuilder2::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(singlePass ? hTarget : hTemp, LoadOp::DontCare));
+        setup.AddOutput(GraphBuilder2::OutputRef(singlePass ? hTarget : hTemp, LoadOp::DontCare));
 
         std::string ssaoDefines("DEFERRED_LIGHTING,DEFERRED_LIGHTING_FLOAT_NORMALS"); // TODO: defines are a fudge
         if (singlePass)
@@ -108,10 +108,10 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hTemp, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hTemp, ShaderType_Frag));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, LoadOp::Load, BlendMode_Subtract));
-        //setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load)); // i think we need this to fudge the depth back into write << no, it's written in debug pass
+        setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Subtract));
+        //setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // i think we need this to fudge the depth back into write << no, it's written in debug pass
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));

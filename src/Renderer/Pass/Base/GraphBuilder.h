@@ -110,13 +110,15 @@ namespace GraphBuilder2
     enum class ResourceHandle { Invalid = -1 };
     //enum class PassHandle { Invald };
 
+    //
+
     class Builder;
 
     //
-    // (this could move inside PassSetup, maybe with some ctors)
+    // an unpacked TextureViewData (possibly could benefit from some ctors)
     //
 
-    struct ViewData // an unpacked TextureViewData
+    struct ViewData
     {
         static const uint32_t   AllMips = -1;
         static const uint32_t   AllLayers = -1;
@@ -125,6 +127,61 @@ namespace GraphBuilder2
         uint32_t                m_baseMip = 0;
         uint32_t                m_numLayers = 1;
         uint32_t                m_baseLayer = 0;
+    };
+
+    //
+    // inputs/output references: 
+    // - inputs/ouputs are initially created, which return ResourceHandles
+    // - inside a PassSetup, we provide extra context by supplying [Input|Output]Refs
+    // these are exclusively for use with PassSetup, but this reduces qualifiers
+    //
+
+    struct OutputRef
+    {
+        OutputRef(ResourceHandle hResource, LoadOp loadOp, BlendMode blendMode = BlendMode_None)
+            : m_hResource(hResource)
+            , m_loadOp(loadOp) // vulkanspeak: "DontCare" means you will write all pixels, ie. no need to clear or load
+            , m_blendMode(blendMode)
+        {
+            assert(hResource != ResourceHandle::Invalid);
+        }
+
+        ResourceHandle              m_hResource;
+        LoadOp                      m_loadOp = LoadOp::DontCare;
+        BlendMode                   m_blendMode;
+        DeviceRenderTargetFormat    m_format = DeviceRenderTargetFormat_DefaultColourTarget;
+        const glm::vec4* m_clearColour = nullptr;
+        ViewData                    m_viewData;
+    };
+
+    enum class Aspect
+    {
+        Colour  = 0x0001,
+        Depth   = 0x0002,
+        Stencil = 0x0004,
+    };
+
+    struct InputRef
+    {
+        InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType, Aspect aspect = Aspect::Colour)
+            : m_samplerName(samplerName)
+            , m_hResource(hResource)
+            , m_shaderType(shaderType)
+            , m_aspect(aspect)
+        {
+        }
+
+        const char*             m_samplerName;
+        ResourceHandle          m_hResource;
+        ShaderType              m_shaderType;
+
+        Aspect                  m_aspect;
+
+        bool                    m_forceLinear = false;
+        bool                    m_skipDescriptorWrite = false;
+        TextureSamplerSetup*    m_samplerSetup = nullptr;
+
+        ViewData                m_viewData;
     };
 
     //
@@ -146,55 +203,7 @@ namespace GraphBuilder2
 
         PassSetup(const Builder& builder);
 
-        // outputs
-        struct OutputRef
-        {
-            OutputRef(ResourceHandle hResource, LoadOp loadOp, BlendMode blendMode = BlendMode_None)
-                : m_hResource(hResource)
-                , m_loadOp(loadOp) // vulkanspeak: "DontCare" means you will write all pixels, ie. no need to clear or load
-                , m_blendMode(blendMode)
-            {
-                assert(hResource != ResourceHandle::Invalid);
-            }
-
-            ResourceHandle              m_hResource;
-            LoadOp                      m_loadOp = LoadOp::DontCare;
-            BlendMode                   m_blendMode;
-            DeviceRenderTargetFormat    m_format = DeviceRenderTargetFormat_DefaultColourTarget;
-            const glm::vec4*            m_clearColour = nullptr;
-            ViewData                    m_viewData;
-        };
         void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
-
-        // inputs
-        enum class Aspect
-        {
-            Colour = 0x0001,
-            Depth = 0x0002,
-            Stencil = 0x0004,
-        };
-        struct InputRef
-        {
-            InputRef(const char* samplerName, ResourceHandle hResource, ShaderType shaderType, Aspect aspect = Aspect::Colour)
-                : m_samplerName(samplerName)
-                , m_hResource(hResource)
-                , m_shaderType(shaderType)
-                , m_aspect(aspect)
-            {
-            }
-
-            const char* m_samplerName;
-            ResourceHandle          m_hResource;
-            ShaderType              m_shaderType;
-
-            Aspect                  m_aspect;
-
-            bool                    m_forceLinear = false;
-            bool                    m_skipDescriptorWrite = false;
-            TextureSamplerSetup*    m_samplerSetup = nullptr;
-
-            ViewData                m_viewData;
-        };
         void AddInput(const InputRef& input) { m_inputs.push_back(input); }
 
         // general pass properties

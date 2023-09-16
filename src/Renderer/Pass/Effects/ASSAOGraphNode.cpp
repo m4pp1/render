@@ -100,15 +100,15 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_DepthSource", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth)); // added g_depthTexture here and it didn't error on dx. why
+        setup.AddInput(GraphBuilder2::InputRef("g_DepthSource", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth)); // added g_depthTexture here and it didn't error on dx. why
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[0], LoadOp::DontCare));
+        setup.AddOutput(GraphBuilder2::OutputRef(hHalfDepths[0], LoadOp::DontCare));
         if (qualityLevel >= 0)
         {
-            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[1], LoadOp::DontCare));
-            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[2], LoadOp::DontCare));
+            setup.AddOutput(GraphBuilder2::OutputRef(hHalfDepths[1], LoadOp::DontCare));
+            setup.AddOutput(GraphBuilder2::OutputRef(hHalfDepths[2], LoadOp::DontCare));
         }
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHalfDepths[3], LoadOp::DontCare));
+        setup.AddOutput(GraphBuilder2::OutputRef(hHalfDepths[3], LoadOp::DontCare));
 
         #if 0 // retaining as this gives an interesting error implying as they 'inout'. implies you can name inputs
         setup.SetVertShader(Pass::ShaderData("ASSAO.hlsl", nullptr, defines, "VSMain"));
@@ -149,8 +149,8 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // outputs: m_halfDepthsMipViews[0..3][i].RTV
             // shader : m_pixelShaderPrepareDepthMip[i - 1] << actually PSPrepareDepthMip[i]
 
-            GraphBuilder2::PassSetup::InputRef inputRef(nullptr, hHalfDepths[0], ShaderType_Frag);
-            GraphBuilder2::PassSetup::OutputRef outputRef(hHalfDepths[0], LoadOp::DontCare);
+            GraphBuilder2::InputRef inputRef(nullptr, hHalfDepths[0], ShaderType_Frag);
+            GraphBuilder2::OutputRef outputRef(hHalfDepths[0], LoadOp::DontCare);
             for (int d = 0; d < 4; d++)
             {
                 inputRef.m_hResource = outputRef.m_hResource = hHalfDepths[d];
@@ -190,7 +190,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // as a workaround i have this dummy pass which writes /something/ there
             GraphBuilder2::PassSetup setup(builder);
 
-            GraphBuilder2::PassSetup::OutputRef outputRef(hFinal, LoadOp::DontCare);
+            GraphBuilder2::OutputRef outputRef(hFinal, LoadOp::DontCare);
             outputRef.m_viewData.m_baseLayer = passIndex;
 
             setup.SetVertShader("CopyVertex.hlsl");
@@ -211,10 +211,10 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
             // added g_depthTexture here and it didn't error on dx. why
             // ok, i /will/ use normals, but largely because i can't uav output from previous pass
-            GraphBuilder2::PassSetup::InputRef halfDepths("g_ViewspaceDepthSource", hHalfDepths[passIndex], ShaderType_Frag);
+            GraphBuilder2::InputRef halfDepths("g_ViewspaceDepthSource", hHalfDepths[passIndex], ShaderType_Frag);
             halfDepths.m_viewData.m_baseMip = GraphBuilder2::ViewData::AllMips;
             setup.AddInput(halfDepths);
-            setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_NormalmapSource", hNormal, ShaderType_Frag));
+            setup.AddInput(GraphBuilder2::InputRef("g_NormalmapSource", hNormal, ShaderType_Frag));
 
             setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_PointMirrorSampler", ShaderType_Frag, pointMirrorSampler, false));
             setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_ViewspaceDepthTapSampler", ShaderType_Frag, viewspaceDepthTapSampler, false));
@@ -226,7 +226,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             uint32_t numLayers                    = (blurPasses == 0) ? 4         : 1;      // TODO: shouldn't this be ?1:4
             uint32_t layerIndex                   = (blurPasses == 0) ? passIndex : 0;
 
-            GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, LoadOp::DontCare);
+            GraphBuilder2::OutputRef outputRef(hOutput, LoadOp::DontCare);
             //outputRef.m_viewData.m_numLayers = numLayers; again, i'm assuming this shouldn't be here (or we'd overwrite)
             outputRef.m_viewData.m_baseLayer = layerIndex;
             setup.AddOutput(outputRef);
@@ -259,7 +259,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             {
                 GraphBuilder2::PassSetup setup(builder);
 
-                setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_BlurInput", hPing, ShaderType_Frag));
+                setup.AddInput(GraphBuilder2::InputRef("g_BlurInput", hPing, ShaderType_Frag));
 
                 setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
                 setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_PointMirrorSampler", ShaderType_Frag, pointMirrorSampler, false));
@@ -269,7 +269,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
                 uint32_t numLayers                    = (i == (blurPasses - 1)) ? 4         : 1;
                 uint32_t layerIndex                   = (i == (blurPasses - 1)) ? passIndex : 0;
 
-                GraphBuilder2::PassSetup::OutputRef outputRef(hOutput, LoadOp::DontCare);
+                GraphBuilder2::OutputRef outputRef(hOutput, LoadOp::DontCare);
                 //outputRef.m_viewData.m_numLayers = numLayers; again, i'm assuming this shouldn't be here
                 outputRef.m_viewData.m_baseLayer = layerIndex;
                 setup.AddOutput(outputRef);
@@ -307,17 +307,17 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        GraphBuilder2::PassSetup::InputRef inputRef("g_FinalSSAO", hFinal, ShaderType_Frag);
+        GraphBuilder2::InputRef inputRef("g_FinalSSAO", hFinal, ShaderType_Frag);
         inputRef.m_viewData.m_baseLayer = GraphBuilder2::ViewData::AllMips;
         inputRef.m_viewData.m_baseMip = GraphBuilder2::ViewData::AllLayers;
         setup.AddInput(inputRef);
 
         setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, LoadOp::Load, BlendMode_Multiply)); // blend with original pass input
+        setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Multiply)); // blend with original pass input
 
         #if 1 // looks a bit severe on the skybox, so add stencil test
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load));
+        setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load));
         setup.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
         setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
         #endif

@@ -131,8 +131,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(outputName, 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
 
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hOutput, LoadOp::DontCare));
         setup.m_constVertexData = m_reduceVert4.back().v;
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
@@ -158,8 +158,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
     {
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastLowest, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hLastLowest, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         setup.m_oneShot = true;
@@ -172,9 +172,9 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         m_adaptedLumFragUB.Init("cbEffect", &m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
 
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_currTexture", hLastOutput, ShaderType_Frag));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_lastTexture", hLastLowest, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTonemapAdapt, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_currTexture", hLastOutput, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_lastTexture", hLastLowest, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hTonemapAdapt, LoadOp::DontCare));
         setup.SetVertShader(GraphBuilder::VertShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
         setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
         builder.AddPass("tonemap-adapt", setup);
@@ -188,9 +188,9 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         m_applyFragUB.Init("cbEffect", &m_applyFragCB, sizeof(m_applyFragCB));
 
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTonemapOutput, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hTonemapOutput, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
         if (!DummyPass)
@@ -201,8 +201,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     // AddUpdateLastLowestPass()
     {
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hTonemapAdapt, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastLowest, LoadOp::DontCare)); // why "lowest", i can't even remember :S
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hLastLowest, LoadOp::DontCare)); // why "lowest", i can't even remember :S
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         builder.AddPass("tonemap-update-last-lowest", setup);
@@ -218,8 +218,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         defines += ",DYNAMIC_EXPOSURE";
 
         //dont_need_to_fill_slots_with_reflection:setup.AddFragColourPassInput("g_colourTexture", "tonemap-adapt"); // dummy colour texture for slot 0
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hTonemapOutput, LoadOp::Load, BlendMode_Alpha));
+        setup.AddInput(GraphBuilder2::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hTonemapOutput, LoadOp::Load, BlendMode_Alpha));
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
 
@@ -245,8 +245,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
         // dummy pass, because we need an output
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hTonemapAdapt, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDummyTarget, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hTonemapAdapt, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hDummyTarget, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         setup.m_isResult = true;

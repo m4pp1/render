@@ -174,7 +174,7 @@ namespace GraphBuilder2
 
     void Builder::CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup)
     {
-        for (const PassSetup::OutputRef& inRef : inPassSetup.m_outputs)
+        for (const OutputRef& inRef : inPassSetup.m_outputs)
         {
             const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
             assert(inRes.m_resourceType == ResourceType::Attachment);
@@ -226,7 +226,7 @@ namespace GraphBuilder2
         GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
         CommonSetupOutputs(inPassSetup, outPassSetup);
 
-        for (const PassSetup::InputRef& inRef : inPassSetup.m_inputs)
+        for (const InputRef& inRef : inPassSetup.m_inputs)
         {
             const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
             switch (inRes.m_resourceType)
@@ -234,15 +234,15 @@ namespace GraphBuilder2
             case ResourceType::Attachment:
                 {
                     // Add[Colour|Depth|CPU]Output()
-                    PassSetup::Aspect inAspect = (PassSetup::Aspect)0;
+                    Aspect inAspect = (Aspect)0;
                     switch (inRes.m_attachment->m_type)
                     {
                     case GraphBuilder::OutputType::Default:
                     case GraphBuilder::OutputType::CPU:
-                        inAspect = PassSetup::Aspect::Colour;
+                        inAspect = Aspect::Colour;
                         break;
                     case GraphBuilder::OutputType::Depth:
-                        inAspect = (PassSetup::Aspect)((int)PassSetup::Aspect::Depth | (int)PassSetup::Aspect::Stencil);
+                        inAspect = (Aspect)((int)Aspect::Depth | (int)Aspect::Stencil);
                         break;
                     }
                     assertm((int)inRef.m_aspect & (int)inAspect, "sampler %s requested aspect x%x not supported by attachment %s (x%x)", inRef.m_samplerName, inRef.m_aspect, inRes.m_resourceName.c_str(), inAspect);
@@ -250,7 +250,7 @@ namespace GraphBuilder2
                     // TODO: passing by inRes.m_resourceName instead of data.m_attachment isn't ideal, but see comment in Builder::FindResourceByName()
                     switch (inRef.m_aspect)
                     {
-                    case PassSetup::Aspect::Colour:
+                    case Aspect::Colour:
                         {
                             uint8_t mipIndex, layerIndex;
                             ViewDataToTexutreViewData(inRef.m_viewData, mipIndex, layerIndex);
@@ -258,10 +258,10 @@ namespace GraphBuilder2
                             outPassSetup.AddFragColourPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str(), mipIndex, layerIndex, inRef.m_samplerSetup);
                         }
                         break;
-                    case PassSetup::Aspect::Depth:
+                    case Aspect::Depth:
                         outPassSetup.AddFragDepthPassInput(inRef.m_samplerName,inRes.m_resourceName.c_str(), inRef.m_skipDescriptorWrite);
                         break;
-                    case PassSetup::Aspect::Stencil:
+                    case Aspect::Stencil:
                         outPassSetup.AddFragStencilPassInput(inRef.m_samplerName, inRes.m_resourceName.c_str());
                         break;
                     }

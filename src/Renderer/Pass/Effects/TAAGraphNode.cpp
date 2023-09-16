@@ -50,13 +50,13 @@ void InitTAAPass(
 #endif
 )
 {
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_currFrameTexture", hCurrFrame, ShaderType_Frag));
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_prevFrameTexture", hPrevFrame, ShaderType_Frag));
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_velocityTexture", hVelocityFrame, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::InputRef("g_currFrameTexture", hCurrFrame, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::InputRef("g_prevFrameTexture", hPrevFrame, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::InputRef("g_velocityTexture", hVelocityFrame, ShaderType_Frag));
 
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutFrame, LoadOp::DontCare));
+    setup.AddOutput(GraphBuilder2::OutputRef(hOutFrame, LoadOp::DontCare));
 #ifdef TAA_ALSO_COPY
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutCopyFrame, LoadOp::DontCare));
+    setup.AddOutput(GraphBuilder2::OutputRef(hOutCopyFrame, LoadOp::DontCare));
 #endif
 
     setup.SetVertShader("CopyVertex.hlsl");
@@ -97,8 +97,8 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     // oneshot init pass
     {
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHistoryInit, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hHistoryInit, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
@@ -134,7 +134,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
         GraphBuilder2::ResourceHandle hLastEnabled = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::LastEnabled);
 
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLastEnabled, LoadOp::Load)); // hacky: explicitly pass load even though we don't actually render
+        setup.AddOutput(GraphBuilder2::OutputRef(hLastEnabled, LoadOp::Load)); // hacky: explicitly pass load even though we don't actually render
         setup.m_isResult = true;
         setup.m_callbackID = 1;
 
@@ -159,8 +159,8 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     // copy SOURCE for next frame
     {
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hHistory, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hHistory, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         builder.AddPass("taa-copy", setup);

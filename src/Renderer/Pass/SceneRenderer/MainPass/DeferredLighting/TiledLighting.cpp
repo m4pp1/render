@@ -64,7 +64,7 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     setup.m_depth = m_tilesZ;
     #endif // <<
     setup.m_callbackID = preCallbackID;
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_hTile, LoadOp::DontCare));
+    setup.AddOutput(GraphBuilder2::OutputRef(m_hTile, LoadOp::DontCare));
 
     char passName[256];
     sprintf(passName, "%s-tiles", m_sceneName.c_str());
@@ -120,26 +120,26 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
     if (data.m_shadowCallback)
         data.m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, setup, *data.m_applyPassPipelineStateVariant);
 
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_diffuseTexture", data.m_hDiffuse, ShaderType_Frag));
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_specularTexture", data.m_hSpecular, ShaderType_Frag));
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_normalTexture", data.m_hNormal, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::InputRef("g_diffuseTexture", data.m_hDiffuse, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::InputRef("g_specularTexture", data.m_hSpecular, ShaderType_Frag));
+    setup.AddInput(GraphBuilder2::InputRef("g_normalTexture", data.m_hNormal, ShaderType_Frag));
 
-    GraphBuilder2::PassSetup::InputRef tileInput("g_tileTexture", m_hTile, ShaderType_Frag);
+    GraphBuilder2::InputRef tileInput("g_tileTexture", m_hTile, ShaderType_Frag);
     tileInput.m_viewData.m_numMips = -1; // same as mipLevel=-1 ?
     tileInput.m_samplerSetup = &noInterpolateSamplerSetup;
     setup.AddInput(tileInput);
 
-    GraphBuilder2::PassSetup::InputRef depthInput("g_depthTexture", data.m_hDepth, ShaderType_Frag);
-    depthInput.m_aspect = GraphBuilder2::PassSetup::Aspect::Depth;
+    GraphBuilder2::InputRef depthInput("g_depthTexture", data.m_hDepth, ShaderType_Frag);
+    depthInput.m_aspect = GraphBuilder2::Aspect::Depth;
     setup.AddInput(depthInput);
 
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hOutput, LoadOp::Load));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hDepth, LoadOp::Load));
+    setup.AddOutput(GraphBuilder2::OutputRef(data.m_hOutput, LoadOp::Load));
+    setup.AddOutput(GraphBuilder2::OutputRef(data.m_hDepth, LoadOp::Load));
     setup.m_depthWrite = false;
     setup.m_stencilTest = GraphBuilder::StencilTest_IfSet;
 
     if (data.m_debugWritePosBuffer)
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(data.m_hPosition, LoadOp::Load));
+        setup.AddOutput(GraphBuilder2::OutputRef(data.m_hPosition, LoadOp::Load));
 
     setup.SetVertShader("DeferredLightingVertex.hlsl");
     std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";

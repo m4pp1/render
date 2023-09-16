@@ -36,8 +36,8 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
 
     GraphBuilder2::PassSetup setup(builderParams.m_templateData);
     LoadOp loadOp = HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear;
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, loadOp));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, loadOp));
+    setup.AddOutput(GraphBuilder2::OutputRef(hOutput, loadOp));
+    setup.AddOutput(GraphBuilder2::OutputRef(hDepth, loadOp));
     setup.m_isResult = true;
     setup.m_stencilClear = true; // also force depth clear # TODO: afaics GraphPass::SetStateHash() is what would use this, but the code is #if'd out
     ///setup.ReduceSize(m_downscale); [obsolete]

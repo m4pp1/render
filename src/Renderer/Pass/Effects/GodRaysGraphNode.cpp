@@ -99,14 +99,14 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
 
         glm::vec4 zero(0);
-        GraphBuilder2::PassSetup::OutputRef colourOutput(hGlowMaskedByStencil, LoadOp::Clear);
+        GraphBuilder2::OutputRef colourOutput(hGlowMaskedByStencil, LoadOp::Clear);
         colourOutput.m_clearColour = &zero; // TODO: passing a non-null pointer means "use something other than the default scene colour", would be nice if there was a less clunky way of achieving this
         setup.AddOutput(colourOutput);
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load)); // strictly: not really an output, but we use it for depth/stencil ops
+        setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // strictly: not really an output, but we use it for depth/stencil ops
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
@@ -123,8 +123,8 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, LoadOp::Load, BlendMode_Add)); // use 'clear before draw' to visualise in renderdoc
+        setup.AddInput(GraphBuilder2::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Add)); // use 'clear before draw' to visualise in renderdoc
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
@@ -143,11 +143,11 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_maskTexture", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Stencil));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_maskTexture", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Stencil));
 
         glm::vec4 zero(0);
-        GraphBuilder2::PassSetup::OutputRef output(hGlowMaskedByStencil, LoadOp::Clear);
+        GraphBuilder2::OutputRef output(hGlowMaskedByStencil, LoadOp::Clear);
         output.m_clearColour = &zero;
         setup.AddOutput(output);
 
@@ -164,8 +164,8 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hGlowOutput, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hGlowOutput, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
@@ -177,8 +177,8 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hGlowOutput, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hSource, LoadOp::Load, BlendMode_Add));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hGlowOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Add));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");

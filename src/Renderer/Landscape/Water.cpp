@@ -242,8 +242,8 @@ struct WaterTextures
     void ApplyTo(GraphBuilder2::PassSetup& setup)
     {
         // vertex (TODO: would be nice if we could specify bitmasks, though obvs ShaderType_Vert is 0 currently)
-        GraphBuilder2::PassSetup::InputRef roughnessInput("g_roughnessTexture", hRoughness,  ShaderType_Vert);
-        GraphBuilder2::PassSetup::InputRef normalMapInput("g_waterTexture",     hNormalMaps, ShaderType_Vert);
+        GraphBuilder2::InputRef roughnessInput("g_roughnessTexture", hRoughness,  ShaderType_Vert);
+        GraphBuilder2::InputRef normalMapInput("g_waterTexture",     hNormalMaps, ShaderType_Vert);
         roughnessInput.m_forceLinear = true;
         normalMapInput.m_forceLinear = true;
 
@@ -293,13 +293,13 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     // linearise the depth to a new target (tbh only useful for debugging)
     GraphBuilder2::ResourceHandle hLinearDepth = builder.CreateColourOutput("linearDepth", 1, 1, DeviceRenderTargetFormat_R_Float);
     GraphBuilder2::ResourceHandle hWaterDepthInput = hLinearDepth;
-    GraphBuilder2::PassSetup::Aspect refractionWaterDepthAspect = GraphBuilder2::PassSetup::Aspect::Colour;
+    GraphBuilder2::Aspect refractionWaterDepthAspect = GraphBuilder2::Aspect::Colour;
     const char* depthDefines = "";
     #else
     // linearise the depth while we're doing the refraction
     GraphBuilder2::ResourceHandle hWaterDepthInput = hDepth;
     const char* depthDefines = ",LINEARISE_DEPTH";
-    GraphBuilder2::PassSetup::Aspect refractionWaterDepthAspect = GraphBuilder2::PassSetup::Aspect::Depth;
+    GraphBuilder2::Aspect refractionWaterDepthAspect = GraphBuilder2::Aspect::Depth;
     #endif
 
     WaterTextures waterTextures(builder);
@@ -308,8 +308,8 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hSource, ShaderType_Frag));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hCopyOut, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hCopyOut, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
@@ -322,8 +322,8 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::PassSetup::Aspect::Depth));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hLinearDepth, LoadOp::DontCare));
+        setup.AddInput(GraphBuilder2::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth));
+        setup.AddOutput(GraphBuilder2::OutputRef(hLinearDepth, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("LineariseDepthPixel.hlsl");
@@ -344,12 +344,12 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         GraphBuilder2::PassSetup setup(builder);
         waterTextures.ApplyTo(setup);
 
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_backgroundTexture",  hWaterRefractionIn,          ShaderType_Frag));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_depthTexture",       hWaterDepthInput,            ShaderType_Frag, refractionWaterDepthAspect));
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_waterColourTexture", waterTextures.hWaterSurface, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_backgroundTexture",  hWaterRefractionIn,          ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_depthTexture",       hWaterDepthInput,            ShaderType_Frag, refractionWaterDepthAspect));
+        setup.AddInput(GraphBuilder2::InputRef("g_waterColourTexture", waterTextures.hWaterSurface, ShaderType_Frag));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hWaterRefractionOut, LoadOp::Load));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load)); // need for depth test
+        setup.AddOutput(GraphBuilder2::OutputRef(hWaterRefractionOut, LoadOp::Load));
+        setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // need for depth test
 
         setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(GraphBuilder::FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
@@ -369,10 +369,10 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         waterTextures.ApplyTo(setup);
 
         GraphBuilder2::ResourceHandle hReflectionInput = builder.FindResourceByName("reflectionScene");
-        setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_reflectionTexture", hReflectionInput, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_reflectionTexture", hReflectionInput, ShaderType_Frag));
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hWaterRefractionOut, LoadOp::Load, BlendMode_Alpha));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hDepth, LoadOp::Load)); // need for depth test
+        setup.AddOutput(GraphBuilder2::OutputRef(hWaterRefractionOut, LoadOp::Load, BlendMode_Alpha));
+        setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // need for depth test
 
         setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
         setup.SetFragShader(GraphBuilder::FragShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));

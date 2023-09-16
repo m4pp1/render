@@ -138,13 +138,13 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
 
         if (WriteColourBuffer)
         {
-            GraphBuilder2::PassSetup::OutputRef outputRef(hColourOutput, LoadOp::Clear);
+            GraphBuilder2::OutputRef outputRef(hColourOutput, LoadOp::Clear);
             outputRef.m_viewData.m_baseLayer = i;
             setup.AddOutput(outputRef);
         }
 
         {
-            GraphBuilder2::PassSetup::OutputRef outputRef(hDepthOutput, LoadOp::Clear);
+            GraphBuilder2::OutputRef outputRef(hDepthOutput, LoadOp::Clear);
             outputRef.m_viewData.m_baseLayer = i;
             setup.AddOutput(outputRef);
         }

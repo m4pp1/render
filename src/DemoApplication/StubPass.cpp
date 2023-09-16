@@ -11,8 +11,8 @@ bool StubPass::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::Build
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("stubTarget", 1, 1);
 
     GraphBuilder2::PassSetup setup(builder);
-    setup.AddInput(GraphBuilder2::PassSetup::InputRef("g_colourTexture", hImage, ShaderType_Frag));
-    setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(hOutput, LoadOp::DontCare));
+    setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hImage, ShaderType_Frag));
+    setup.AddOutput(GraphBuilder2::OutputRef(hOutput, LoadOp::DontCare));
     setup.SetVertShader("StubVertex.hlsl");
     setup.SetFragShader("StubPixel.hlsl");
     setup.m_isResult = true;

@@ -191,11 +191,11 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     // note: writes directly to output (resolve) buffer because we don't want lighting
     {
         GraphBuilder2::PassSetup setup(builder);
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hOutput, HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, LoadOp::DontCare));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hOutput, HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hDepth, LoadOp::DontCare));
         if (m_writeVelocityInSkyBox)
         {
-            GraphBuilder2::PassSetup::OutputRef velocityOutput(m_data.m_hVelocity, LoadOp::DontCare);
+            GraphBuilder2::OutputRef velocityOutput(m_data.m_hVelocity, LoadOp::DontCare);
             velocityOutput.m_clearColour = &VelocityClearColour;
             setup.AddOutput(velocityOutput);
         }
@@ -217,18 +217,18 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
         LoadOp loadOp = DebugClearGBuffer ? LoadOp::Clear : LoadOp::DontCare;
 
         setup.m_callbackID = Callback_Opaque;
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDiffuse, loadOp));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hSpecular, loadOp));
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hNormal, loadOp));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hDiffuse, loadOp));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hSpecular, loadOp));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hNormal, loadOp));
         if (DebugWritePosBuffer)
-            setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hPosition, loadOp));
+            setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hPosition, loadOp));
         if (m_writeVelocity)
         {
-            GraphBuilder2::PassSetup::OutputRef velocityOutput(m_data.m_hVelocity, m_writeVelocityInSkyBox ? LoadOp::Load : loadOp);
+            GraphBuilder2::OutputRef velocityOutput(m_data.m_hVelocity, m_writeVelocityInSkyBox ? LoadOp::Load : loadOp);
             velocityOutput.m_clearColour = &VelocityClearColour;
             setup.AddOutput(velocityOutput);
         }
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, LoadOp::Load));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hDepth, LoadOp::Load));
         ///setup.ReduceSize(m_downscale);
 
         sprintf(passName, "%s-opaque", GetName());
@@ -245,8 +245,8 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     {
         GraphBuilder2::PassSetup setup(builder);
 
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hOutput, LoadOp::Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        setup.AddOutput(GraphBuilder2::PassSetup::OutputRef(m_data.m_hDepth, LoadOp::Load));
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hOutput, LoadOp::Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
+        setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hDepth, LoadOp::Load));
         setup.m_callbackID = Callback_Transparent;
         setup.m_isResult = true;
 
