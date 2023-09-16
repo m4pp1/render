@@ -116,7 +116,9 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.SetVertShader("CopyVertex.hlsl");
         #endif
         // we just need the ub for g_ASSAOConsts.DepthUnpackConsts (ie. it's legitimate to pass it)
-        setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
+        GraphBuilder::FragShaderData fragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths");
+        fragShaderData.m_shaderModel = ShaderModel::SM_5;
+        setup.SetFragShader(fragShaderData);
 
         builder.AddPass("assao-prepare-depths", setup);
     }
@@ -166,7 +168,9 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             }
 
             setup.SetVertShader("CopyVertex.hlsl");
-            setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
+            GraphBuilder::FragShaderData fragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i]);
+            fragShaderData.m_shaderModel = ShaderModel::SM_5;
+            setup.SetFragShader(fragShaderData);
 
             char passName[256];
             sprintf(passName, "assao-depth-mips-%d", i);
@@ -244,7 +248,9 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
             // nor about the buffer being missing when set to 9 in the hlsl
             setup.SetVertShader("CopyVertex.hlsl");
-            setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, generateShaderName, "ps_5_0"));
+            GraphBuilder::FragShaderData fragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, generateShaderName);
+            fragShaderData.m_shaderModel = ShaderModel::SM_5;
+            setup.SetFragShader(fragShaderData);
 
             sprintf(passName, "assao-pass-%d-generate", passIndex);
             builder.AddPass(passName, setup);
@@ -289,7 +295,9 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
                     blurShaderName = "PSNonSmartBlur";
 
                 setup.SetVertShader("CopyVertex.hlsl");
-                setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, blurShaderName, "ps_5_0"));
+                GraphBuilder::FragShaderData fragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, blurShaderName);
+                fragShaderData.m_shaderModel = ShaderModel::SM_5;
+                setup.SetFragShader(fragShaderData);
 
                 sprintf(passName, "assao-pass-%d-blur-%d", passIndex, i);
                 builder.AddPass(passName, setup);
@@ -336,7 +344,9 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         }
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, "ps_5_0"));
+        GraphBuilder::FragShaderData fragShaderData("ASSAO.hlsl", ub, defines, applyShaderName);
+        fragShaderData.m_shaderModel = ShaderModel::SM_5;
+        setup.SetFragShader(fragShaderData);
         setup.m_isResult = true;
 
         builder.AddPass("assao-apply", setup);

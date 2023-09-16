@@ -15,6 +15,12 @@ struct ShaderDefine
 typedef std::vector<ShaderDefine> ShaderDefineVector;
 void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string& name, const std::string& value);
 
+enum class ShaderModel // https://en.wikipedia.org/wiki/High-Level_Shader_Language#Shader_model_comparison
+{
+    SM_4, // eg. "ps_4_0"
+    SM_5, // eg. "ps_5_0"
+};
+
 struct ShaderCodeSetup
 {
     ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector = nullptr, const bool forceAppPath = true);
@@ -31,7 +37,7 @@ struct ShaderCodeSetup
     {
         crc.Add(m_type);
         crc.Add(m_filename);
-        crc.Add(m_profile);
+        crc.Add(m_shaderModel);
         crc.Add(m_entryPoint);
         for (const ShaderDefine& define : m_defines)
         {
@@ -43,7 +49,7 @@ struct ShaderCodeSetup
     ShaderType m_type;
     std::string m_filename;
     size_t m_pathLength; // store the length, rather than a char*, so we can safely copy this class without a copy ctor
-    const char* m_profile;
+    ShaderModel m_shaderModel;
     const char* m_entryPoint;
     ShaderDefineVector m_defines;
 };

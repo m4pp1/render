@@ -38,7 +38,7 @@ namespace GraphBuilder
 
     struct ShaderData : ShaderCodeSetup
     {
-        ShaderData(ShaderType shaderType, const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
+        ShaderData(ShaderType shaderType, const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
             : ShaderCodeSetup(shaderType, filename, nullptr)
         {
             if (uniformData)
@@ -49,9 +49,6 @@ namespace GraphBuilder
 
             if (entryPoint)
                 m_entryPoint = entryPoint;
-
-            if (profile)
-                m_profile = profile;
         }
         ShaderData() : ShaderCodeSetup() {}
 
@@ -63,16 +60,16 @@ namespace GraphBuilder
 
     struct VertShaderData : ShaderData
     {
-        VertShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
-            : ShaderData(ShaderType_Vert, filename, uniformData, defines, entryPoint, profile)
+        VertShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+            : ShaderData(ShaderType_Vert, filename, uniformData, defines, entryPoint/*, profile*/)
         {
         }
     };
 
     struct FragShaderData : ShaderData
     {
-        FragShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const char* profile = nullptr)
-            : ShaderData(ShaderType_Frag, filename, uniformData, defines, entryPoint, profile)
+        FragShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+            : ShaderData(ShaderType_Frag, filename, uniformData, defines, entryPoint/*, profile*/)
         {
         }
     };

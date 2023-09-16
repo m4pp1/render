@@ -84,13 +84,24 @@ public:
 
             wchar_t* wideName = widen(setup.m_filename.c_str());
 
+            const char* profile = nullptr;
+            switch (setup.m_shaderModel)
+            {
+            case ShaderModel::SM_4: 
+                profile = (setup.m_type == ShaderType::ShaderType_Vert) ? "vs_4_0" : "ps_4_0"; 
+                break;
+            case ShaderModel::SM_5:
+                profile = (setup.m_type == ShaderType::ShaderType_Vert) ? "vs_5_0" : "ps_5_0"; 
+                break;
+            }
+
             ID3DBlob* shaderBlob = nullptr;
             HRESULT hr = D3DCompileFromFile(
                 wideName,
                 &allDefines[0],
                 D3D_COMPILE_STANDARD_FILE_INCLUDE,
                 setup.m_entryPoint,
-                setup.m_profile,
+                profile,
                 flags,
                 0,
                 &shaderBlob,

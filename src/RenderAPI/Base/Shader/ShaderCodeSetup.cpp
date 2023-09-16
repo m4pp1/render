@@ -13,22 +13,11 @@ void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string
 
 ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector, const bool forceAppPath)
     : m_type(type)
-    , m_entryPoint("main")
     , m_pathLength(0)
+    , m_shaderModel(ShaderModel::SM_4)
+    , m_entryPoint("main")
 {
     assert(type < ShaderType::num_ShaderType);
-    switch (type)
-    {
-    case ShaderType_Vert:
-        m_profile = "vs_4_0";
-        break;
-    case ShaderType_Frag:
-        m_profile = "ps_4_0";
-        break;
-    default:
-        assert(false);
-        break;
-    }
 
     if (forceAppPath)
     {
