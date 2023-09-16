@@ -96,7 +96,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
         if (singlePass)
             ssaoDefines.append(",SSAO_BLEND");
         setup.SetVertShader("DeferredLightingVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("SSAOPixel.hlsl", &m_pixelUB, ssaoDefines.c_str())); 
+        setup.SetFragShader(GraphBuilder2::ShaderData("SSAOPixel.hlsl", &m_pixelUB, ssaoDefines.c_str())); 
 
         setup.m_isResult = singlePass;
 
@@ -114,7 +114,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
         //setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // i think we need this to fudge the depth back into write << no, it's written in debug pass
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.SetFragShader(GraphBuilder2::ShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
 
         setup.m_isResult = true;
 

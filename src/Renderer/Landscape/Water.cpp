@@ -351,8 +351,8 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.AddOutput(GraphBuilder2::OutputRef(hWaterRefractionOut, LoadOp::Load));
         setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // need for depth test
 
-        setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
-        setup.SetFragShader(GraphBuilder::FragShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
+        setup.SetVertShader(GraphBuilder2::ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
+        setup.SetFragShader(GraphBuilder2::ShaderData("WaterRefractionPixel.hlsl", &m_refractionFragUB, waterFragDefines));
         setup.m_depthStencil.m_depthWrite = false;
         setup.m_callbackID = PassID_Refraction;
 
@@ -374,8 +374,8 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.AddOutput(GraphBuilder2::OutputRef(hWaterRefractionOut, LoadOp::Load, BlendMode_Alpha));
         setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // need for depth test
 
-        setup.SetVertShader(GraphBuilder::VertShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
-        setup.SetFragShader(GraphBuilder::FragShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
+        setup.SetVertShader(GraphBuilder2::ShaderData("WaterVertex.hlsl",          &m_VertUB,           waterVertDefines));
+        setup.SetFragShader(GraphBuilder2::ShaderData("WaterReflectionPixel.hlsl", &m_reflectionFragUB, waterFragDefines));
         setup.m_callbackID = PassID_Reflection;
         setup.m_isResult = true;
 

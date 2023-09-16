@@ -44,8 +44,8 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         GraphBuilder2::PassSetup setup(builder);
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hScaleOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hHBlurOutput, LoadOp::DontCare));
-        setup.SetVertShader(GraphBuilder::VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
-        setup.SetFragShader(GraphBuilder::FragShaderData("BlurPixel.hlsl",  &m_blurFragUB[BlurSubPass_H]));
+        setup.SetVertShader(GraphBuilder2::ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
+        setup.SetFragShader(GraphBuilder2::ShaderData("BlurPixel.hlsl",  &m_blurFragUB[BlurSubPass_H]));
         builder.AddPass("bloom-hblur", setup);
     }
 
@@ -54,8 +54,8 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         GraphBuilder2::PassSetup setup(builder);
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hHBlurOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hVBlurOutput, LoadOp::DontCare));
-        setup.SetVertShader(GraphBuilder::VertShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
-        setup.SetFragShader(GraphBuilder::FragShaderData("BlurPixel.hlsl" , &m_blurFragUB[BlurSubPass_V]));
+        setup.SetVertShader(GraphBuilder2::ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
+        setup.SetFragShader(GraphBuilder2::ShaderData("BlurPixel.hlsl" , &m_blurFragUB[BlurSubPass_V]));
         builder.AddPass("bloom-vblur", setup);
     }
 
@@ -65,7 +65,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hVBlurOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hSource, LoadOp::Load, BlendMode_Add));
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.SetFragShader(GraphBuilder2::ShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
         setup.m_isResult = true;
         builder.AddPass("bloom-add", setup);
     }

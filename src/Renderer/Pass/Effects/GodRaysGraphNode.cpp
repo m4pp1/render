@@ -152,7 +152,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         setup.AddOutput(output);
 
         setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
+        setup.SetFragShader(GraphBuilder2::ShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
 
         setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
 
@@ -168,7 +168,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         setup.AddOutput(GraphBuilder2::OutputRef(hGlowOutput, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
+        setup.SetFragShader(GraphBuilder2::ShaderData("GodRaysPixel.hlsl", &m_glowUB));
 
         builder.AddPass("godrays-calc-glow", setup);
     }

@@ -24,6 +24,45 @@ namespace GraphBuilder
         StencilTest_IfClear,
     };
 
+    struct ShaderData : ShaderCodeSetup
+    {
+        ShaderData(ShaderType shaderType, const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+            : ShaderCodeSetup(shaderType, filename, nullptr)
+        {
+            if (uniformData)
+                m_uniformData.push_back(uniformData);
+
+            if (defines)
+                AddCommaDelimitedDefinesString(defines);
+
+            if (entryPoint)
+                m_entryPoint = entryPoint;
+        }
+        ShaderData(const ShaderCodeSetup& setup) : ShaderCodeSetup(setup) {}
+        ShaderData() : ShaderCodeSetup() {}
+
+        const bool HasShader() const { return m_filename.size() != 0; }
+
+        std::vector<GraphNode::UniformData*>   m_uniformData;  // both Frag only atm
+        std::vector<GraphNode::StorageData*>   m_storageData;  // both Frag only atm
+    };
+
+    struct VertShaderData : ShaderData
+    {
+        VertShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+            : ShaderData(ShaderType_Vert, filename, uniformData, defines, entryPoint)
+        {
+        }
+    };
+
+    struct FragShaderData : ShaderData
+    {
+        FragShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+            : ShaderData(ShaderType_Frag, filename, uniformData, defines, entryPoint)
+        {
+        }
+    };
+
     // keep this for now, but mainly to reduce changes to Graph and GraphPass
     struct PassSetup
     {

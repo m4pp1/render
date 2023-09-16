@@ -58,7 +58,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
         setup.AddOutput(GraphBuilder2::OutputRef(hShadingOutput, LoadOp::DontCare));
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("ToonShadingPixel.hlsl"));
+        setup.SetFragShader(GraphBuilder2::ShaderData("ToonShadingPixel.hlsl"));
 
         builder.AddPass("shading", setup);
     }
@@ -74,7 +74,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
         setup.m_isResult = true;
 
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
+        setup.SetFragShader(GraphBuilder2::ShaderData("ToonOutlinePixel.hlsl", &m_outlineUB));
 
         builder.AddPass("outline", setup);
     }

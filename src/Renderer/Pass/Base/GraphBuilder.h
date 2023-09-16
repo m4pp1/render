@@ -19,47 +19,6 @@ struct GraphPass;
 class Graph;
 struct Attachment;
 
-namespace GraphBuilder
-{
-    struct ShaderData : ShaderCodeSetup
-    {
-        ShaderData(ShaderType shaderType, const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
-            : ShaderCodeSetup(shaderType, filename, nullptr)
-        {
-            if (uniformData)
-                m_uniformData.push_back(uniformData);
-
-            if (defines)
-                AddCommaDelimitedDefinesString(defines);
-
-            if (entryPoint)
-                m_entryPoint = entryPoint;
-        }
-        ShaderData() : ShaderCodeSetup() {}
-
-        const bool HasShader() const { return m_filename.size() != 0; }
-
-        std::vector<GraphNode::UniformData*>   m_uniformData;  // both Frag only atm
-        std::vector<GraphNode::StorageData*>   m_storageData;  // both Frag only atm
-    };
-
-    struct VertShaderData : ShaderData
-    {
-        VertShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
-            : ShaderData(ShaderType_Vert, filename, uniformData, defines, entryPoint)
-        {
-        }
-    };
-
-    struct FragShaderData : ShaderData
-    {
-        FragShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
-            : ShaderData(ShaderType_Frag, filename, uniformData, defines, entryPoint)
-        {
-        }
-    };
-}
-
 // general design goals
 // - more readable and modern render graph
 // - explicit declaration of inputs (also avoiding 'create if doesn't exist')
@@ -167,6 +126,32 @@ namespace GraphBuilder2
     };
 
     //
+    // Shaders
+    //
+
+    struct ShaderData : ShaderCodeSetup
+    {
+        ShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+            : ShaderCodeSetup(num_ShaderType, filename, nullptr)
+        {
+            if (uniformData)
+                m_uniformData.push_back(uniformData);
+
+            if (defines)
+                AddCommaDelimitedDefinesString(defines);
+
+            if (entryPoint)
+                m_entryPoint = entryPoint;
+        }
+        ShaderData() : ShaderCodeSetup() {} // for m_shaderData[] below
+
+        const bool HasShader() const { return m_filename.size() != 0; }
+
+        std::vector<GraphNode::UniformData*>   m_uniformData;  // both Frag only atm
+        std::vector<GraphNode::StorageData*>   m_storageData;  // both Frag only atm
+    };
+
+    //
     // PassSetup and derived classes
     // #WeirdCallback handles odd cases which don't seem that callbacky to me
     // - see GraphPass::Attach(): we're a callback pass, but have specified a shader
@@ -199,8 +184,8 @@ namespace GraphBuilder2
         unsigned int                    m_depth = 1;
 
         void SetDynamicVertexData(GraphNode::VertexData* vertexData) { assert(vertexData && vertexData->m_data); m_dynamicVertexData = vertexData; }
-        void SetVertShader(const GraphBuilder::VertShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
-        void SetFragShader(const GraphBuilder::FragShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
+        void SetVertShader(const ShaderData& shaderData) { m_shaderData[ShaderType_Vert] = shaderData; }
+        void SetFragShader(const ShaderData& shaderData) { m_shaderData[ShaderType_Frag] = shaderData; }
         GraphNode::Vertex*              m_constVertexData = nullptr;
         const PipelineStateVariant*     m_pipelineStateVariant = nullptr;
         bool*                           m_enabledFlagPtr = nullptr;
@@ -226,7 +211,7 @@ namespace GraphBuilder2
 
         // #WeirdCallback
         GraphNode::VertexData*          m_dynamicVertexData = nullptr;
-        GraphBuilder::ShaderData        m_shaderData[num_ShaderType];
+        ShaderData                      m_shaderData[num_ShaderType];
 
         friend class Builder;
         std::vector<OutputRef>          m_outputs;

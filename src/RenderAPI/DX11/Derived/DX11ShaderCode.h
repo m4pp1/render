@@ -87,13 +87,14 @@ public:
             const char* profile = nullptr;
             switch (setup.m_shaderModel)
             {
-            case ShaderModel::SM_4: 
+            case ShaderModel::SM_4:
                 profile = (setup.m_type == ShaderType::ShaderType_Vert) ? "vs_4_0" : "ps_4_0"; 
                 break;
             case ShaderModel::SM_5:
                 profile = (setup.m_type == ShaderType::ShaderType_Vert) ? "vs_5_0" : "ps_5_0"; 
                 break;
             }
+            assert(setup.m_type == ShaderType::ShaderType_Vert || setup.m_type == ShaderType::ShaderType_Frag);
 
             ID3DBlob* shaderBlob = nullptr;
             HRESULT hr = D3DCompileFromFile(

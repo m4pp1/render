@@ -175,8 +175,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         setup.AddInput(GraphBuilder2::InputRef("g_currTexture", hLastOutput, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_lastTexture", hLastLowest, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hTonemapAdapt, LoadOp::DontCare));
-        setup.SetVertShader(GraphBuilder::VertShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
-        setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
+        setup.SetVertShader(GraphBuilder2::ShaderData("CopyVertex.hlsl", nullptr, "NO_UV_WRITE"));
+        setup.SetFragShader(GraphBuilder2::ShaderData("ToneMapCalcAdaptedLumPixel.hlsl", &m_adaptedLumFragUB));
         builder.AddPass("tonemap-adapt", setup);
     }
 
@@ -192,7 +192,7 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         setup.AddInput(GraphBuilder2::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hTonemapOutput, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
+        setup.SetFragShader(GraphBuilder2::ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
         if (!DummyPass)
             setup.m_isResult = true;
         builder.AddPass("tonemap-apply", setup);
@@ -221,7 +221,7 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         setup.AddInput(GraphBuilder2::InputRef("g_downscaleTexture", hTonemapAdapt, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hTonemapOutput, LoadOp::Load, BlendMode_Alpha));
         setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
+        setup.SetFragShader(GraphBuilder2::ShaderData("ToneMapPixel.hlsl", &m_applyFragUB, defines.c_str()));
 
         setup.m_constVertexData = s_reducedQuadVertexBuffer;
         builder.AddPass("tonemap-debug", setup);

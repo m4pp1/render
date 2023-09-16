@@ -143,7 +143,7 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
 
     setup.SetVertShader("DeferredLightingVertex.hlsl");
     std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";
-    GraphBuilder::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
+    GraphBuilder2::ShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
     shaderData.m_storageData.push_back(&m_lightIndexSB);
     shaderData.m_storageData.push_back(&m_lightSB);
     setup.SetFragShader(shaderData); // cbLighting is set by default?

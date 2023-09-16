@@ -68,7 +68,8 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
 #endif
 
     RECT parentClientRect;
-    GetClientRect(hWndParent, &parentClientRect);
+    BOOL ok = GetClientRect(hWndParent, &parentClientRect);
+    assert(ok);
 
     // create the group window, which will enclose all children
     int borderX = GetSystemMetrics(SM_CXBORDER);

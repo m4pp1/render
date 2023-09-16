@@ -17,8 +17,6 @@ ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, co
     , m_shaderModel(ShaderModel::SM_4)
     , m_entryPoint("main")
 {
-    assert(type < ShaderType::num_ShaderType);
-
     if (forceAppPath)
     {
         m_filename = FileSystem::GetAppDataPath().c_str();

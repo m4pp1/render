@@ -60,7 +60,7 @@ void InitTAAPass(
 #endif
 
     setup.SetVertShader("CopyVertex.hlsl");
-    setup.SetFragShader(GraphBuilder::FragShaderData("TAAPixel.hlsl", ub, defines.c_str()));
+    setup.SetFragShader(GraphBuilder2::ShaderData("TAAPixel.hlsl", ub, defines.c_str()));
 }
 
 bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)

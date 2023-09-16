@@ -219,9 +219,31 @@ namespace GraphBuilder2
             outPassSetup.SetPipelineStateVariant(*inPassSetup.m_pipelineStateVariant);
         outPassSetup.SetEnabledFlagPtr(inPassSetup.m_enabledFlagPtr);
 
-        // TODO: the distinction isn't really that important, it was just useful for helpers before
-        outPassSetup.SetVertShader((GraphBuilder::VertShaderData&)inPassSetup.m_shaderData[ShaderType_Vert]);
-        outPassSetup.SetFragShader((GraphBuilder::FragShaderData&)inPassSetup.m_shaderData[ShaderType_Frag]);
+        // fairly weird struct abuse
+        for (int i = 0; i < num_ShaderType; ++i)
+        {
+            const GraphBuilder2::ShaderData& inShaderData = inPassSetup.m_shaderData[i];
+
+            // copy the common ShaderCodeSetup sections and fix m_type
+            GraphBuilder::ShaderData outShaderData(inShaderData);
+            ShaderType type = (ShaderType)i;
+            outShaderData.m_type = type;
+
+            // copy members which coexist in GraphBuilder::ShaderData and GraphBuilder2::ShaderData
+            outShaderData.m_uniformData = inShaderData.m_uniformData;
+            outShaderData.m_storageData = inShaderData.m_storageData;
+
+            // call the appropriate GraphBuilder::PassSetup method
+            switch (type)
+            {
+            case ShaderType_Vert:
+                outPassSetup.SetVertShader((GraphBuilder::VertShaderData&)outShaderData);
+                break;
+            case ShaderType_Frag:
+                outPassSetup.SetFragShader((GraphBuilder::FragShaderData&)outShaderData);
+                break;
+            }
+        }
     }
 
     void Builder::AddPass(const char* passName, const PassSetup& inPassSetup)
