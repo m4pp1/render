@@ -84,8 +84,8 @@ namespace GraphBuilder2
     {
         ResourceData data(ResourceType::Attachment, name);
 
-        uint sx = m_builderParams.m_templateData.m_width;
-        uint sy = m_builderParams.m_templateData.m_height;
+        uint sx = m_builderParams.GetDefaultW();
+        uint sy = m_builderParams.GetDefaultH();
         uint sz = 1;
 
         if (outputScale)

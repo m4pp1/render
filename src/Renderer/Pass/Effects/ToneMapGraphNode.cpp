@@ -82,8 +82,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     // - i think the texture is wrapping by default too, which we should be fixing with a sampler
     // - none of this is particularly obvious, but it's definitely odd
     GraphBuilder2::ResourceHandle hLastOutput = hSource;
-    unsigned int inputW = builderParams.m_templateData.m_width;
-    unsigned int inputH = builderParams.m_templateData.m_height;
+    unsigned int inputW = builderParams.GetDefaultW();
+    unsigned int inputH = builderParams.GetDefaultH();
 
     unsigned int minDim = std::min(inputW, inputH);
     unsigned int numReduce = 1;

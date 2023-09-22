@@ -126,7 +126,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
     else
     {
         outputScale = GraphBuilder2::Scale::FromDivisor(m_downscale);
-        m_aspectRatio = (float)builderParams.m_templateData.m_width / (float)builderParams.m_templateData.m_height;
+        m_aspectRatio = (float)builderParams.GetDefaultW() / (float)builderParams.GetDefaultH();
     }
 
     #ifdef CASCADING_SHADOW_MAPS

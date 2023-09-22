@@ -29,7 +29,7 @@
 #include "RenderAPI/Base/Material/MaterialSetup.h"  // for MaterialUniformSlot_Effect
 #include "RenderAPI/Base/Pass/LoadOp.h"
 #include "RenderAPI/DeviceTypes.h"
-#include "Renderer/Pass/Base/GraphNode.h" // for GraphNode::TemplateData (bit weird)
+#include "Renderer/Pass/Base/GraphNode.h" // for GraphNode::[UniformData|StorageData|Vertex|VertexData] - includes presence bit odd, but is dependant on this anyway
 
 struct PipelineStateVariant;
 struct GraphPass;
@@ -196,12 +196,19 @@ namespace GraphBuilder2
     //
 
     // GraphNode will be passed a Builder& and this struct
-    struct BuilderParams
+    class BuilderParams
     {
+    public:
+        uint GetDefaultW() const { return m_templateData.m_width; }
+        uint GetDefaultH() const { return m_templateData.m_height; }
+
+    private:
+        // bulk of this class can be considered internal state, largely to keep legacy path working
+        friend class Builder;
+        friend class Graph;
+
         // global const
-        #ifdef ALLOW_GRAPH_BUILDER_2_SIZE // m_templateData is basically redundant now, but it remains as a legacy way of getting the device dimensions in
-        #endif
-        GraphNode::TemplateData m_templateData;
+        GraphNode::TemplateData m_templateData; // could replace with width and height, but doesn't accomplish anything, we're still dependant on GraphNode.h for other things
 
         // global variables
         GraphPass*              m_sourcePass;
