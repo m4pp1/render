@@ -166,8 +166,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 
     DeviceRenderTargetFormat specularFormat = gU8Specular ? DeviceRenderTargetFormat_ARGB_U8_Linear : DeviceRenderTargetFormat_DefaultColourTarget;
 
-    GraphBuilder2::OutputScale outputScale;///
-    outputScale.m_builderParamsDivisor = m_downscale;
+    GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDivisor(m_downscale);///
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
         m_data.m_hDepth = builder.CreateDepthOutput(m_depthName, 1, 1); // path hasn't been tested yet, as the only scene to specify a non-default depth target is the (forward) reflection scene
     else

@@ -55,9 +55,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     GraphBuilder2::ResourceHandle hDepth  = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO:
 
-    GraphBuilder2::OutputScale halfScale;
-    halfScale.m_builderParamsDivisor = 2.0f;
-
+    GraphBuilder2::Scale halfScale = GraphBuilder2::Scale::FromDivisor(2.0f);
     //
 
     const char* defines =

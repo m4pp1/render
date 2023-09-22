@@ -2,6 +2,7 @@
 #include "Renderer/Pass/Base/GraphBuilder.h"
 #include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "Renderer/Pass/Base/Graph.h" // currently only for GraphPass::m_name, but likely this class will become more callback based
+#include "RenderAPI/Device.h"
 
 //
 //
@@ -9,13 +10,51 @@
 
 namespace GraphBuilder2
 {
+    //
+    // PassSetup
+    //
+
     PassSetup::PassSetup(const Builder& builder)
         : PassSetup(builder.GetParams().m_templateData)
     {
     }
 
     //
-    // i doubt GraphPasses param is final design, but it gives us some lookup mechanism
+    // Scale
+    //
+
+    Scale Scale::FromDivisor(float Divisor)
+    {
+        Scale scale;
+        scale.m_fromBuilderParams = true;
+        scale.m_builderParamsDivisor = Divisor;
+
+        return scale;
+    }
+
+    Scale Scale::FromDimensions(uint X, uint Y, uint Z)
+    {
+        Scale scale;
+        scale.m_fromBuilderParams = false;
+        scale.m_sizeX = X;
+        scale.m_sizeY = Y;
+        scale.m_sizeZ = Z;
+
+        return scale;
+    }
+
+    Scale Scale::ForcedNative()
+    {
+        Scale scale;
+        scale.m_fromBuilderParams = false;
+        scale.m_sizeX = Device::Get()->GetUnscaledWidth();
+        scale.m_sizeY = Device::Get()->GetUnscaledHeight();
+        scale.m_sizeZ = 1;
+        return scale;
+    }
+
+    //
+    // Builder
     //
 
     Builder::Builder(Graph* graph, BuilderParams& builderParams)
@@ -35,22 +74,22 @@ namespace GraphBuilder2
         return (ResourceHandle)handle;
     }
 
-    ResourceHandle Builder::CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const OutputScale* outputScale)
+    ResourceHandle Builder::CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const Scale* outputScale)
     {
         return CreateGenericOutput(name, format, numMips, numLayers, outputScale, GraphBuilder::OutputType::Default);
     }
 
-    ResourceHandle Builder::CreateDepthOutput(const char* name, uint numMips, uint numLayers, const OutputScale* outputScale)
+    ResourceHandle Builder::CreateDepthOutput(const char* name, uint numMips, uint numLayers, const Scale* outputScale)
     {
         return CreateGenericOutput(name, num_DeviceRenderTargetFormat, numMips, numLayers, outputScale, GraphBuilder::OutputType::Depth);
     }
 
-    ResourceHandle Builder::CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale)
+    ResourceHandle Builder::CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const Scale* outputScale)
     {
         return CreateGenericOutput(name, format, 1, 1, outputScale, GraphBuilder::OutputType::CPU);
     }
 
-    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, int outputType)
+    ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const Scale* outputScale, int outputType)
     {
         ResourceData data(ResourceType::Attachment, name);
 

@@ -112,16 +112,22 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
 
-    GraphBuilder2::OutputScale outputScale;
-    #if !defined(ANDROID) //&& 0
-    outputScale.m_builderParamsDivisor = m_downscale;
-    m_aspectRatio = (float)builderParams.m_templateData.m_width / (float)builderParams.m_templateData.m_height;
-    #else
-    outputScale.m_fromBuilderParams = false;
-    outputScale.m_sizeX = outputScale.m_sizeY = 2048;
-    outputScale.m_sizeZ = 1;
-    m_aspectRatio = 1.0f;
+    bool fixedSize = false;
+    #if defined(ANDROID) || 0
+    bool fixedSize = true;
     #endif
+
+    GraphBuilder2::Scale outputScale;
+    if (fixedSize)
+    {
+        outputScale = GraphBuilder2::Scale::FromDimensions(2048, 2048);
+        m_aspectRatio = 1.0f;
+    }
+    else
+    {
+        outputScale = GraphBuilder2::Scale::FromDivisor(m_downscale);
+        m_aspectRatio = (float)builderParams.m_templateData.m_width / (float)builderParams.m_templateData.m_height;
+    }
 
     #ifdef CASCADING_SHADOW_MAPS
     const int numShadowPasses = ShadowConstants::NumCascades;

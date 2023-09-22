@@ -34,7 +34,7 @@
 //   but it does save fill rate, which is becoming quite a problem on mobile
 // - could become an option instead of a define (or a platform ifdef)
 // - doesn't help a lot on android (tiled rendering?) but worth keeping as a backup
-//#define WATER_USE_LOWRES_SOURCE
+#define WATER_USE_LOWRES_SOURCE
 
 // unnecessary
 //#define WATER_LINEARISE_DEPTH_PASS
@@ -272,8 +272,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     #ifdef WATER_USE_LOWRES_SOURCE
     // copy "source" to downscaled "downscaleTarget". then render the water geometry (using the reduced  "downscaleTarget" texture) over the original "source" (which is kinda dubious)
-    GraphBuilder2::OutputScale outputScale;
-    outputScale.m_builderParamsDivisor = 2; // in the previous code this checked 'm_halfResolutionTarget' which was only set if 
+    GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDivisor(2); // in the previous code this checked 'm_halfResolutionTarget' which was only set if 
 
     GraphBuilder2::ResourceHandle hDownscaledSourceCopy = builder.CreateColourOutput("downscaleTarget", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
     GraphBuilder2::ResourceHandle hCopyOut = hDownscaledSourceCopy;

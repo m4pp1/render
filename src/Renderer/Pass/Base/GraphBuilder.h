@@ -248,8 +248,16 @@ namespace GraphBuilder2
     };
 
     // hopefully this should render PassSetup's templateData use redundant, as it's very weird (scale should be a property of the output, not the pass)
-    struct OutputScale
+    class Scale
     {
+    public:
+        Scale() {}
+        static Scale FromDivisor(float Divisor);
+        static Scale FromDimensions(uint X, uint Y, uint Z = 1);
+        static Scale ForcedNative();
+
+    private:
+        friend class Builder;
         bool    m_fromBuilderParams = true;
         float   m_builderParamsDivisor = 1.0f;
         uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
@@ -263,9 +271,9 @@ namespace GraphBuilder2
         const BuilderParams& GetParams() const { return m_builderParams; }
 
         // resources
-        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget, const OutputScale* outputScale = nullptr);
-        ResourceHandle CreateDepthOutput(const char* name, uint numMips, uint numLayers, const OutputScale* outputScale = nullptr);
-        ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const OutputScale* outputScale = nullptr);
+        ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget, const Scale* outputScale = nullptr);
+        ResourceHandle CreateDepthOutput(const char* name, uint numMips, uint numLayers, const Scale* outputScale = nullptr);
+        ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const Scale* outputScale = nullptr);
 
         ResourceHandle FindResourceByName(const char* name);
         ResourceHandle FindResourceByEnum(StandardInputs standardInput);
@@ -306,7 +314,7 @@ namespace GraphBuilder2
     private:
         Builder();
 
-        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const OutputScale* outputScale, int outputType);
+        ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const Scale* outputScale, int outputType);
         ResourceHandle AddResource(const ResourceData& data);
 
         void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup);

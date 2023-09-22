@@ -74,9 +74,6 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 {
 #if 1
     GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
-    GraphBuilder2::OutputScale outputScale;
-    outputScale.m_fromBuilderParams = false;
-    outputScale.m_sizeZ = 1;
 
     // AddReducePasses()
     // TODO:s there are some weird sampling artefacts going on here which i'm leaving alone for now;
@@ -126,8 +123,7 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         char outputName[256];
         sprintf(outputName, "tonemap-reduce%d", i);
 
-        outputScale.m_sizeX = outputW;
-        outputScale.m_sizeY = outputH;
+        GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDimensions(outputW, outputH);
         GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(outputName, 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
 
         GraphBuilder2::PassSetup setup(builder);
@@ -152,9 +148,8 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     //
     // we could clear it, if we wanted a fade up from black, but since we rebuild the postproc entirely whenever a PostProcess is toggled
     // it's less distracting to just copy the current value
-    outputScale.m_sizeX = 1;
-    outputScale.m_sizeY = 1;
-    GraphBuilder2::ResourceHandle hLastLowest = builder.CreateColourOutput("tonemap-last-lowest", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+    GraphBuilder2::Scale onePixelScale = GraphBuilder2::Scale::FromDimensions(1, 1);
+    GraphBuilder2::ResourceHandle hLastLowest = builder.CreateColourOutput("tonemap-last-lowest", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &onePixelScale);
 
     {
         GraphBuilder2::PassSetup setup(builder);
@@ -167,7 +162,7 @@ bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     }
 
     // AddAdaptPass()
-    GraphBuilder2::ResourceHandle hTonemapAdapt = builder.CreateColourOutput("tonemap-adapt", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+    GraphBuilder2::ResourceHandle hTonemapAdapt = builder.CreateColourOutput("tonemap-adapt", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &onePixelScale);
     {
         m_adaptedLumFragUB.Init("cbEffect", &m_adaptedLumFragCB, sizeof(m_adaptedLumFragCB));
 

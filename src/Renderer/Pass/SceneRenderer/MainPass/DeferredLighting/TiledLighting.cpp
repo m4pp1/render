@@ -51,11 +51,7 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     m_tilesY = (templateData.m_height + (PixelsPerTile - 1)) / PixelsPerTile;
 #endif
 
-    GraphBuilder2::OutputScale outputScale;
-    outputScale.m_fromBuilderParams = false;
-    outputScale.m_sizeX = m_tilesX;
-    outputScale.m_sizeY = m_tilesY;
-    outputScale.m_sizeZ = m_tilesZ;
+    GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDimensions(m_tilesX, m_tilesY, m_tilesZ);
     m_hTile = builder.CreateCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear, &outputScale);
 
     GraphBuilder2::PassSetup setup(builder);

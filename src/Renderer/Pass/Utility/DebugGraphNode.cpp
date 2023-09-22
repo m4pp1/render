@@ -50,11 +50,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     GraphBuilder2::ResourceHandle hOverlayTarget = hSource;
     GraphBuilder2::ResourceHandle hLinearisedZBuffer = builder.CreateColourOutput("debugpass_fixed_zbuffer", 1, 1);
 
-    GraphBuilder2::OutputScale nativeOutputScale;
-    nativeOutputScale.m_fromBuilderParams = false;
-    nativeOutputScale.m_sizeX = Device::Get()->GetUnscaledWidth();
-    nativeOutputScale.m_sizeY = Device::Get()->GetUnscaledHeight();
-    nativeOutputScale.m_sizeZ = 1;
+    GraphBuilder2::Scale nativeOutputScale = GraphBuilder2::Scale::ForcedNative();
     GraphBuilder2::ResourceHandle hNativeResolutionOutput = builder.CreateColourOutput("debugNativeResOutput", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &nativeOutputScale);
 
     // TODO: at some point, rework this to somehow get pass handles
