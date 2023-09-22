@@ -343,7 +343,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             shadowDepthName = "mainShadowDepth";
             m_shadowCasterSceneGraphNode = new ShadowCasterSceneGraphNode(
                 "mainShadow",
-                GraphBuilder2::Scene::Num,              // passing an invalid scene for now, possibly we add a Shadow enum
+                GraphBuilder2::Scene::Shadow,
                 DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
                 1,                                      // TODO: no downscale support?
                 shadowDepthName,

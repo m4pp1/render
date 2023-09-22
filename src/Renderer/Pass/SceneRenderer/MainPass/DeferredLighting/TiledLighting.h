@@ -10,7 +10,7 @@ public:
     TiledLighting(const char* sceneName);
 
     void AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int preCallbackID);
-    void AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder);
+    void AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams);
 
     #ifndef GRAPH_BUILDER_DISABLE_LEGACY
     void AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int preCallbackID);

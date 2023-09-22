@@ -50,7 +50,7 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
     setup.m_callbackID = 0;
 
     if (m_shadowCallback)
-        m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, setup, m_pipelineStateVariant);
+        m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, builderParams, setup, m_pipelineStateVariant);
 
     builder.AddPass(GetName(), setup);
 

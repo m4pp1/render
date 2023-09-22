@@ -214,6 +214,7 @@ namespace GraphBuilder2
     {
         Reflection,
         Main,
+        Shadow,
 
         Num
     };

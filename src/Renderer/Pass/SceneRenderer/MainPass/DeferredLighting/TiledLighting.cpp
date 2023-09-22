@@ -93,7 +93,7 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::Te
 }
 #endif
 
-void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder)
+void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
     TextureSamplerSetup noInterpolateSamplerSetup;
     noInterpolateSamplerSetup.m_interpolate = false;
@@ -101,7 +101,7 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
     GraphBuilder2::PassSetup setup;
 
     if (data.m_shadowCallback)
-        data.m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, setup, *data.m_applyPassPipelineStateVariant);
+        data.m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, builderParams, setup, *data.m_applyPassPipelineStateVariant);
 
     setup.AddInput(GraphBuilder2::InputRef("g_diffuseTexture", data.m_hDiffuse, ShaderType_Frag));
     setup.AddInput(GraphBuilder2::InputRef("g_specularTexture", data.m_hSpecular, ShaderType_Frag));

@@ -244,7 +244,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 
     // main lighting passes
     if (m_deferredLightingType == DeferredLightingType_Tiled)
-        m_tiledLighting.AddMainPassSetups(m_data, builder);
+        m_tiledLighting.AddMainPassSetups(m_data, builder, builderParams);
     else
         m_stencilLighting.AddMainPassSetups(GetName(), m_data, builder, Callback_StencilResolve);
 
