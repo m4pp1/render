@@ -10,7 +10,7 @@ bool CopyGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
     GraphBuilder2::ResourceHandle hTarget = builder.CreateColourOutput("copyTarget", 1, 1); // TODO: not very reusable, using an explicit target name :P
 
-    GraphBuilder2::PassSetup setup(builder);
+    GraphBuilder2::PassSetup setup;
     setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
     setup.AddOutput(GraphBuilder2::OutputRef(hTarget, LoadOp::DontCare));
     setup.SetVertShader("CopyVertex.hlsl");

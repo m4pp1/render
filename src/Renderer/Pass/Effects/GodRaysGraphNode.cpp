@@ -97,7 +97,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
 
@@ -121,7 +121,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
     // use this texture as a mask and apply glow effect
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Add)); // use 'clear before draw' to visualise in renderdoc
@@ -140,7 +140,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
     // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hGlow, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_maskTexture", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Stencil));
@@ -161,7 +161,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     // use this texture as a mask and apply glow effect to another low resolution texture
     // tbh, we could probably make this a mono texture then multiply it by the sun colour in the final pass
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_maskTexture", hGlowMaskedByStencil, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hGlowOutput, LoadOp::DontCare));
@@ -174,7 +174,7 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
 
     // now blend the low resolution texture to the full resolution source
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hGlowOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Add));

@@ -54,7 +54,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
     char passName[256];
 
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_diffuseTexture", data.m_hDiffuse, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_specularTexture", data.m_hSpecular, ShaderType_Frag));
@@ -83,7 +83,7 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
     }
 
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_diffuseTexture", data.m_hDiffuse, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_specularTexture", data.m_hSpecular, ShaderType_Frag));

@@ -60,7 +60,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     m_overlaySubPassIndexZBuffer = -1;
 
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hLinearisedZBuffer, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
@@ -71,7 +71,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     }
 
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load));
         setup.AddOutput(GraphBuilder2::OutputRef(hDepth,  LoadOp::Load));
         setup.m_callbackID = Callback_DepthTest;
@@ -90,7 +90,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
         hOverlayTarget = hNativeResolutionOutput;
 
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
@@ -102,7 +102,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // default overlay
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::Load));
         setup.m_callbackID = Callback_Overlay;
         setup.m_enabledFlagPtr = &m_needsZBufferConvertInv;
@@ -112,7 +112,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // overlay for zbuffer texture
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_dummyInput", hLinearisedZBuffer, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::Load));
         setup.m_callbackID = Callback_Overlay;
@@ -123,7 +123,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // clunky pass so we only have a single result
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::Load));
         setup.m_callbackID = Callback_NoOp;
         setup.m_isResult = true;

@@ -305,7 +305,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // duplicate source (so we have non-water geometry as a background)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hCopyOut, LoadOp::DontCare));
@@ -319,7 +319,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     #ifdef WATER_LINEARISE_DEPTH_PASS
     // duplicate depth buffer (we'll need to sample it and use it for depth testing)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_depthTexture", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth));
         setup.AddOutput(GraphBuilder2::OutputRef(hLinearDepth, LoadOp::DontCare));
@@ -340,7 +340,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // refraction: render water geometry with *refraction* shader (distorts the original source)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         waterTextures.ApplyTo(setup);
 
         setup.AddInput(GraphBuilder2::InputRef("g_backgroundTexture",  hWaterRefractionIn,          ShaderType_Frag));
@@ -364,7 +364,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     // reflection: render water geometry with reflection shader (with alpha blend, bringing in results from the reflection scene render)
     if (m_hasReflectPass)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         waterTextures.ApplyTo(setup);
 
         GraphBuilder2::ResourceHandle hReflectionInput = builder.FindResourceByName("reflectionScene");

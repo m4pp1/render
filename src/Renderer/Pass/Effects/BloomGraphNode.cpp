@@ -30,7 +30,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // hSource -> hReduceOutput
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hScaleOutput, LoadOp::DontCare));
         setup.SetVertShader("CopyVertex.hlsl");
@@ -40,7 +40,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // hReduceOutput -> hHBlurOutput
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hScaleOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hHBlurOutput, LoadOp::DontCare));
         setup.SetVertShader(GraphBuilder2::ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_H]));
@@ -50,7 +50,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // hHBlurOutput -> hVBlurOutput
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hHBlurOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hVBlurOutput, LoadOp::DontCare));
         setup.SetVertShader(GraphBuilder2::ShaderData("BlurVertex.hlsl", &m_blurVertUB[BlurSubPass_V]));
@@ -60,7 +60,7 @@ bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // ADD hVBlurOutput -> hSource
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hVBlurOutput, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(                 hSource, LoadOp::Load, BlendMode_Add));
         setup.SetVertShader("CopyVertex.hlsl");

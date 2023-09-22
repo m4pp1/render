@@ -189,7 +189,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     // skybox (or clear) pass
     // note: writes directly to output (resolve) buffer because we don't want lighting
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hOutput, HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear));
         setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hDepth, LoadOp::DontCare));
         if (m_writeVelocityInSkyBox)
@@ -212,7 +212,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 
     // render opaque objects to gbuffer << i'm just going to inline SetupGenericOutputPass()
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         LoadOp loadOp = DebugClearGBuffer ? LoadOp::Clear : LoadOp::DontCare;
 
         setup.m_callbackID = Callback_Opaque;
@@ -242,7 +242,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 
     // transparent pass
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hOutput, LoadOp::Load, BlendMode_Add)); // note: despite setting add here, we'll still need add on any shaders we use in this pass
         setup.AddOutput(GraphBuilder2::OutputRef(m_data.m_hDepth, LoadOp::Load));

@@ -140,7 +140,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
 
     for (int i = 0; i < numShadowPasses; i++)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         if (WriteColourBuffer)
         {

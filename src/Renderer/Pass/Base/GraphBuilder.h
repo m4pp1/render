@@ -39,11 +39,7 @@ struct Attachment;
 namespace GraphBuilder2
 {
     enum class ResourceHandle { Invalid = -1 };
-    //enum class PassHandle { Invald };
-
-    //
-
-    class Builder;
+    //enum class PassHandle { Invald }; << PassHandles would be useful in DebugGraphNode, but only due to the weird callback mechanism in GetAdditionalTransitions()
 
     //
     // an unpacked TextureViewData (possibly could benefit from some ctors)
@@ -151,7 +147,7 @@ namespace GraphBuilder2
     class PassSetup
     {
     public:
-        PassSetup(const Builder& builder) {}
+        PassSetup() {}
 
         void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
         void AddInput(const InputRef& input) { m_inputs.push_back(input); }

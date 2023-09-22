@@ -54,7 +54,7 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDimensions(m_tilesX, m_tilesY, m_tilesZ);
     m_hTile = builder.CreateCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear, &outputScale);
 
-    GraphBuilder2::PassSetup setup(builder);
+    GraphBuilder2::PassSetup setup;
     #ifdef ALLOW_GRAPH_BUILDER_2_SIZE // >> TODO: kill this interface. the scales aren't being used anyway :P
     setup.SetSize(m_tilesX, m_tilesY); // TODO: m_depth as optional third param?
     setup.m_depth = m_tilesZ;
@@ -95,23 +95,10 @@ void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::Te
 
 void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder)
 {
-#if 0 // data should really be handles instead
-    char posOutName[256];
-    sprintf(posOutName, "%s-posout", m_sceneName.c_str());
-
-    GraphBuilder2::ResourceHandle hDiffuse = builder.FindResourceByName(data.m_diffuseName);
-    GraphBuilder2::ResourceHandle hSpecular = builder.FindResourceByName(data.m_specularName);
-    GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName(data.m_normalName);
-    GraphBuilder2::ResourceHandle hTile = builder.FindResourceByName(m_tilesName.c_str());
-    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-    GraphBuilder2::ResourceHandle hPosition = builder.FindResourceByName(posOutName); // only set "if (data.m_debugWritePosBuffer)"
-    GraphBuilder2::ResourceHandle hOutput = builder.FindResourceByName(data.m_outputName);
-#endif
-
     TextureSamplerSetup noInterpolateSamplerSetup;
     noInterpolateSamplerSetup.m_interpolate = false;
 
-    GraphBuilder2::PassSetup setup(builder);
+    GraphBuilder2::PassSetup setup;
 
     if (data.m_shadowCallback)
         data.m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, setup, *data.m_applyPassPipelineStateVariant);

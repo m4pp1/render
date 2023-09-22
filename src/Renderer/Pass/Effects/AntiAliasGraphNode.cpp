@@ -27,7 +27,7 @@ bool AntiAliasGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuild
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("aaTarget", 1, 1);
 
-    GraphBuilder2::PassSetup setup(builder);
+    GraphBuilder2::PassSetup setup;
     setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
     setup.AddInput(GraphBuilder2::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
     setup.AddOutput(GraphBuilder2::OutputRef(hOutput, LoadOp::DontCare));

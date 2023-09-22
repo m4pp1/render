@@ -27,7 +27,7 @@ bool ChromaticShiftGraphNode::Build(GraphBuilder2::Builder& builder, const Graph
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("csTarget", 1, 1); // TODO: if you use a previous pass name (eg. ssaoTarget) this breaks << probably breaks in a new way post-GraphBuilder2 ;)
 
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hOutput, LoadOp::DontCare));
         setup.SetVertShader(GraphBuilder2::ShaderData("CopyVertex.hlsl"));

@@ -50,7 +50,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
         toonInputRef.m_forceLinear = true;
         toonInputRef.m_samplerSetup = &toonLumSamplerSetup;
 
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_lightingTexture", hSource, ShaderType_Frag)); // lit output
         setup.AddInput(GraphBuilder2::InputRef("g_diffuseTexture", hDiffuse, ShaderType_Frag));
         setup.AddInput(toonInputRef);
@@ -65,7 +65,7 @@ bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
 
     // second pass: add outline by neighbour sampling, looking for normal and depth discontinuities
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hShadingOutput, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_normalTexture", hNormal, ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_depthTexture",  hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth));

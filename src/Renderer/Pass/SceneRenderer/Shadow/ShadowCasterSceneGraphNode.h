@@ -16,7 +16,6 @@
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
 
-class DebugPass;
 class DebugQueue;
 
 class ShadowCasterSceneGraphNode : public SceneGraphNode

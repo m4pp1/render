@@ -96,7 +96,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
 
     // oneshot init pass
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hHistoryInit, LoadOp::DontCare));
 
@@ -110,7 +110,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     #ifdef TAA_DOUBLE_BUFFER
     // even frames
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory1, hVelocity, hOutput, hHistory0);
         setup.m_enabledFlagPtr = &m_evenFrame;
@@ -120,7 +120,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
 
     // odd frames
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         InitTAAPass(builder, setup, defines, &m_UB, hSource, hHistory0, hVelocity, hOutput, hHistory1);
         setup.m_enabledFlagPtr = &m_oddFrame;
@@ -133,7 +133,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     {
         GraphBuilder2::ResourceHandle hLastEnabled = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::LastEnabled);
 
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hLastEnabled, LoadOp::Load)); // hacky: explicitly pass load even though we don't actually render
         setup.m_isResult = true;
         setup.m_callbackID = 1;

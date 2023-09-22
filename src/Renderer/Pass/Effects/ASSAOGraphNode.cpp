@@ -96,7 +96,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
     // populate mip zero of each
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_DepthSource", hDepth, ShaderType_Frag, GraphBuilder2::Aspect::Depth)); // added g_depthTexture here and it didn't error on dx. why
 
@@ -142,7 +142,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         for (int i = 1; i < SSAO_DEPTH_MIP_LEVELS; i++)
         {
-            GraphBuilder2::PassSetup setup(builder);
+            GraphBuilder2::PassSetup setup;
 
             // ok these imply our outputs and inputs need to be able to take mip levels
             // inputs : m_halfDepthsMipViews[0..3][i - 1].SRV
@@ -190,7 +190,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
             // fudge: we can skip these passes, but writing something to keep SubPass from grumping
             // since we only write to layer 0 and 2 that means layers 1 and 2 don't have consistent 'isFirstReference'.
             // as a workaround i have this dummy pass which writes /something/ there
-            GraphBuilder2::PassSetup setup(builder);
+            GraphBuilder2::PassSetup setup;
 
             GraphBuilder2::OutputRef outputRef(hFinal, LoadOp::DontCare);
             outputRef.m_viewData.m_baseLayer = passIndex;
@@ -209,7 +209,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         // generate
         {
-            GraphBuilder2::PassSetup setup(builder);
+            GraphBuilder2::PassSetup setup;
 
             // added g_depthTexture here and it didn't error on dx. why
             // ok, i /will/ use normals, but largely because i can't uav output from previous pass
@@ -261,7 +261,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
             for (int i = 0; i < blurPasses; ++i)
             {
-                GraphBuilder2::PassSetup setup(builder);
+                GraphBuilder2::PassSetup setup;
 
                 setup.AddInput(GraphBuilder2::InputRef("g_BlurInput", hPing, ShaderType_Frag));
 
@@ -311,7 +311,7 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     #else
     // apply: to source, as a multiply
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         GraphBuilder2::InputRef inputRef("g_FinalSSAO", hFinal, ShaderType_Frag);
         inputRef.m_viewData.m_baseLayer = GraphBuilder2::ViewData::AllMips;

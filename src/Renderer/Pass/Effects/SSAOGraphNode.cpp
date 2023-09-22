@@ -70,7 +70,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     // - if single pass, we'll read the input and blend directly to our new output
     // - if multi-pass,  we'll create a new target, then blend it into the original
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         GraphBuilder2::ResourceHandle hTarget;
         if (singlePass)
@@ -105,7 +105,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     // apply back to the *original* source
     if (singlePass == false)
     {
-        GraphBuilder2::PassSetup setup(builder);
+        GraphBuilder2::PassSetup setup;
 
         setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hTemp, ShaderType_Frag));
 
