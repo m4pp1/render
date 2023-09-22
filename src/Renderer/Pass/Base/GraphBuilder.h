@@ -36,13 +36,6 @@ struct GraphPass;
 class Graph;
 struct Attachment;
 
-// being spineless, i'm leaving this code and #if-ing it out, despite the fact it doesn't make sense any more;
-// - the old design was 'create on demand' and render targets were created as a result of outputs being added to a pass
-// - now, we explicitly create our targets, then create passes entirely separately.
-//   ie. sizes are a property of outputs, not passes
-// - at least removing the interface for now, as it's silly
-//#define ALLOW_GRAPH_BUILDER_2_SIZE
-
 namespace GraphBuilder2
 {
     enum class ResourceHandle { Invalid = -1 };
@@ -158,24 +151,12 @@ namespace GraphBuilder2
     class PassSetup
     {
     public:
-        PassSetup(const GraphNode::TemplateData& templateData)
-        #ifdef ALLOW_GRAPH_BUILDER_2_SIZE
-            : m_width(templateData.m_width)
-            , m_height(templateData.m_height)
-        #endif
-        {
-        }
-
-        PassSetup(const Builder& builder);
+        PassSetup(const Builder& builder) {}
 
         void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
         void AddInput(const InputRef& input) { m_inputs.push_back(input); }
 
         // general pass properties
-        #ifdef ALLOW_GRAPH_BUILDER_2_SIZE
-        void SetSize(unsigned int width, unsigned int height) { m_width = width; m_height = height; }
-        void ReduceSize(int scale) { m_width /= scale; m_height /= scale; }
-        #endif
 
         bool                            m_isResult = false; // a PostProcess contains a number of PassSetups, only one will be the result (ie. input of next PostProcess). must be single output
         bool                            m_oneShot = false;
@@ -201,12 +182,6 @@ namespace GraphBuilder2
         DepthStencilState               m_depthStencil;
 
     private:
-        #ifdef ALLOW_GRAPH_BUILDER_2_SIZE
-        // all outputs share the same dimensions (Vulkan FrameBuffer rules)
-        unsigned int                    m_width;
-        unsigned int                    m_height;
-        #endif
-
         // #WeirdCallback
         GraphNode::VertexData*          m_dynamicVertexData = nullptr;
         ShaderData                      m_shaderData[num_ShaderType];

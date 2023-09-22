@@ -11,15 +11,6 @@
 namespace GraphBuilder2
 {
     //
-    // PassSetup
-    //
-
-    PassSetup::PassSetup(const Builder& builder)
-        : PassSetup(builder.GetParams().m_templateData)
-    {
-    }
-
-    //
     // Scale
     //
 

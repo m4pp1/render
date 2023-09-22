@@ -33,7 +33,7 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
         hDepth = builder.CreateDepthOutput(m_depthName, 1, 1, &outputScale);
 
-    GraphBuilder2::PassSetup setup(builderParams.m_templateData);
+    GraphBuilder2::PassSetup setup(builder);
     LoadOp loadOp = HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear;
     setup.AddOutput(GraphBuilder2::OutputRef(hOutput, loadOp));
     setup.AddOutput(GraphBuilder2::OutputRef(hDepth, loadOp));
