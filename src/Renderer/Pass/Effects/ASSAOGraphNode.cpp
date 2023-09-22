@@ -418,7 +418,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         pass.SetVertShader("CopyVertex.hlsl");
         #endif
         // we just need the ub for g_ASSAOConsts.DepthUnpackConsts (ie. it's legitimate to pass it)
-        pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", "ps_5_0"));
+        pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[0], defines, qualityLevel < 0 ? "PSPrepareDepthsHalf" : "PSPrepareDepths", ShaderModel::SM_5));
 
         pass.SetSize(halfW, halfH);
 
@@ -468,7 +468,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
             pass.AddFragColourPassInput(sourceNames[3], halfDepths[3], i - 1, 0);
 
             pass.SetVertShader("CopyVertex.hlsl");
-            pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], "ps_5_0"));
+            pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", /*nullptr*/&m_UB[0], defines, shaderName[i], ShaderModel::SM_5));
 
             passSetups.push_back(pass);
         }
@@ -540,7 +540,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
             // TODO: i passed a null uniformData here and there was no warning about buffer size reflection mismatch on bind,
             // nor about the buffer being missing when set to 9 in the hlsl
             pass.SetVertShader("CopyVertex.hlsl");
-            pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, generateShaderName, "ps_5_0"));
+            pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, generateShaderName, ShaderModel::SM_5));
 
             pass.SetSize(halfW, halfH);
 
@@ -586,7 +586,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
                     blurShaderName = "PSNonSmartBlur";
 
                 pass.SetVertShader("CopyVertex.hlsl");
-                pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, blurShaderName, "ps_5_0"));
+                pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", &m_UB[passIndex], defines, blurShaderName, ShaderModel::SM_5));
 
                 pass.SetSize(halfW, halfH);
 
@@ -658,7 +658,7 @@ void ASSAOGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         }
 
         pass.SetVertShader("CopyVertex.hlsl");
-        pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, "ps_5_0"));
+        pass.SetFragShader(GraphBuilder::FragShaderData("ASSAO.hlsl", ub, defines, applyShaderName, ShaderModel::SM_5));
 
         pass.SetIsResult();
 

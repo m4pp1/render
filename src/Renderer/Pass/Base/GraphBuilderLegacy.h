@@ -49,7 +49,7 @@ namespace GraphBuilder
 
     struct VertShaderData : ShaderData
     {
-        VertShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+        VertShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const ShaderModel sm = ShaderModel::SM_Default)
             : ShaderData(ShaderType_Vert, filename, uniformData, defines, entryPoint)
         {
         }
@@ -57,7 +57,7 @@ namespace GraphBuilder
 
     struct FragShaderData : ShaderData
     {
-        FragShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr)
+        FragShaderData(const char* filename, GraphNode::UniformData* uniformData = nullptr, const char* defines = nullptr, const char* entryPoint = nullptr, const ShaderModel sm = ShaderModel::SM_Default)
             : ShaderData(ShaderType_Frag, filename, uniformData, defines, entryPoint)
         {
         }

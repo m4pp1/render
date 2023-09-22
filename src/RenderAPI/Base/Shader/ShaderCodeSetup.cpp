@@ -14,7 +14,7 @@ void AddShaderDefineToVector(ShaderDefineVector& defineVector, const std::string
 ShaderCodeSetup::ShaderCodeSetup(const ShaderType type, std::string filename, const ShaderDefineVector* defineVector, const bool forceAppPath)
     : m_type(type)
     , m_pathLength(0)
-    , m_shaderModel(ShaderModel::SM_4)
+    , m_shaderModel(ShaderModel::SM_Default)
     , m_entryPoint("main")
 {
     if (forceAppPath)

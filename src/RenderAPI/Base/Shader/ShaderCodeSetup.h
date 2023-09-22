@@ -19,6 +19,8 @@ enum class ShaderModel // https://en.wikipedia.org/wiki/High-Level_Shader_Langua
 {
     SM_4, // eg. "ps_4_0"
     SM_5, // eg. "ps_5_0"
+
+    SM_Default = SM_4, // this could easily become internal, but it's convenient if things need it for default parameters, eg. GraphBuilderLegacy.h's VertShaderData
 };
 
 struct ShaderCodeSetup
