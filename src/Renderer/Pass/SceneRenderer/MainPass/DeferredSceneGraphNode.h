@@ -24,7 +24,8 @@ class DeferredSceneGraphNode : public ShadowReceiverSceneGraphNode
 {
 public:
     DeferredSceneGraphNode(
-        const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
+        const char* sceneName, GraphBuilder2::Scene scene,
+        DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
         const int sceneRendererFlags,
         const DeferredLightingType deferredLightingType,
         const VelocityFormat velocityFormat);

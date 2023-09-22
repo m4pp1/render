@@ -343,6 +343,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             shadowDepthName = "mainShadowDepth";
             m_shadowCasterSceneGraphNode = new ShadowCasterSceneGraphNode(
                 "mainShadow",
+                GraphBuilder2::Scene::Num,              // passing an invalid scene for now, possibly we add a Shadow enum
                 DeviceRenderTargetFormat_ARGB_Float,    // TODO: should be 'none'
                 1,                                      // TODO: no downscale support?
                 shadowDepthName,
@@ -379,7 +380,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             if (deviceSupportsClipDistance)
             {
                 const int reflectionDownsample = 1;//2;
-                m_reflectionSceneGraphNode = new ForwardSceneRendererPass("reflectionScene", DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
+                m_reflectionSceneGraphNode = new ForwardSceneRendererPass("reflectionScene", GraphBuilder2::Scene::Reflection, DeviceRenderTargetFormat_ARGB_U8, reflectionDownsample, "reflectionDepth", shadowCallback, allPassSceneRendererFlags);
                 m_graph->Setup_AddNode(m_reflectionSceneGraphNode);
             }
             else
@@ -398,11 +399,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #endif
 
             const DeferredLightingType lightingType = m_options.m_tiledLighting ? DeferredLightingType_Tiled : DeferredLightingType_Stencil;
-            m_mainSceneGraphNode = new DeferredSceneGraphNode("mainScene", DeviceRenderTargetFormat_ARGB_Float, downscale, SceneGraphNode::DefaultDepthTarget, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
+            m_mainSceneGraphNode = new DeferredSceneGraphNode("mainScene", GraphBuilder2::Scene::Main, DeviceRenderTargetFormat_ARGB_Float, downscale, SceneGraphNode::DefaultDepthTarget, shadowCallback, mainPassSceneRendererFlags, lightingType, velocityFormat);
         }
         else
         {
-            m_mainSceneGraphNode = new ForwardSceneRendererPass("mainScene", DeviceRenderTargetFormat_ARGB_Float, 1, SceneGraphNode::DefaultDepthTarget, shadowCallback, mainPassSceneRendererFlags);
+            m_mainSceneGraphNode = new ForwardSceneRendererPass("mainScene", GraphBuilder2::Scene::Main, DeviceRenderTargetFormat_ARGB_Float, 1, SceneGraphNode::DefaultDepthTarget, shadowCallback, mainPassSceneRendererFlags);
         }
         m_graph->Setup_AddNode(m_mainSceneGraphNode);
 

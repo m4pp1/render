@@ -24,7 +24,7 @@ bool AntiAliasGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuild
 {
 #if 1
     GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
-    GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
+    GraphBuilder2::ResourceHandle hNormal = builderParams.GetSceneAlias(GraphBuilder2::Scene::Main, GraphBuilder2::SceneOutput::DeferredNormals);
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("aaTarget", 1, 1);
 
     GraphBuilder2::PassSetup setup;

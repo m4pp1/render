@@ -46,12 +46,18 @@ namespace GraphBuilder2
 
     //
     // BuilderParams helpers
-    // - hopefully some can become just 'return handle;'
     //
 
     ResourceHandle BuilderParams::GetLastEnabled() const
     {
         return m_builder->FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
+    }
+
+    ResourceHandle BuilderParams::GetSceneAlias(const Scene scene, SceneOutput sceneOutput) const
+    {
+        assert(scene < Scene::Num);
+        assert(sceneOutput < SceneOutput::Num);
+        return m_builder->m_aliases[(uint)scene][(uint)sceneOutput];
     }
 
     //
@@ -62,6 +68,9 @@ namespace GraphBuilder2
         : m_graph(graph)
         , m_builderParams(builderParams)
     {
+        for (uint scene = 0; scene < (uint)Scene::Num; ++scene)
+            for (uint output = 0; output < (uint)SceneOutput::Num; ++output)
+                m_aliases[scene][output] = ResourceHandle::Invalid;
     }
 
     //
@@ -191,6 +200,17 @@ namespace GraphBuilder2
             data.m_inputFilenames.push_back(filenames[i]);
 
         return AddResource(data);
+    }
+
+    //
+    //
+    //
+
+    void Builder::SetAlias(const Scene scene, const SceneOutput sceneOutput, ResourceHandle resource)
+    {
+        assert(scene < Scene::Num);
+        assert(sceneOutput < SceneOutput::Num);
+        m_aliases[(uint)scene][(uint)sceneOutput] = resource;
     }
 
     //

@@ -4,8 +4,10 @@
 #include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #endif
 
-ForwardSceneRendererPass::ForwardSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags)
-    : ShadowReceiverSceneGraphNode(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0)
+ForwardSceneRendererPass::ForwardSceneRendererPass(
+    const char* sceneName, GraphBuilder2::Scene scene,
+    DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags)
+    : ShadowReceiverSceneGraphNode(sceneName, scene, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0)
     , m_shadowCallback(shadowCallback)
 {
 }
@@ -33,6 +35,10 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
         hDepth = builder.CreateDepthOutput(m_depthName, 1, 1, &outputScale);
 
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::Final, hOutput);
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::Depth, hDepth);
+
+    //
     GraphBuilder2::PassSetup setup;
     LoadOp loadOp = HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear;
     setup.AddOutput(GraphBuilder2::OutputRef(hOutput, loadOp));

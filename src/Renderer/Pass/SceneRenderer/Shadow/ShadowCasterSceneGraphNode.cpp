@@ -24,8 +24,8 @@ constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
 constexpr int ExtraSceneRendererFlags = 0;
 #endif
 
-ShadowCasterSceneGraphNode::ShadowCasterSceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
-    : SceneGraphNode(sceneName, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
+ShadowCasterSceneGraphNode::ShadowCasterSceneGraphNode(const char* sceneName, GraphBuilder2::Scene scene, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
+    : SceneGraphNode(sceneName, scene, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
     , m_sceneCamera(nullptr)
     , m_captureCamera(true)
     , m_debugQueue(nullptr)

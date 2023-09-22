@@ -207,6 +207,30 @@ namespace GraphBuilder2
     };
 
     //
+    // SceneAlias helpers (not super generic, but preferable to explicit name lookup)
+    //
+
+    enum class Scene
+    {
+        Reflection,
+        Main,
+
+        Num
+    };
+
+    enum class SceneOutput
+    {
+        DeferredDiffuse,
+        DeferredNormals,
+        DeferredSpecular,
+        DeferredVelocity,
+        Depth,
+        Final,
+
+        Num
+    };
+
+    //
     // BuilderParams: this is conceptually more stateful than Builder, hence ResourceHandle Get()ers
     //
 
@@ -215,7 +239,8 @@ namespace GraphBuilder2
     public:
         ResourceHandle          GetSource() const { return m_hSource; }
         ResourceHandle          GetLastEnabled() const;
-        ResourceHandle          GetDepth() const { return m_hDepth; }
+        ResourceHandle          GetDepth() const { return m_hDepth; } // TODO: GlobalDepth is a better name, since Scenes can also have a depth
+        ResourceHandle          GetSceneAlias(const Scene scene, SceneOutput sceneOutput) const;
 
         uint GetDefaultW() const { return m_templateData.m_width; }
         uint GetDefaultH() const { return m_templateData.m_height; }
@@ -262,6 +287,9 @@ namespace GraphBuilder2
         ResourceHandle CreateFileInput(const char* filename);
         ResourceHandle CreateFileArrayInput(const char** filenames, const size_t numNames);
 
+        // aliases
+        void SetAlias(const Scene scene, const SceneOutput sceneOutput, ResourceHandle resource);
+
         // passes
         void AddPass(const char* passName, const PassSetup& passSetup);
 
@@ -291,6 +319,9 @@ namespace GraphBuilder2
             std::vector<std::string>    m_inputFilenames;
         };
         std::vector<ResourceData> m_resources;
+
+        friend class BuilderParams;
+        ResourceHandle m_aliases[(uint)Scene::Num][(uint)SceneOutput::Num];
 
     private:
         Builder();

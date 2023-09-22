@@ -14,7 +14,8 @@
 class ForwardSceneRendererPass : public ShadowReceiverSceneGraphNode
 {
 public:
-    ForwardSceneRendererPass(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags);
+    ForwardSceneRendererPass(const char* sceneName, GraphBuilder2::Scene scene, 
+        DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags);
 
     void RenderSubPass(Device* device, const RenderData& renderData) override;
 

@@ -58,7 +58,7 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
 
     GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hDepth = builderParams.GetDepth();
-    GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
+    GraphBuilder2::ResourceHandle hNormal = builderParams.GetSceneAlias(GraphBuilder2::Scene::Main, GraphBuilder2::SceneOutput::DeferredNormals);
 
     GraphBuilder2::ResourceHandle hRandom = builder.CreateFileInput(g_randomTextureFilename);
     GraphBuilder2::InputRef random("g_randomTexture", hRandom, ShaderType_Frag);

@@ -6,8 +6,10 @@
 class ShadowReceiverSceneGraphNode : public SceneGraphNode
 {
 public:
-    ShadowReceiverSceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags, const int sceneFlags)
-        : SceneGraphNode(sceneName, format, downscale, depthName, sceneRendererFlags, sceneFlags)
+    ShadowReceiverSceneGraphNode(
+        const char* sceneName, GraphBuilder2::Scene scene,
+        DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags, const int sceneFlags)
+        : SceneGraphNode(sceneName, scene, format, downscale, depthName, sceneRendererFlags, sceneFlags)
         , m_shadowCallback(shadowCallback)
     {
     }

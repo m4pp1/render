@@ -19,8 +19,9 @@ class SceneGraphNode : public GraphNode
 public:
     static constexpr const char* DefaultDepthTarget = nullptr; // pass in depthName to indicate 'use default depth', else will be the name of a depth target to create
 
-    SceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
+    SceneGraphNode(const char* sceneName, GraphBuilder2::Scene scene, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
         : GraphNode(sceneName)
+        , m_renderGraphScene(scene)
         , m_format(format)
         , m_downscale(downscale)
         , m_depthName(depthName)
@@ -82,6 +83,7 @@ protected:
 
     bool HasSkyBox() const { return (m_sceneRendererFlags & SceneRendererFlags_HasSkyBox) != 0; }
 
+    GraphBuilder2::Scene m_renderGraphScene;
     View* m_view;
     Camera* m_camera;
     Scene* m_scene;

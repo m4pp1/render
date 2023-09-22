@@ -67,7 +67,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
 {
 #if 1
     GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
-    GraphBuilder2::ResourceHandle hVelocity = builder.FindResourceByName("mainScene-velocity"); // TODO: dehack scene name
+    GraphBuilder2::ResourceHandle hVelocity = builderParams.GetSceneAlias(GraphBuilder2::Scene::Main, GraphBuilder2::SceneOutput::DeferredVelocity);
 
     #ifdef TAA_DOUBLE_BUFFER
     GraphBuilder2::ResourceHandle hHistory0 = builder.CreateColourOutput("taa-history0", 1, 1);

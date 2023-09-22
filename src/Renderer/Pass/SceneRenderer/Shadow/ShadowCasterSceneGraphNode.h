@@ -25,7 +25,7 @@ public:
 
     static constexpr bool WriteColourBuffer = true; // enable for debugging
 
-    ShadowCasterSceneGraphNode(const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
+    ShadowCasterSceneGraphNode(const char* sceneName, GraphBuilder2::Scene scene, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags);
 
     ShadowConstants& GetShadowConstants() { return m_shadowConstants; }
     void SetDebugQueue(DebugQueue* debugQueue) { m_debugQueue = debugQueue; }

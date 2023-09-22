@@ -35,11 +35,12 @@ const bool DebugWritePosBuffer = false; // TODO: this will fail when building th
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
 DeferredSceneGraphNode::DeferredSceneGraphNode(
-    const char* sceneName, DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
+    const char* sceneName, GraphBuilder2::Scene scene,
+    DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
     const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
-    : ShadowReceiverSceneGraphNode(sceneName, format, downscale, depthName, shadowCallback, sceneRendererFlags, SceneFlags_IsDeferredPass)
+    : ShadowReceiverSceneGraphNode(sceneName, scene, format, downscale, depthName, shadowCallback, sceneRendererFlags, SceneFlags_IsDeferredPass)
     , m_shadowCallback(shadowCallback)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()
@@ -182,6 +183,13 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
 
     if (DebugWritePosBuffer)
         m_data.m_hPosition = builder.CreateColourOutput(m_positionName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);
+
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::DeferredDiffuse, m_data.m_hDiffuse);
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::DeferredSpecular, m_data.m_hSpecular);
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::DeferredNormals, m_data.m_hNormal);
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::DeferredVelocity, m_data.m_hVelocity);
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::Depth, m_data.m_hDepth);
+    builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::Final, m_data.m_hOutput);
 
     char passName[256];
 

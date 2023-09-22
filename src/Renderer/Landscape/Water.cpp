@@ -367,7 +367,7 @@ bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         GraphBuilder2::PassSetup setup;
         waterTextures.ApplyTo(setup);
 
-        GraphBuilder2::ResourceHandle hReflectionInput = builder.FindResourceByName("reflectionScene");
+        GraphBuilder2::ResourceHandle hReflectionInput = builderParams.GetSceneAlias(GraphBuilder2::Scene::Reflection, GraphBuilder2::SceneOutput::Final);
         setup.AddInput(GraphBuilder2::InputRef("g_reflectionTexture", hReflectionInput, ShaderType_Frag));
 
         setup.AddOutput(GraphBuilder2::OutputRef(hWaterRefractionOut, LoadOp::Load, BlendMode_Alpha));
