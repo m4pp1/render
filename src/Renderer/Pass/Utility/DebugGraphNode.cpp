@@ -44,8 +44,8 @@ DebugGraphNode::~DebugGraphNode()
 bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
-    GraphBuilder2::ResourceHandle hDepth  = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
+    GraphBuilder2::ResourceHandle hDepth  = builderParams.GetDepth();
 
     GraphBuilder2::ResourceHandle hOverlayTarget = hSource;
     GraphBuilder2::ResourceHandle hLinearisedZBuffer = builder.CreateColourOutput("debugpass_fixed_zbuffer", 1, 1);

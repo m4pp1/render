@@ -170,7 +170,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
         m_data.m_hDepth = builder.CreateDepthOutput(m_depthName, 1, 1); // path hasn't been tested yet, as the only scene to specify a non-default depth target is the (forward) reflection scene
     else
-        m_data.m_hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
+        m_data.m_hDepth = builderParams.GetDepth();
     m_data.m_hOutput = builder.CreateColourOutput(m_outputName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale); // not written until lighting resolve
 
     m_data.m_hDiffuse = builder.CreateColourOutput(m_diffuseName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);

@@ -188,44 +188,9 @@ namespace GraphBuilder2
     };
 
     //
-    // Builder
+    // Scale: helper struct for controlling Output sizes, relative to the global default target size (generally: the frame buffer size)
     //
 
-    // GraphNode will be passed a Builder& and this struct
-    class BuilderParams
-    {
-    public:
-        uint GetDefaultW() const { return m_templateData.m_width; }
-        uint GetDefaultH() const { return m_templateData.m_height; }
-
-    private:
-        // bulk of this class can be considered internal state, largely to keep legacy path working
-        friend class Builder;
-        friend class Graph;
-
-        // global const
-        GraphNode::TemplateData m_templateData; // could replace with width and height, but doesn't accomplish anything, we're still dependant on GraphNode.h for other things
-
-        // global variables
-        GraphPass*              m_sourcePass;
-        GraphPass*              m_lastEnabledPass;
-
-        // per-GraphNode state
-        GraphNode*              m_callerNode;
-        bool                    m_isNewNode;
-        int                     m_numResultsAdded;
-        GraphPass*              m_resultPass;
-    };
-
-    // Temporary mechanic to help phase things out (guess i could also have used -ve values in ResourceHandle enum)
-    enum class StandardInputs
-    {
-        Source,
-        LastEnabled,
-        Depth,
-    };
-
-    // hopefully this should render PassSetup's templateData use redundant, as it's very weird (scale should be a property of the output, not the pass)
     class Scale
     {
     public:
@@ -241,12 +206,50 @@ namespace GraphBuilder2
         uint    m_sizeX = 0, m_sizeY = 0, m_sizeZ = 0;
     };
 
-    // Main Builder class, called by Graph method and we callback to that (weird, but convenient)
+    //
+    // BuilderParams: this is conceptually more stateful than Builder, hence ResourceHandle Get()ers
+    //
+
+    class BuilderParams
+    {
+    public:
+        ResourceHandle          GetSource() const { return m_hSource; }
+        ResourceHandle          GetLastEnabled() const;
+        ResourceHandle          GetDepth() const;
+
+        uint GetDefaultW() const { return m_templateData.m_width; }
+        uint GetDefaultH() const { return m_templateData.m_height; }
+
+    private:
+        // bulk of this class can be considered internal state, largely to keep legacy path working
+        friend class Builder;
+        friend class Graph;
+
+        // constant throughout the Graph
+        Builder*                m_builder;      // clunky back-pointer so GetSource() etc methods work
+        GraphNode::TemplateData m_templateData; // could replace with width and height, but doesn't accomplish anything, we're still dependant on GraphNode.h for other things
+
+        // varies per GraphNode
+        ResourceHandle          m_hSource;
+        GraphPass*              m_sourcePass;
+        GraphPass*              m_lastEnabledPass;
+
+        // varies per pass within the GraphNode
+        GraphNode*              m_callerNode;
+        bool                    m_isNewNode;
+        int                     m_numResultsAdded;
+        GraphPass*              m_resultPass;
+    };
+
+    //
+    // Builder: called by Graph method, our GraphNode::Build() methods callback to that (weird, but convenient)
+    //
+
     class Builder
     {
     public:
         Builder(Graph* graph, BuilderParams& builderParams);
-        const BuilderParams& GetParams() const { return m_builderParams; }
+        //const BuilderParams& GetParams() const { return m_builderParams; } << no longer needed and a bit mad, but still potentially useful as it reduces the objects we have to pass
 
         // resources
         ResourceHandle CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget, const Scale* outputScale = nullptr);
@@ -254,7 +257,6 @@ namespace GraphBuilder2
         ResourceHandle CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const Scale* outputScale = nullptr);
 
         ResourceHandle FindResourceByName(const char* name);
-        ResourceHandle FindResourceByEnum(StandardInputs standardInput);
 
         ResourceHandle CreateFileInput(const char* filename);
         ResourceHandle CreateFileArrayInput(const char** filenames, const size_t numNames);

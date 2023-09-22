@@ -23,7 +23,7 @@ ChromaticShiftGraphNode::ChromaticShiftGraphNode()
 bool ChromaticShiftGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("csTarget", 1, 1); // TODO: if you use a previous pass name (eg. ssaoTarget) this breaks << probably breaks in a new way post-GraphBuilder2 ;)
 
     {

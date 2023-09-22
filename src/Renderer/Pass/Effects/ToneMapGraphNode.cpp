@@ -73,7 +73,7 @@ ToneMapGraphNode::ToneMapGraphNode()
 bool ToneMapGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
 
     // AddReducePasses()
     // TODO:s there are some weird sampling artefacts going on here which i'm leaving alone for now;

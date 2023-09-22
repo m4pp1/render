@@ -42,6 +42,7 @@ void Graph::Attach(Device* device)
     builderParams.m_sourcePass = nullptr;
     builderParams.m_lastEnabledPass = nullptr;
     GraphBuilder2::Builder builder(this, builderParams);
+    builderParams.m_builder = &builder;
 
 #ifdef USE_BUILDER
     // previous design was 'create on demand', ie. Graph::Attach_AddPassSetup() calls Attach_FindAttachmentByName() then if it fails calls Attach_CreateAndAddAttachment().
@@ -99,6 +100,10 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     builderParams.m_resultPass = nullptr;
     builderParams.m_sourcePass = sourcePass;
     builderParams.m_lastEnabledPass = sourcePass;
+
+    // frustratingly, we still have to call this per node as it's reliant on state
+    // i think this is fixable, but possibly only after the Builder::AddPass() issue mentioned in FindResourceByName()
+    builderParams.m_hSource = sourcePass ? builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource) : GraphBuilder2::ResourceHandle::Invalid;
 
     std::vector<GraphBuilder::PassSetup> passSetups;
 #ifdef USE_BUILDER

@@ -29,10 +29,10 @@ ToonShaderGraphNode::ToonShaderGraphNode(Device* device)
 bool ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1 // note: relies on deferred renderer; samples diffuse and normal
-    GraphBuilder2::ResourceHandle hSource  = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hSource  = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hDiffuse = builder.FindResourceByName("mainScene-diffuse"); // TODO: hack, pass scene name instead
     GraphBuilder2::ResourceHandle hNormal  = builder.FindResourceByName("mainScene-normal");  // TODO: hack, pass scene name instead
-    GraphBuilder2::ResourceHandle hDepth   = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
+    GraphBuilder2::ResourceHandle hDepth   = builderParams.GetDepth();
 
     GraphBuilder2::ResourceHandle hLuma = builder.CreateFileInput("ToonLum.bmp");
 

@@ -29,7 +29,7 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
     // could use builder.GetDepth(), or pass BuildParams and it's one of the globals
     // also for the shadow scene, when we have parallelism, it should use it's own depth buffer
     // [EDIT]: it does, use m_depthName
-    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
+    GraphBuilder2::ResourceHandle hDepth = builderParams.GetDepth();
     if (m_depthName != SceneGraphNode::DefaultDepthTarget)
         hDepth = builder.CreateDepthOutput(m_depthName, 1, 1, &outputScale);
 

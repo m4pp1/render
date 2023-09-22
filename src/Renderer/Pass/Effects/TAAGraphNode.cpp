@@ -66,7 +66,7 @@ void InitTAAPass(
 bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hVelocity = builder.FindResourceByName("mainScene-velocity"); // TODO: dehack scene name
 
     #ifdef TAA_DOUBLE_BUFFER
@@ -131,7 +131,7 @@ bool TAAGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::B
     // because we have to have a single result, we add a fake here
     // this conceptually writes to the 'LastEnabled' (ie. either even or odd)
     {
-        GraphBuilder2::ResourceHandle hLastEnabled = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::LastEnabled);
+        GraphBuilder2::ResourceHandle hLastEnabled = builderParams.GetLastEnabled();
 
         GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hLastEnabled, LoadOp::Load)); // hacky: explicitly pass load even though we don't actually render

@@ -20,7 +20,7 @@ BloomGraphNode::BloomGraphNode()
 bool BloomGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     
     GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDivisor(downScale);
 

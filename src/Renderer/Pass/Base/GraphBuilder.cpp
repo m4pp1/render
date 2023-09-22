@@ -45,6 +45,21 @@ namespace GraphBuilder2
     }
 
     //
+    // BuilderParams helpers
+    // - hopefully some can become just 'return handle;'
+    //
+
+    ResourceHandle BuilderParams::GetLastEnabled() const
+    {
+        return m_builder->FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
+    }
+
+    ResourceHandle BuilderParams::GetDepth() const
+    {
+        return m_builder->FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    }
+
+    //
     // Builder
     //
 
@@ -158,21 +173,6 @@ namespace GraphBuilder2
         assert(data.m_attachment);
 
         return AddResource(data);
-    }
-
-    ResourceHandle Builder::FindResourceByEnum(StandardInputs standardInput)
-    {
-        switch (standardInput)
-        {
-        case StandardInputs::Source:
-            return FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
-        case StandardInputs::LastEnabled:
-            return FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
-        case StandardInputs::Depth:
-            return FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
-        }
-        assert(false);
-        return ResourceHandle::Invalid;
     }
 
     //

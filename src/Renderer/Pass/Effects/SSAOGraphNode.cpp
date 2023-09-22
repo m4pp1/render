@@ -56,8 +56,8 @@ bool SSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::
     #endif
     const bool singlePass = !downscale;
 
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Source);
-    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByEnum(GraphBuilder2::StandardInputs::Depth);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
+    GraphBuilder2::ResourceHandle hDepth = builderParams.GetDepth();
     GraphBuilder2::ResourceHandle hNormal = builder.FindResourceByName("mainScene-normal"); // TODO: hack, pass scene name instead
 
     GraphBuilder2::ResourceHandle hRandom = builder.CreateFileInput(g_randomTextureFilename);
