@@ -64,6 +64,7 @@ void Graph::Attach(Device* device)
             w, h, 1, 
             1, 1, 
             GraphBuilder::OutputType::Depth);
+        builderParams.m_hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
     }
 #endif
 

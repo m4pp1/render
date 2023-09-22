@@ -54,11 +54,6 @@ namespace GraphBuilder2
         return m_builder->FindResourceByName(GraphBuilder::PassSetup::AttachmentNameLastEnabled);
     }
 
-    ResourceHandle BuilderParams::GetDepth() const
-    {
-        return m_builder->FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
-    }
-
     //
     // Builder
     //

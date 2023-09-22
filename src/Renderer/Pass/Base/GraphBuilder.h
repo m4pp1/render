@@ -215,7 +215,7 @@ namespace GraphBuilder2
     public:
         ResourceHandle          GetSource() const { return m_hSource; }
         ResourceHandle          GetLastEnabled() const;
-        ResourceHandle          GetDepth() const;
+        ResourceHandle          GetDepth() const { return m_hDepth; }
 
         uint GetDefaultW() const { return m_templateData.m_width; }
         uint GetDefaultH() const { return m_templateData.m_height; }
@@ -228,6 +228,7 @@ namespace GraphBuilder2
         // constant throughout the Graph
         Builder*                m_builder;      // clunky back-pointer so GetSource() etc methods work
         GraphNode::TemplateData m_templateData; // could replace with width and height, but doesn't accomplish anything, we're still dependant on GraphNode.h for other things
+        ResourceHandle          m_hDepth;
 
         // varies per GraphNode
         ResourceHandle          m_hSource;

@@ -267,8 +267,8 @@ struct WaterTextures
 bool WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
 #if 1
-    GraphBuilder2::ResourceHandle hSource = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource);
-    GraphBuilder2::ResourceHandle hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
+    GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
+    GraphBuilder2::ResourceHandle hDepth = builderParams.GetDepth();
 
     #ifdef WATER_USE_LOWRES_SOURCE
     // copy "source" to downscaled "downscaleTarget". then render the water geometry (using the reduced  "downscaleTarget" texture) over the original "source" (which is kinda dubious)
