@@ -15,7 +15,6 @@ public:
     void Setup_AddNode(GraphNode* node) { assert(node); m_nodes.push_back(node); }
 
     void Attach(Device* device);
-    //Texture* GetTexture(const std::string& name) const; // hopefully placeholder
     void Detach(Device* device);
 
     void Begin(Device* device);

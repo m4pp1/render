@@ -1109,12 +1109,3 @@ void Graph::EnableToggled() // TODO: #StaticPassRelic
     Detach(device);
     Attach(device);
 }
-
-/*Texture* Graph::GetTexture(const std::string& name) const
-{
-    for (const Attachment* attachment : m_attachments)
-        if (attachment->m_name == name)
-            return attachment->m_texture;
-
-    return nullptr;
-}*/
