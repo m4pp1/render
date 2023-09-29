@@ -28,7 +28,7 @@ public:
     void Attach_PostAddUpdateBuilderParams(const GraphBuilder::PassSetup& passSetup, GraphPass* newPass, GraphBuilder2::BuilderParams& builderParams);
 
 protected:
-    virtual void EnableToggled();
+    virtual void EnableToggled() override;
 
 private:
     //void        Attach_CreateDepthStencil(Device* device);
