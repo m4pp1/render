@@ -42,6 +42,7 @@ namespace GraphBuilder2
     class Scale;
     enum class Scene; 
     enum class ResourceHandle;
+    typedef void* PassHandle;
 }
 
 class GraphNode : public TweakClass
@@ -151,7 +152,8 @@ public:
         bool            m_optional = false;
     };
     virtual bool MayNeedAdditionalTransitions() { return false; }
-    virtual void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
+    typedef GraphBuilder2::PassHandle PassHandle; // can likely just use GraphBuilder2::PassHandle directly when legacy path is removed
+    virtual void GetAdditionalTransitions(PassHandle passHandle, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) {}
 
     virtual void Begin(Device* device) {}
     struct RenderData

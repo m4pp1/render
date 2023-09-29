@@ -39,7 +39,7 @@ struct Attachment;
 namespace GraphBuilder2
 {
     enum class ResourceHandle { Invalid = -1 };
-    //enum class PassHandle { Invald }; << PassHandles would be useful in DebugGraphNode, but only due to the weird callback mechanism in GetAdditionalTransitions()
+    typedef void* PassHandle;
 
     //
     // an unpacked TextureViewData (possibly could benefit from some ctors)
@@ -291,8 +291,8 @@ namespace GraphBuilder2
         // aliases
         void SetAlias(const Scene scene, const SceneOutput sceneOutput, ResourceHandle resource);
 
-        // passes
-        void AddPass(const char* passName, const PassSetup& passSetup);
+        // passes (handle isn't required in most cases)
+        PassHandle AddPass(const char* passName, const PassSetup& passSetup);
 
     private:
         // resources can be inputs or outputs, so we'll make a mega-struct for now

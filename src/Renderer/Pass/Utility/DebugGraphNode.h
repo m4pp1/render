@@ -39,7 +39,7 @@ protected:
     #endif
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
-    void GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
+    void GetAdditionalTransitions(PassHandle passHandle, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
     void Begin(Device* device) override;
     void PreRenderSubPass(Device* device, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& tempTextures, const int callbackID) override;
     void RenderSubPass(Device* device, const RenderData& renderData) override;
@@ -78,6 +78,6 @@ private:
     bool m_needsZBufferConvert;
     bool m_needsZBufferConvertInv;
 
-    int m_copyZBufferSubPassIndex;
-    int m_overlaySubPassIndexDefault, m_overlaySubPassIndexZBuffer;
+    PassHandle m_copyZBufferSubPassIndex;
+    PassHandle m_overlaySubPassIndexDefault, m_overlaySubPassIndexZBuffer;
 };

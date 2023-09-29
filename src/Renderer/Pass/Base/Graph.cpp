@@ -914,7 +914,7 @@ void Graph::Begin(Device* device)
                     passes.push_back(pass);
 
             // per graph pass
-            int passIndex = 0;
+            intptr_t passIndex = 0;
             for (GraphPass* pass : passes)
             {
                 // gather attachments
@@ -925,9 +925,17 @@ void Graph::Begin(Device* device)
                 for (const AttachmentRef* attachmentRef : pass->m_outputs)
                     outputTextures.push_back(attachmentRef->m_attachment->m_outputTexture);
 
+                // bizarre, but simplest way to support both paths
+                GraphNode::PassHandle passHandle;
+                #ifdef USE_BUILDER
+                passHandle = pass;
+                #else
+                passHandle = (GraphNode::PassHandle)passIndex;
+                #endif
+
                 // get whatever additional transitions it might need
                 std::vector<GraphNode::AdditionalTransition> additionalTransitions;
-                node->GetAdditionalTransitions(passIndex, inputTextures, outputTextures, additionalTransitions);
+                node->GetAdditionalTransitions(passHandle, inputTextures, outputTextures, additionalTransitions);
 
                 if (additionalTransitions.size())
                 {

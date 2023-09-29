@@ -53,11 +53,9 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     GraphBuilder2::Scale nativeOutputScale = GraphBuilder2::Scale::ForcedNative();
     GraphBuilder2::ResourceHandle hNativeResolutionOutput = builder.CreateColourOutput("debugNativeResOutput", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &nativeOutputScale);
 
-    // TODO: at some point, rework this to somehow get pass handles
-    int subPassIndex = 0;
-    m_copyZBufferSubPassIndex = -1;
-    m_overlaySubPassIndexDefault = -1;
-    m_overlaySubPassIndexZBuffer = -1;
+    m_copyZBufferSubPassIndex = nullptr;
+    m_overlaySubPassIndexDefault = nullptr;
+    m_overlaySubPassIndexZBuffer = nullptr;
 
     {
         GraphBuilder2::PassSetup setup;
@@ -65,9 +63,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
         setup.m_enabledFlagPtr = &m_needsZBufferConvert;
-        builder.AddPass("copy if zbuffer", setup);
-
-        m_copyZBufferSubPassIndex = subPassIndex; subPassIndex++;
+        m_copyZBufferSubPassIndex = builder.AddPass("copy if zbuffer", setup);
     }
 
     {
@@ -76,8 +72,6 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.AddOutput(GraphBuilder2::OutputRef(hDepth,  LoadOp::Load));
         setup.m_callbackID = Callback_DepthTest;
         builder.AddPass("debug with depthtest", setup);
-
-        subPassIndex++;
     }
 
     unsigned int downscale = Device::Get()->GetDownscale();
@@ -96,8 +90,6 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.SetVertShader("CopyVertex.hlsl");
         setup.SetFragShader("CopyPixel.hlsl");
         builder.AddPass("upscale to native", setup);
-
-        subPassIndex++;
     }
 
     // default overlay
@@ -106,8 +98,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::Load));
         setup.m_callbackID = Callback_Overlay;
         setup.m_enabledFlagPtr = &m_needsZBufferConvertInv;
-        builder.AddPass("debug overlay default", setup);
-        m_overlaySubPassIndexDefault = subPassIndex; subPassIndex++;
+        m_overlaySubPassIndexDefault = builder.AddPass("debug overlay default", setup);
     }
 
     // overlay for zbuffer texture
@@ -117,8 +108,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::Load));
         setup.m_callbackID = Callback_Overlay;
         setup.m_enabledFlagPtr = &m_needsZBufferConvert;
-        builder.AddPass("debug overlay zbuffer", setup);
-        m_overlaySubPassIndexZBuffer = subPassIndex; subPassIndex++;
+        m_overlaySubPassIndexZBuffer = builder.AddPass("debug overlay zbuffer", setup);
     }
 
     // clunky pass so we only have a single result
@@ -128,7 +118,6 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.m_callbackID = Callback_NoOp;
         setup.m_isResult = true;
         builder.AddPass("noop", setup);
-        subPassIndex++;
     }
 
     return true;
@@ -142,10 +131,10 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
 {
     const char* overlayTarget = GraphBuilder::PassSetup::AttachmentNameSource;
 
-    int subPassIndex = 0;
-    m_copyZBufferSubPassIndex = -1;
-    m_overlaySubPassIndexDefault = -1;
-    m_overlaySubPassIndexZBuffer = -1;
+    intptr_t subPassIndex = 0;
+    m_copyZBufferSubPassIndex = PassHandle(-1);
+    m_overlaySubPassIndexDefault = PassHandle(-1);
+    m_overlaySubPassIndexZBuffer = PassHandle(-1);
 
     {
         GraphBuilder::PassSetup setup(templateData, "copy if zbuffer");
@@ -155,7 +144,7 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
         passSetups.push_back(setup);
 
-        m_copyZBufferSubPassIndex = subPassIndex; subPassIndex++;
+        m_copyZBufferSubPassIndex = PassHandle(subPassIndex); subPassIndex++;
     }
 
     {
@@ -194,7 +183,7 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         setup.SetRenderCallback(Callback_Overlay);
         setup.SetEnabledFlagPtr(&m_needsZBufferConvertInv);
         passSetups.push_back(setup);
-        m_overlaySubPassIndexDefault = subPassIndex; subPassIndex++;
+        m_overlaySubPassIndexDefault = PassHandle(subPassIndex); subPassIndex++;
     }
 
     // overlay for zbuffer texture
@@ -205,7 +194,7 @@ void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vec
         setup.SetRenderCallback(Callback_Overlay);
         setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
         passSetups.push_back(setup);
-        m_overlaySubPassIndexZBuffer = subPassIndex; subPassIndex++;
+        m_overlaySubPassIndexZBuffer = PassHandle(subPassIndex); subPassIndex++;
     }
 
     // clunky pass so we only have a single result
@@ -350,10 +339,10 @@ void DebugGraphNode::Update(const TemplateData& templateData)
     m_needsZBufferConvertInv = !m_needsZBufferConvert;
 }
 
-void DebugGraphNode::GetAdditionalTransitions(const int subPassIndex, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
+void DebugGraphNode::GetAdditionalTransitions(PassHandle passHandle, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions)
 {
 #ifdef DEBUG_RENDER_TEXTURE
-    if (subPassIndex == m_copyZBufferSubPassIndex || subPassIndex == m_overlaySubPassIndexDefault || subPassIndex == m_overlaySubPassIndexZBuffer)
+    if (passHandle == m_copyZBufferSubPassIndex || passHandle == m_overlaySubPassIndexDefault || passHandle == m_overlaySubPassIndexZBuffer)
         ;
     else
         return;
@@ -390,7 +379,7 @@ void DebugGraphNode::GetAdditionalTransitions(const int subPassIndex, const std:
                 viewData.m_mipIndex = TextureViewData::AllMips;
 
                 AdditionalTransition transition(m_texture, &viewData);
-                if (subPassIndex == m_copyZBufferSubPassIndex && m_texture->GetType() == Texture::DepthBuffer)
+                if (passHandle == m_copyZBufferSubPassIndex && m_texture->GetType() == Texture::DepthBuffer)
                 {
                     // specifying a sampler hints that Graph should create a material
                     // - "copy zbuffer" has no other mechanic of specifying varying inputs

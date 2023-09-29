@@ -217,7 +217,7 @@ namespace GraphBuilder2
     //
     //
 
-    void Builder::AddPass(const char* passName, const PassSetup& inPassSetup)
+    PassHandle Builder::AddPass(const char* passName, const PassSetup& inPassSetup)
     {
         //
         // create the bulk of the legacy PassSetup
@@ -395,6 +395,8 @@ namespace GraphBuilder2
             m_builderParams.m_isNewNode);
 
         m_graph->Attach_PostAddUpdateBuilderParams(outPassSetup, newPass, m_builderParams);
+
+        return newPass;
     }
 
     //
