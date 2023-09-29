@@ -214,11 +214,16 @@ namespace GraphBuilder2
     }
 
     //
-    // TODO: this doesn't need to be 3 functions any more, but leaving it for now, i'd like callback passes to come back, when i've sanitised them
+    //
     //
 
-    void Builder::CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup)
+    void Builder::AddPass(const char* passName, const PassSetup& inPassSetup)
     {
+        //
+        // create the bulk of the legacy PassSetup
+        //
+
+        GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
         for (const OutputRef& inRef : inPassSetup.m_outputs)
         {
             const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
@@ -289,12 +294,10 @@ namespace GraphBuilder2
                 break;
             }
         }
-    }
 
-    void Builder::AddPass(const char* passName, const PassSetup& inPassSetup)
-    {
-        GraphBuilder::PassSetup outPassSetup(m_builderParams.m_templateData, passName);
-        CommonSetupOutputs(inPassSetup, outPassSetup);
+        //
+        // populate inputs/outputs
+        //
 
         for (const InputRef& inRef : inPassSetup.m_inputs)
         {
@@ -379,12 +382,11 @@ namespace GraphBuilder2
             assert(setup.m_shaderType == ShaderType_Frag);
             outPassSetup.AddFragCustomSampler(setup.m_bufferName, setup.m_samplerSetup, setup.m_skipDescriptorWrite); // TODO: this unpacking feels weird, how is it used later
         }
+        
+        //
+        // create legacy pass from setup
+        //
 
-        Common_CreatePasss(outPassSetup);
-    }
-
-    void Builder::Common_CreatePasss(const GraphBuilder::PassSetup& outPassSetup)
-    {
         GraphPass* newPass = m_graph->Attach_AddPassSetup(
             outPassSetup,
             m_builderParams.m_sourcePass,

@@ -330,9 +330,6 @@ namespace GraphBuilder2
         ResourceHandle CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const Scale* outputScale, int outputType);
         ResourceHandle AddResource(const ResourceData& data);
 
-        void CommonSetupOutputs(const PassSetup& inPassSetup, GraphBuilder::PassSetup& outPassSetup);
-        void Common_CreatePasss(const GraphBuilder::PassSetup& outPassSetup);
-
         void ViewDataToTexutreViewData(const ViewData& inViewData, uint8_t& mipIndex, uint8_t& layerIndex) const;
 
     private:
