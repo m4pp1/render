@@ -1,7 +1,8 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
 #include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#include "Renderer/Pass/Base/Graph.h" // currently only for GraphPass::m_name, but likely this class will become more callback based
+#include "Renderer/Pass/Base/GraphPass.h"
+#include "Renderer/Pass/Base/Graph.h"
 #include "RenderAPI/Device.h"
 
 //

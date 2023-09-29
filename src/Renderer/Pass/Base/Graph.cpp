@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Base/Graph.h"
+#include "Renderer/Pass/Base/GraphPass.h"
 #include "Renderer/Pass/Base/GraphBuilderLegacy.h"
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
