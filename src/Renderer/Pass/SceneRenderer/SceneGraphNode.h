@@ -4,7 +4,7 @@
 #include "Renderer/Scene/Scene.h"
 #include "Renderer/View/View.h"
 #include "Renderer/View/ViewLighting.h" // reluctant dep, but means we can pass stack data
-#include "RenderAPI/Devicetypes.h"
+#include "RenderAPI/DeviceTypes.h"
 
 class ViewLighting;
 class Camera;

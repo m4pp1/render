@@ -232,7 +232,7 @@ GraphPass* Graph::Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, 
 #if 0//def VULKAN << this was breaking deferred lighting
         pass->m_flags |= GraphPass::Flag_UseRenderPass; // TODO: fixme, hack until i fix transition problems
 #else
-        if (attachment->m_type != GraphBuilder::CPU)
+        if (attachment->m_type != GraphBuilder::OutputType::CPU)
             pass->m_flags |= GraphPass::Flag_UseRenderPass;
 #endif
     }

@@ -149,7 +149,7 @@ namespace GraphBuilder2
     public:
         PassSetup() {}
 
-        void AddOutput(OutputRef& output) { m_outputs.push_back(output); }
+        void AddOutput(const OutputRef& output) { m_outputs.push_back(output); }
         void AddInput(const InputRef& input) { m_inputs.push_back(input); }
 
         // general pass properties
@@ -246,7 +246,9 @@ namespace GraphBuilder2
         uint GetDefaultW() const { return m_templateData.m_width; }
         uint GetDefaultH() const { return m_templateData.m_height; }
 
+    #if 0 // TODO: fixme - hacked out to get android building
     private:
+    #endif
         // bulk of this class can be considered internal state, largely to keep legacy path working
         friend class Builder;
         friend class Graph;

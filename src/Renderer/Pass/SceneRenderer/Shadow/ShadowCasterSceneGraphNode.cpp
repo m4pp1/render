@@ -114,7 +114,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
 
     bool fixedSize = false;
     #if defined(ANDROID) || 0
-    bool fixedSize = true;
+    fixedSize = true;
     #endif
 
     GraphBuilder2::Scale outputScale;

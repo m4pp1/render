@@ -9,7 +9,7 @@
 namespace GraphBuilder2 { class PassSetup; class BuilderParams;  class Builder; }
 
 // GraphBuilderLegacy.h
-namespace GraphBuilder { struct PassSetup; enum OutputType; }
+namespace GraphBuilder { struct PassSetup; enum class OutputType; }
 
 // GraphNode.h
 class GraphNode;

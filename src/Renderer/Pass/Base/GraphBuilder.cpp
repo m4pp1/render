@@ -87,17 +87,17 @@ namespace GraphBuilder2
 
     ResourceHandle Builder::CreateColourOutput(const char* name, uint numMips, uint numLayers, DeviceRenderTargetFormat format, const Scale* outputScale)
     {
-        return CreateGenericOutput(name, format, numMips, numLayers, outputScale, GraphBuilder::OutputType::Default);
+        return CreateGenericOutput(name, format, numMips, numLayers, outputScale, (int)GraphBuilder::OutputType::Default);
     }
 
     ResourceHandle Builder::CreateDepthOutput(const char* name, uint numMips, uint numLayers, const Scale* outputScale)
     {
-        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, numMips, numLayers, outputScale, GraphBuilder::OutputType::Depth);
+        return CreateGenericOutput(name, num_DeviceRenderTargetFormat, numMips, numLayers, outputScale, (int)GraphBuilder::OutputType::Depth);
     }
 
     ResourceHandle Builder::CreateCPUOutput(const char* name, DeviceRenderTargetFormat format, const Scale* outputScale)
     {
-        return CreateGenericOutput(name, format, 1, 1, outputScale, GraphBuilder::OutputType::CPU);
+        return CreateGenericOutput(name, format, 1, 1, outputScale, (int)GraphBuilder::OutputType::CPU);
     }
 
     ResourceHandle Builder::CreateGenericOutput(const char* name, DeviceRenderTargetFormat format, uint numMips, uint numLayers, const Scale* outputScale, int outputType)

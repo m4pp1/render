@@ -9,7 +9,7 @@
 
 namespace GraphBuilder
 {
-    enum OutputType
+    enum class OutputType
     {
         Default,
         Depth,
@@ -66,7 +66,7 @@ namespace GraphBuilder
     // keep this for now, but mainly to reduce changes to Graph and GraphPass
     struct PassSetup
     {
-    private:
+    public:
         struct OutputRef;
     public:
         friend GraphPass;
