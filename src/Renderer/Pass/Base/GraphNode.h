@@ -29,8 +29,20 @@ class Material;
 class Texture;
 //struct ShadowCallback;
 
+//#ifdef GRAPH_BUILDER_DISABLE_LEGACY
+//#else
 namespace GraphBuilder { struct PassSetup; }
-namespace GraphBuilder2 { class Builder; struct BuilderParams; struct PassSetup; enum class Scene; }
+//#endif
+
+namespace GraphBuilder2
+{
+    class Builder;
+    struct BuilderParams;
+    struct PassSetup;
+    class Scale;
+    enum class Scene; 
+    enum class ResourceHandle;
+}
 
 class GraphNode : public TweakClass
 {

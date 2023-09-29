@@ -136,7 +136,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
     #endif
 
     GraphBuilder2::ResourceHandle hColourOutput = WriteColourBuffer ? builder.CreateColourOutput(GetName(), 1, numShadowPasses, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale) : GraphBuilder2::ResourceHandle::Invalid;
-    GraphBuilder2::ResourceHandle hDepthOutput = builder.CreateDepthOutput(m_depthName, 1, numShadowPasses, &outputScale);
+    GraphBuilder2::ResourceHandle hDepthOutput = CreateDepthOutput(builder, builderParams, false, &outputScale, numShadowPasses);
 
     builder.SetAlias(m_renderGraphScene, GraphBuilder2::SceneOutput::Depth, hDepthOutput);
 

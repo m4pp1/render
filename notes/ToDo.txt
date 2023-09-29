@@ -1048,3 +1048,7 @@ x windows: would be nice if current sample was highlighted
 
 quirks
 - iirc subpass has sampler name before attachment, which is fiddly to read in debugger
+
+graphbuilder
+- per-frame?
+- parallelism

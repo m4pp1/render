@@ -148,14 +148,6 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     m_data.m_debugWritePosBuffer = DebugWritePosBuffer;
     m_data.m_shadowCallback = m_shadowCallback;
 
-    #if 0 // these are hopefully redundant
-    m_data.m_diffuseName = m_diffuseName.c_str();
-    m_data.m_specularName = m_specularName.c_str();
-    m_data.m_normalName = m_normalName.c_str();
-    m_data.m_depthName = m_depthName;
-    m_data.m_outputName = m_outputName.c_str();
-    #endif
-
     //
     DeviceRenderTargetFormat normalsFormat;
     if (gGBufferNormals == GBufferNormals_XY_U16_ReconstructZ)
@@ -168,10 +160,7 @@ bool DeferredSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphB
     DeviceRenderTargetFormat specularFormat = gU8Specular ? DeviceRenderTargetFormat_ARGB_U8_Linear : DeviceRenderTargetFormat_DefaultColourTarget;
 
     GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDivisor(m_downscale);///
-    if (m_depthName != SceneGraphNode::DefaultDepthTarget)
-        m_data.m_hDepth = builder.CreateDepthOutput(m_depthName, 1, 1); // path hasn't been tested yet, as the only scene to specify a non-default depth target is the (forward) reflection scene
-    else
-        m_data.m_hDepth = builderParams.GetDepth();
+    m_data.m_hDepth = CreateDepthOutput(builder, builderParams, true, &outputScale); // non-null m_depthName path hasn't been tested yet, as the only scene to specify a non-default depth target is the (forward) reflection scene
     m_data.m_hOutput = builder.CreateColourOutput(m_outputName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale); // not written until lighting resolve
 
     m_data.m_hDiffuse = builder.CreateColourOutput(m_diffuseName.c_str(), 1, 1, DeviceRenderTargetFormat_DefaultColourTarget, &outputScale);

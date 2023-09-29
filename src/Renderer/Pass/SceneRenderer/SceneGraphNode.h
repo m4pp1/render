@@ -83,6 +83,8 @@ protected:
 
     bool HasSkyBox() const { return (m_sceneRendererFlags & SceneRendererFlags_HasSkyBox) != 0; }
 
+    GraphBuilder2::ResourceHandle CreateDepthOutput(
+        GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams, bool allowNull, const GraphBuilder2::Scale* outputScale = nullptr, uint numLayers = 1);
     GraphBuilder2::Scene m_renderGraphScene;
     View* m_view;
     Camera* m_camera;
@@ -90,8 +92,10 @@ protected:
     ViewLighting m_viewLighting;
     DeviceRenderTargetFormat m_format;
     int m_downscale;
-    const char* m_depthName;
     int m_sceneRendererFlags;
     int m_sceneFlags;
     bool m_setViewPerSubPass;
+
+private:
+    const char* m_depthName;
 };
