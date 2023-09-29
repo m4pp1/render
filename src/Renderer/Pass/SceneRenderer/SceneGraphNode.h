@@ -96,6 +96,10 @@ protected:
     int m_sceneFlags;
     bool m_setViewPerSubPass;
 
+#ifdef GRAPH_BUILDER_DISABLE_LEGACY
 private:
+#else
+    // legacy path doesn't have the CreateDepthOutput(), so we still need m_depthName
+#endif
     const char* m_depthName;
 };

@@ -20,7 +20,10 @@ struct ShadowCallback : IShadowCallback
 
     // sub-pass gather time callback
     void ApplyToSubPassSetupAndVariant(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams, GraphBuilder2::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+    #ifdef GRAPH_BUILDER_DISABLE_LEGACY
+    #else
     void ApplyToSubPassSetupAndVariant(GraphBuilder::PassSetup& shadowReceiverSubPassSetup, PipelineStateVariant& variant);
+    #endif
 
     // IShadowCallback implementation, called by RenderAPI
     const ShadowAttachData* GetAttachData() override { return &m_attachData; }

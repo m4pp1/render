@@ -29,10 +29,10 @@ class Material;
 class Texture;
 //struct ShadowCallback;
 
-//#ifdef GRAPH_BUILDER_DISABLE_LEGACY
-//#else
+#ifdef GRAPH_BUILDER_DISABLE_LEGACY
+#else
 namespace GraphBuilder { struct PassSetup; }
-//#endif
+#endif
 
 namespace GraphBuilder2
 {

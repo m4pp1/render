@@ -41,7 +41,10 @@ protected:
     void Detach(Device* device) override;
 
 private:
+    #ifdef GRAPH_BUILDER_DISABLE_LEGACY
+    #else
     void SetupGenericOutputPass(GraphBuilder::PassSetup& passSetup, const LoadOp loadOp = LoadOp::DontCare) const;
+    #endif
 
     std::string m_diffuseName, m_normalName, m_specularName, m_positionName, m_tilesName, m_velocityName;
     std::string m_outputName;
