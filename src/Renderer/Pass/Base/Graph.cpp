@@ -73,8 +73,17 @@ void Graph::Attach(Device* device)
     for (GraphNode* node : m_nodes)
     {
         node->Attach(device);
-        node->AttachToGraph(this);
 
+        // history lesson: 
+        // - before it was possible to dynamically enable/disable GraphNodes
+        //   i hooked GraphNode::TweakEventRaised() to trigger a full re-attach (detach/attach cycle)
+        //   as i only intended tweak events to enable/disable passes
+        // - it's now possible this to change dynamically (eg. it's an even frame number, we need to run different taa logic)
+        // - consequently back then it was valid to call GraphPass::IsEnabled() here, which would set AttachmentNameLastEnabled
+        // - but at attach time, we no longer know if a pass is enabled at attach time, 
+        //   this logic (and AttachmentNameLastEnabled) are fairly meaningless
+        // - i've managed to remove more of this gunk now, but this bit still remains
+        // 
         //if (node->IsEnabled()) // TODO: #StaticPassRelic << 'lastEnabledPass' is therefore technically wrong
             sourcePass = Attach_AddNode(device, node, sourcePass, builder, builderParams);
     }
@@ -777,7 +786,6 @@ void Graph::Detach(Device* device)
 {
     for (GraphNode* node : m_nodes)
     {
-        node->AttachToGraph(nullptr);
         node->Detach(device);
     }
 
@@ -1102,11 +1110,4 @@ void Graph::EndNode(Device* device, GraphNode* node)
 {
     node->End(device);
     device->PopDebugEvent();
-}
-
-void Graph::EnableToggled() // TODO: #StaticPassRelic
-{
-    Device* device = Device::Get();
-    Detach(device);
-    Attach(device);
 }

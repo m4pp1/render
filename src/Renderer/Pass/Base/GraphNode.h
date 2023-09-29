@@ -101,7 +101,6 @@ public:
     GraphNode(const char* name)
         : m_name(name)
         , m_enabled(true) 
-        , m_toggledCallbackClass(nullptr)
     {
         char tweakName[256];
         sprintf(tweakName, "PostProc.%s.Enabled", m_name);
@@ -178,31 +177,13 @@ public:
     const bool IsEnabled() const { return m_enabled; }
 
 protected:
-    // this is very weird :P
     friend class Graph;
-    class ToggledCallbackClass
-    {
-    public:
-        ToggledCallbackClass() {}
-        virtual ~ToggledCallbackClass() {}
-        virtual void EnableToggled() {}
-    };
-
-    void AttachToGraph(class ToggledCallbackClass* callbackClass) { m_toggledCallbackClass = callbackClass; }
-
-    void TweakEventRaised(int id) override
-    {
-        if (id == 0 && m_toggledCallbackClass)
-        {
-            id = id;
-            //m_toggledCallbackClass->EnableToggled(); // TODO: #StaticPassRelic
-        }
-    }
-
     void SetEnabled(const bool enabled) { m_enabled = enabled; }
 
 private:
+    // previously stored a backpointer to the Graph, though only as a very simplified interface (ToggledCallbackClass)
+    // then Graph::Attach/Detach() set/cleared the pointer. i don't have any use for that now, so i'm removing it for now
+
     const char* m_name;
     bool m_enabled;
-    ToggledCallbackClass* m_toggledCallbackClass;
 };

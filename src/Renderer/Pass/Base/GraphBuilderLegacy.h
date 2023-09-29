@@ -73,7 +73,7 @@ namespace GraphBuilder
         friend Graph;
 
         static constexpr const char* AttachmentNameSource = "source";
-        static constexpr const char* AttachmentNameLastEnabled = "lastEnabled";
+        static constexpr const char* AttachmentNameLastEnabled = "lastEnabled"; // #StaticPassRelic
         static constexpr const char* AttachmentNameDepth = "depth";
 
         // probably a helper ctor is more useful

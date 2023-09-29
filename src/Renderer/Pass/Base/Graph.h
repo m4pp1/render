@@ -8,7 +8,7 @@
 
 struct Attachment;
 
-class Graph : public GraphNode::ToggledCallbackClass, public DeviceAttachable
+class Graph : public DeviceAttachable
 {
 public:
     Graph(const ResourceName& name, const bool halfResGBufferHack);
@@ -29,9 +29,6 @@ protected:
     Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourcePass, GraphPass* lastEnabledPass);
     GraphPass*  Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect);
     void        Attach_PostAddUpdateBuilderParams(const GraphBuilder::PassSetup& passSetup, GraphPass* newPass, GraphBuilder2::BuilderParams& builderParams);
-
-    // virtuals from ToggledCallbackClass
-    virtual void EnableToggled() override;
 
 private:
     //void        Attach_CreateDepthStencil(Device* device);
