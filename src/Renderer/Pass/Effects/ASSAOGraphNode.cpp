@@ -10,6 +10,8 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 
+constexpr bool DebugWriteIntermediate = false;
+
 #define SSAO_MAX_TAPS                               32
 #define SSAO_MAX_REF_TAPS                           512
 #define SSAO_ADAPTIVE_TAP_BASE_COUNT                5
@@ -305,10 +307,32 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         }
     }
 
+    // helper
+    struct AddDepth
+    {
+        static void Go(GraphBuilder2::PassSetup& setup, GraphBuilder2::ResourceHandle hDepth)
+        {
+            // looks a bit severe on the skybox, so add stencil test
+            setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load));
+            setup.m_depthStencil.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
+            setup.m_depthStencil.m_stencilPassIfSet = true;
+        }
+    };
 
-    #if 0
-    // TODO
-    #else
+    // optionally create an intermediate
+    GraphBuilder2::ResourceHandle hSSAOTarget = hSource;
+    LoadOp applyLoadOp = LoadOp::Load;
+    BlendMode applyBlend = BlendMode_Multiply; // blend with original pass input
+
+    if (DebugWriteIntermediate)
+    {
+        // we can reduce the resolution on this, but the original paper suggests 'apply' should be run full-resolution
+        hSSAOTarget = builder.CreateColourOutput("ssao-temp", 1, 1, DeviceRenderTargetFormat_R_Float/*, &halfScale*/);
+
+        applyLoadOp = LoadOp::Clear;
+        applyBlend = BlendMode_None;
+    }
+
     // apply: to source, as a multiply
     {
         GraphBuilder2::PassSetup setup;
@@ -320,13 +344,10 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         setup.m_customSamplerSetups.push_back(MaterialSetup::CustomSamplerSetup("g_LinearClampSampler", ShaderType_Frag, linearClampSampler, false)); // pretty sure this is the default, but setting to be sure
 
-        setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Multiply)); // blend with original pass input
+        setup.AddOutput(GraphBuilder2::OutputRef(hSSAOTarget, applyLoadOp, applyBlend)); 
 
-        #if 1 // looks a bit severe on the skybox, so add stencil test
-        setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load));
-        setup.m_depthStencil.m_depthWrite = false; // tbh it's kinda weird that is the default in postproc. i guess it makes sense for callback passes
-        setup.m_depthStencil.m_stencilPassIfSet = true;
-        #endif
+        if (DebugWriteIntermediate == false) // possibly we could do this uncontionally, if this becomes a non-debug feature
+            AddDepth::Go(setup, hDepth);
 
         const char* applyShaderName;
         GraphNode::UniformData* ub = nullptr;
@@ -345,11 +366,28 @@ bool ASSAOGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         GraphBuilder2::ShaderData fragShaderData("ASSAO.hlsl", ub, defines, applyShaderName);
         fragShaderData.m_shaderModel = ShaderModel::SM_5;
         setup.SetFragShader(fragShaderData);
-        setup.m_isResult = true;
+        
+        if (DebugWriteIntermediate == false)
+            setup.m_isResult = true;
 
+        builder.AddPass(DebugWriteIntermediate ? "assao-temp": "assao-apply", setup);
+    }
+
+    // if we're using an intermediate, apply it
+    if (DebugWriteIntermediate)
+    {
+        GraphBuilder2::PassSetup setup;
+
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSSAOTarget, ShaderType::ShaderType_Frag));
+
+        setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load, BlendMode_Multiply));
+        AddDepth::Go(setup, hDepth);
+
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder2::ShaderData("CopyPixel.hlsl", nullptr, "COPY_RRR"));
+        setup.m_isResult = true;
         builder.AddPass("assao-apply", setup);
     }
-    #endif
 
     return true;
 #else
