@@ -21,13 +21,15 @@ public:
     void Begin(Device* device);
     void PostProcessAndEnd(Device* device);
 
-    // TODO: only GraphBuilder needs this
+protected:
+    // methods only required by GraphBuilder
+    friend class GraphBuilder2::Builder;
     Attachment* Attach_CreateAndAddAttachment(const char* outputName, DeviceRenderTargetFormat format, uint width, uint height, uint depth, uint numMips, uint numLayers, GraphBuilder::OutputType outputType);
     Attachment* Attach_FindAttachmentByName(const char* findAttachmentName, GraphPass* sourcePass, GraphPass* lastEnabledPass);
-    GraphPass* Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect);
-    void Attach_PostAddUpdateBuilderParams(const GraphBuilder::PassSetup& passSetup, GraphPass* newPass, GraphBuilder2::BuilderParams& builderParams);
+    GraphPass*  Attach_AddPassSetup(const GraphBuilder::PassSetup& passSetup, GraphPass* sourcePass, GraphPass* lastEnabledPass, GraphNode* node, const bool isNewEffect);
+    void        Attach_PostAddUpdateBuilderParams(const GraphBuilder::PassSetup& passSetup, GraphPass* newPass, GraphBuilder2::BuilderParams& builderParams);
 
-protected:
+    // virtuals from ToggledCallbackClass
     virtual void EnableToggled() override;
 
 private:
