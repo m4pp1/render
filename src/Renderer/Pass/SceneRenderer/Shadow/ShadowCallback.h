@@ -3,6 +3,7 @@
 #include "Renderer/Pass/Base/GraphNode.h"
 
 struct PipelineStateVariant;
+namespace GraphBuilder2 { struct PassSetup; }
 
 // data for Receiver pass to use to refer back to the Caster pass
 // - in practice this is a bit more than a callback, but not much more

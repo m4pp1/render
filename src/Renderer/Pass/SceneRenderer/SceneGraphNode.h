@@ -10,6 +10,13 @@ class ViewLighting;
 class Camera;
 class Scene;
 
+namespace GraphBuilder2
+{
+    enum class ResourceHandle;
+    enum class Scene;
+    class Scale;
+}
+
 constexpr int SceneRendererFlags_HasSkyBox    = 0x0001;
 constexpr int SceneRendererFlags_RunInitables = 0x0002;
 constexpr int SceneRendererFlags_SetViewPerSubPass = 0x0004;

@@ -38,10 +38,6 @@ namespace GraphBuilder2
 {
     class Builder;
     struct BuilderParams;
-    struct PassSetup;
-    class Scale;
-    enum class Scene; 
-    enum class ResourceHandle;
     typedef void* PassHandle;
 }
 
