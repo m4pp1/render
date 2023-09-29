@@ -2,11 +2,21 @@
 // which simplifies inter-scene references
 
 #include "stdafx.h"
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h" // i don't want this here, but it's an improvement on: #include "Renderer/Pass/Base/GraphPass.h"
-#include "Renderer/Pass/Base/GraphNode.h" // ideally this wouldn't be here either, but we derive GraphNode::ToggledCallbackClass
 #include "RenderAPI/Core/DebugUtil/ResourceName.h"
+#include "RenderAPI/DeviceTypes.h"
 
+// GraphBuilder.h
+namespace GraphBuilder2 { class PassSetup; class BuilderParams;  class Builder; }
+
+// GraphBuilderLegacy.h
+namespace GraphBuilder { struct PassSetup; enum OutputType; }
+
+// GraphNode.h
+class GraphNode;
+
+// GraphPass.h
 struct Attachment;
+struct GraphPass;
 
 class Graph : public DeviceAttachable
 {
