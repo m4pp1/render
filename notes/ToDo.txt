@@ -1051,4 +1051,6 @@ quirks
 
 graphbuilder
 - per-frame?
-- parallelism
+- parallelism: initially understanding dependencies. aliasing? graphviz? separate command lists
+models
+- should move all models to some kind of loader language, to avoid having refs in the code repo at all
