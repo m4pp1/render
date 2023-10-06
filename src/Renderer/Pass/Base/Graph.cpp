@@ -10,7 +10,6 @@
 
 //#define DEBUG_DUMP_NEED_NEXT_OUTPUTS
 //#define PROFILE_LOG_RECALC_TIME
-#define USE_BUILDER
 
 const size_t MaxTempAttachments = 8; // arbitrary number, just need a fixed size array
 
@@ -45,7 +44,6 @@ void Graph::Attach(Device* device)
     GraphBuilder2::Builder builder(this, builderParams);
     builderParams.m_builder = &builder;
 
-#ifdef USE_BUILDER
     // previous design was 'create on demand', ie. Graph::Attach_AddPassSetup() calls Attach_FindAttachmentByName() then if it fails calls Attach_CreateAndAddAttachment().
     // i'd like the new design to be explicit, so let's create things which genuinely should exist first
     {
@@ -67,7 +65,6 @@ void Graph::Attach(Device* device)
             GraphBuilder::OutputType::Depth);
         builderParams.m_hDepth = builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameDepth);
     }
-#endif
 
     GraphPass* sourcePass = nullptr;
     for (GraphNode* node : m_nodes)
@@ -117,28 +114,7 @@ GraphPass* Graph::Attach_AddNode(Device* device, GraphNode* node, GraphPass* sou
     builderParams.m_hSource = sourcePass ? builder.FindResourceByName(GraphBuilder::PassSetup::AttachmentNameSource) : GraphBuilder2::ResourceHandle::Invalid;
 
     std::vector<GraphBuilder::PassSetup> passSetups;
-#ifdef USE_BUILDER
-    if (node->Build(builder, builderParams))
-    {
-        // Build() will have caused callbacks to this class, nothing else to do
-    }
-    else
-#endif
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-    {
-        node->GatherPassSetups(builderParams.m_templateData, passSetups);
-
-        for (const GraphBuilder::PassSetup& passSetup : passSetups)
-        {
-            GraphPass* newPass = Attach_AddPassSetup(passSetup, sourcePass, builderParams.m_lastEnabledPass, node, builderParams.m_isNewNode);
-            Attach_PostAddUpdateBuilderParams(passSetup, newPass, builderParams);
-        }
-    }
-#else
-    {
-        assert(false);
-    }
-#endif
+    node->Build(builder, builderParams);
     assertm(builderParams.m_numResultsAdded == 1, "PostProcess did not have exactly one PassSetup with m_isResult set");
 
     builderParams.m_sourcePass = builderParams.m_resultPass;
@@ -383,12 +359,10 @@ Attachment* Graph::Attach_FindAttachmentByName(const char* findAttachmentName, G
             if (attachmentRef->m_attachment->m_name == findAttachmentName)
                 return attachmentRef->m_attachment;
 
-#ifdef USE_BUILDER
-    // search the created attachments (surely this is way less weird than searching the passes anyway?! TODO: fixme?)
+    // USE_BUILDER: search the created attachments (surely this is way less weird than searching the passes anyway?! TODO: fixme?)
     for (Attachment* attachment : m_attachments)
         if (attachment->m_name == findAttachmentName)
             return attachment;
-#endif
 
     return nullptr;
 }
@@ -934,17 +908,9 @@ void Graph::Begin(Device* device)
                 for (const AttachmentRef* attachmentRef : pass->m_outputs)
                     outputTextures.push_back(attachmentRef->m_attachment->m_outputTexture);
 
-                // bizarre, but simplest way to support both paths
-                GraphNode::PassHandle passHandle;
-                #ifdef USE_BUILDER
-                passHandle = pass;
-                #else
-                passHandle = (GraphNode::PassHandle)passIndex;
-                #endif
-
                 // get whatever additional transitions it might need
                 std::vector<GraphNode::AdditionalTransition> additionalTransitions;
-                node->GetAdditionalTransitions(passHandle, inputTextures, outputTextures, additionalTransitions);
+                node->GetAdditionalTransitions(pass, inputTextures, outputTextures, additionalTransitions);
 
                 if (additionalTransitions.size())
                 {

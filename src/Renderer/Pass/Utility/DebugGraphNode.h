@@ -33,10 +33,7 @@ public:
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
-    bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
-    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
-    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
-    #endif
+    void Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
     void GetAdditionalTransitions(PassHandle passHandle, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;

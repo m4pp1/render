@@ -1,9 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Effects/GodRaysGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#endif
 #include "RenderAPI/Device.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "Maths/MiscGLM.h"
@@ -84,9 +81,8 @@ void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
     m_glowUB.m_dirty = true;
 }
 
-bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+void GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
-#if 1
     GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hDepth = builderParams.GetDepth();
 
@@ -187,95 +183,4 @@ bool GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
         builder.AddPass("godrays-apply-glow", setup);
     }
     #endif
-
-    return true;
-#else
-    return false;
-#endif
 }
-
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-void GodRaysGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
-{
-    const char* occlusionTextureName = "GodRaysOcclusion";
-    const char* blendTextureName = "GodRaysBlend";
-    unsigned int effectW = templateData.m_width / 2;
-    unsigned int effectH = templateData.m_height / 2;
-
-#ifdef GODRAYS_LEGACY
-    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
-    {
-        GraphBuilder::PassSetup setup(templateData, "godrays-build-occlusion");
-        glm::vec4 zero(0);
-        setup.AddFragFileInput("g_colourTexture", "Glow.png");
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, LoadOp::Clear, DeviceRenderTargetFormat_R_U8_Linear, &zero); // TODO: could be single channel?
-        setup.AddDepthOutput(GraphBuilder::PassSetup::AttachmentNameDepth);
-
-        setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader("CopyPixel.hlsl");
-
-        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
-        setup.SetDepthTest(false);
-        setup.SetDepthWrite(false);
-        setup.SetStencilTest(GraphBuilder::StencilTest_IfClear);
-        passSetups.push_back(setup);
-    }
-
-    // use this texture as a mask and apply glow effect
-    {
-        GraphBuilder::PassSetup setup(templateData, "godrays-apply-glow");
-        setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
-        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Add, LoadOp::Load); // use 'clear before draw' to visualise in renderdoc
-
-        setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
-
-        setup.SetIsResult();
-        passSetups.push_back(setup);
-    }
-#else
-    // clear occlusion buffer, render the glow texture at sun glow size StencilTest_IfClear (ie. mask out scene geometry)
-    {
-        GraphBuilder::PassSetup setup(templateData, "godrays-build-occlusion");
-        glm::vec4 zero(0);
-        setup.AddFragFileInput("g_colourTexture", "Glow.png");
-        setup.AddFragStencilPassInput("g_maskTexture", GraphBuilder::PassSetup::AttachmentNameDepth);
-        setup.AddColourOutput(occlusionTextureName, BlendMode_None, LoadOp::Clear, DeviceRenderTargetFormat_R_U8_Linear, &zero);
-        setup.SetSize(effectW, effectH);
-
-        setup.SetVertShader("GodRaysBuildOcclusionVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysBuildOcclusionPixel.hlsl", &m_maskUB));
-
-        setup.SetDynamicVertexData(&m_buildOcclusionVertexData);
-        passSetups.push_back(setup);
-    }
-
-    // use this texture as a mask and apply glow effect to another low resolution texture
-    // tbh, we could probably make this a mono texture then multiply it by the sun colour in the final pass
-    {
-        GraphBuilder::PassSetup setup(templateData, "godrays-calc-glow");
-        setup.AddFragColourPassInput("g_maskTexture", occlusionTextureName);
-        setup.AddColourOutput(blendTextureName, BlendMode_None, LoadOp::DontCare, DeviceRenderTargetFormat_ARGB_U8);
-        setup.SetSize(effectW, effectH);
-
-        setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader(GraphBuilder::FragShaderData("GodRaysPixel.hlsl", &m_glowUB));
-
-        passSetups.push_back(setup);
-    }
-
-    // now blend the low resolution texture to the full resolution source
-    {
-        GraphBuilder::PassSetup setup(templateData, "godrays-apply-glow");
-        setup.AddFragColourPassInput("g_colourTexture", blendTextureName);
-        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_Add, LoadOp::Load);
-
-        setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader("CopyPixel.hlsl");
-
-        setup.SetIsResult();
-        passSetups.push_back(setup);
-    }
-#endif
-}
-#endif

@@ -1,9 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#endif
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
@@ -41,9 +38,8 @@ DebugGraphNode::~DebugGraphNode()
     delete m_debugQueue;
 }
 
-bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+void DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
-#if 1
     GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hDepth  = builderParams.GetDepth();
 
@@ -119,95 +115,7 @@ bool DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.m_isResult = true;
         builder.AddPass("noop", setup);
     }
-
-    return true;
-#else
-    return false;
-#endif
 }
-
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-void DebugGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
-{
-    const char* overlayTarget = GraphBuilder::PassSetup::AttachmentNameSource;
-
-    intptr_t subPassIndex = 0;
-    m_copyZBufferSubPassIndex = PassHandle(-1);
-    m_overlaySubPassIndexDefault = PassHandle(-1);
-    m_overlaySubPassIndexZBuffer = PassHandle(-1);
-
-    {
-        GraphBuilder::PassSetup setup(templateData, "copy if zbuffer");
-        setup.AddColourOutput("debugpass_fixed_zbuffer");
-        setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader("DebugRenderDepth.hlsl"); // fka LineariseDepthPixel
-        setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
-        passSetups.push_back(setup);
-
-        m_copyZBufferSubPassIndex = PassHandle(subPassIndex); subPassIndex++;
-    }
-
-    {
-        GraphBuilder::PassSetup setup(templateData, "debug with depthtest");
-        setup.AddColourOutput(GraphBuilder::PassSetup::AttachmentNameSource, BlendMode_None, LoadOp::Load);
-        setup.AddDepthOutput(GraphBuilder::PassSetup::AttachmentNameDepth);
-        setup.SetRenderCallback(Callback_DepthTest);
-        passSetups.push_back(setup);
-        subPassIndex++;
-    }
-
-    unsigned int downscale = Device::Get()->GetDownscale();
-    if (downscale)
-    {
-        // HACK: because we SetSize(), technically all subsequent renders to this target will 
-        // have the wrong TemplateData.m_width/height - see comment in Graph::Attach_AddNode().
-        // in practice, only our overlay pass and copy remain and they don't read them.
-        // TODO: at a push i think it might be possible to use target the backbuffer here
-        //       and remove the final copy (i /think/ we could overlay render to the backbuffer)
-        overlayTarget = "debugNativeResOutput";
-
-        GraphBuilder::PassSetup setup(templateData, "upscale to native");
-        setup.SetSize(templateData.m_width * downscale, templateData.m_height * downscale);
-        setup.AddFragColourPassInput("g_colourTexture", GraphBuilder::PassSetup::AttachmentNameSource);
-        setup.AddColourOutput(overlayTarget);
-        setup.SetVertShader("CopyVertex.hlsl");
-        setup.SetFragShader("CopyPixel.hlsl");
-        passSetups.push_back(setup);
-        subPassIndex++;
-    }
-
-    // default overlay
-    {
-        GraphBuilder::PassSetup setup(templateData, "debug overlay default");
-        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp::Load);
-        setup.SetRenderCallback(Callback_Overlay);
-        setup.SetEnabledFlagPtr(&m_needsZBufferConvertInv);
-        passSetups.push_back(setup);
-        m_overlaySubPassIndexDefault = PassHandle(subPassIndex); subPassIndex++;
-    }
-
-    // overlay for zbuffer texture
-    {
-        GraphBuilder::PassSetup setup(templateData, "debug overlay zbuffer");
-        setup.AddFragColourPassInput("g_dummyInput", "debugpass_fixed_zbuffer");
-        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp::Load);
-        setup.SetRenderCallback(Callback_Overlay);
-        setup.SetEnabledFlagPtr(&m_needsZBufferConvert);
-        passSetups.push_back(setup);
-        m_overlaySubPassIndexZBuffer = PassHandle(subPassIndex); subPassIndex++;
-    }
-
-    // clunky pass so we only have a single result
-    {
-        GraphBuilder::PassSetup setup(templateData, "noop");
-        setup.AddColourOutput(overlayTarget, BlendMode_None, LoadOp::Load);
-        setup.SetRenderCallback(Callback_NoOp);
-        setup.SetIsResult();
-        passSetups.push_back(setup);
-        subPassIndex++;
-    }
-}
-#endif
 
 void DebugGraphNode::Init(Device* device)
 {

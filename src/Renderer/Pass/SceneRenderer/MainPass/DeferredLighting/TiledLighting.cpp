@@ -9,9 +9,6 @@
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceTimer.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#endif
 #include "System/Timer.h"
 #include "System/Log.h"
 
@@ -67,34 +64,14 @@ void TiledLighting::AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int
     builder.AddPass(passName, setup);
 }
 
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-void TiledLighting::AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int preCallbackID)
-{
-    char passName[256];
-
-    {
-        const unsigned int PixelsPerTile = 64;
-
-#ifdef HACK_MINIMAL_TILES
-        m_tilesX = m_tilesY = 8;
-#else
-        m_tilesX = (templateData.m_width + (PixelsPerTile - 1)) / PixelsPerTile;
-        m_tilesY = (templateData.m_height + (PixelsPerTile - 1)) / PixelsPerTile;
-#endif
-
-        sprintf(passName, "%s-tiles", sceneName);
-        GraphBuilder::PassSetup passSetup(templateData, passName);
-        passSetup.SetSize(m_tilesX, m_tilesY);
-        passSetup.SetDepth(m_tilesZ);
-        passSetup.AddCPUOutput(m_tilesName.c_str(), DeviceRenderTargetFormat_RG_U16_Linear);
-        passSetup.SetRenderCallback(preCallbackID);
-        passSetups.push_back(passSetup);
-    }
-}
-#endif
-
 void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
+    // (kinda) vulkan hack for VUID-vkCmdDraw-magFilter-04553
+    // - explicitly disable interpolation
+    // - tiles texture is format DeviceRenderTargetFormat_RG_U16_Linear
+    // - reading with (default) interpolation will use magFilter==VK_FILTER_LINEAR 
+    //   this complains, as the 'format features' of that format don't support VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
+    // possibly we could catch this before validation, but strictly samplers don't need to know about their texture
     TextureSamplerSetup noInterpolateSamplerSetup;
     noInterpolateSamplerSetup.m_interpolate = false;
 
@@ -138,59 +115,6 @@ void TiledLighting::AddMainPassSetups(const DeferredPassSetupData& data, GraphBu
     sprintf(passName, "%s-applyLight", m_sceneName.c_str());
     builder.AddPass(passName, setup);
 }
-
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-void TiledLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
-{
-    char passName[256];
-
-    {
-        sprintf(passName, "%s-applyLight", sceneName);
-
-        // (kinda) vulkan hack for VUID-vkCmdDraw-magFilter-04553
-        // - explicitly disable interpolation
-        // - tiles texture is format DeviceRenderTargetFormat_RG_U16_Linear
-        // - reading with (default) interpolation will use magFilter==VK_FILTER_LINEAR 
-        //   this complains, as the 'format features' of that format don't support VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
-        // possibly we could catch this before validation, but strictly samplers don't need to know about their texture
-        TextureSamplerSetup noInterpolateSamplerSetup;
-        noInterpolateSamplerSetup.m_interpolate = false;
-
-        GraphBuilder::PassSetup passSetup(templateData, passName);
-        passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
-        passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
-        passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
-        passSetup.AddFragColourPassInput("g_tileTexture", m_tilesName.c_str(), -1U, 0, &noInterpolateSamplerSetup);
-        passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-
-        if (data.m_shadowCallback)
-            data.m_shadowCallback->ApplyToSubPassSetupAndVariant(passSetup, *data.m_applyPassPipelineStateVariant);
-
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, LoadOp::Load);
-        passSetup.AddDepthOutput(data.m_depthName);
-        passSetup.SetDepthWrite(false);
-        passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
-
-        if (data.m_debugWritePosBuffer)
-        {
-            char posOutName[256];
-            sprintf(posOutName, "%s-posout", sceneName);
-            passSetup.AddColourOutput(posOutName);
-        }
-
-        passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        std::string defines = "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING,TILED_LIGHTING";
-        GraphBuilder::FragShaderData shaderData("DeferredLightingPixel.hlsl", &m_lightDataUB, defines.c_str());
-        shaderData.m_storageData.push_back(&m_lightIndexSB);
-        shaderData.m_storageData.push_back(&m_lightSB);
-        passSetup.SetFragShader(shaderData); // cbLighting is set by default?
-
-        // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
-        passSetup.SetPipelineStateVariant(*data.m_applyPassPipelineStateVariant); // we *could* do this manually
-        passSetups.push_back(passSetup);
-    }
-}
-#endif
 
 void TiledLighting::Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights)
 {

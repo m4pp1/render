@@ -1,3 +1,5 @@
+// internal class for Graph
+
 #pragma once
 
 #include "Renderer/Pass/Base/GraphBuilder.h"

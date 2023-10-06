@@ -3,9 +3,6 @@
 #include "Renderer/Pass/SceneRenderer/Shadow/ShadowUtil.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#endif
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
@@ -106,9 +103,8 @@ void ShadowCasterSceneGraphNode::TweakEventRaised(int id)
 {
 }
 
-bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+void ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
-#if 1
     if (!WriteColourBuffer)
         m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
 
@@ -167,54 +163,7 @@ bool ShadowCasterSceneGraphNode::Build(GraphBuilder2::Builder& builder, const Gr
         sprintf_s(name, "%s layer %d", GetName(), i);
         builder.AddPass(name, setup);
     }
-
-    return true;
-#else
-    return false;
-#endif
 }
-
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-void ShadowCasterSceneGraphNode::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
-{
-    if (!WriteColourBuffer)
-        m_pipelineStateVariant.m_additionalDefines[ShaderType_Frag].push_back(ShaderDefine("NO_COLOUR_WRITES", "1"));
-
-    float w = templateData.m_width;
-    float h = templateData.m_height;
-#if !defined(ANDROID)
-    w /= m_downscale;
-    h /= m_downscale;
-#else
-    w = h = 2048;
-#endif
-
-#ifdef CASCADING_SHADOW_MAPS
-    const int numShadowPasses = ShadowConstants::NumCascades;
-#else
-    const int numShadowPasses = 1;
-#endif
-    for (int i = 0; i < numShadowPasses; i++)
-    {
-        char name[64];
-        sprintf_s(name, "%s layer %d", GetName(), i);
-
-        GraphBuilder::PassSetup setup(templateData, name);
-        if (WriteColourBuffer)
-            setup.AddColourOutput(GetName(), BlendMode_None, LoadOp::Clear, DeviceRenderTargetFormat_DefaultColourTarget, nullptr, 1, 0, numShadowPasses, i);
-        setup.AddDepthOutput(m_depthName, 1, 0, numShadowPasses, i);
-        setup.SetRenderCallback(0);
-        if (!i) // tbh this is a hack
-            setup.SetIsResult();
-        setup.SetStencilClear(true); // also force depth clear
-        setup.SetSize(w, h);
-        setup.SetPipelineStateVariant(m_pipelineStateVariant);
-        passSetups.push_back(setup);
-    }
-
-    m_aspectRatio = w / h;
-}
-#endif
 
 void ShadowCasterSceneGraphNode::Attach_SetOutputTextures(Device* device, const std::vector<Texture*>& outputTextures, const std::vector<MaterialSetup::CustomSamplerSetup>& customSamplerSetups)
 {

@@ -12,9 +12,6 @@
 #include "RenderAPI/Device.h"
 #include "Renderer/Mesh/UnitSphere.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#endif
 #include "Maths/MiscGLM.h"
 
 // use scissor rects, mostly helps when OptimiseLightStencilMesh disabled
@@ -108,65 +105,6 @@ void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPas
         builder.AddPass(passName, setup);
     }
 }
-
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-void StencilLighting::AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int postCallbackID)
-{
-    char passName[256];
-
-    {
-        sprintf(passName, "%s-applyLightGlobal", sceneName);
-
-        GraphBuilder::PassSetup passSetup(templateData, passName);
-        passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
-        passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
-        passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
-        passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName); // TODO: see https://www.reddit.com/r/vulkan/comments/7k64qi/image_layout_for_readonly_depth_and_writable/
-
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_None, LoadOp::Load);
-        passSetup.AddDepthOutput(data.m_depthName);
-        passSetup.SetDepthWrite(false);
-        passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
-
-        if (data.m_debugWritePosBuffer)
-        {
-            char posOutName[256];
-            sprintf(posOutName, "%s-posout", sceneName);
-            passSetup.AddColourOutput(posOutName);
-        }
-
-        passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING")); // cbLighting is set by default?
-
-        // since we write all pixels, hopefully that'll mean we LoadOp_DontCare (check)
-        passSetup.SetPipelineStateVariant(*data.m_applyPassPipelineStateVariant); // we *could* do this manually
-        passSetups.push_back(passSetup);
-    }
-
-    {
-        sprintf(passName, "%s-applyLightCustom", sceneName);
-
-        GraphBuilder::PassSetup passSetup(templateData, passName);
-        passSetup.AddFragColourPassInput("g_diffuseTexture", data.m_diffuseName);
-        passSetup.AddFragColourPassInput("g_specularTexture", data.m_specularName);
-        passSetup.AddFragColourPassInput("g_normalTexture", data.m_normalName);
-        passSetup.AddFragDepthPassInput("g_depthTexture", data.m_depthName);
-
-        // >> we won't use the pipeline this creates, but since adding reflection support we a shader to get some binding indexes from
-        passSetup.SetVertShader("DeferredLightingVertex.hlsl");
-        passSetup.SetFragShader(GraphBuilder::FragShaderData("DeferredLightingPixel.hlsl", nullptr, "LIGHTING,DIFFUSE_LIGHTING,SPECULAR_LIGHTING,AMBIENT_LIGHTING"));
-        // <<
-
-        passSetup.AddColourOutput(data.m_outputName, BlendMode_Add, LoadOp::Load); // note: despite setting add here, we'll still need add on any shaders we use in this pass
-        passSetup.AddDepthOutput(data.m_depthName);
-        passSetup.SetDepthWrite(false);
-        passSetup.SetStencilTest(GraphBuilder::StencilTest_IfSet);
-
-        passSetup.SetRenderCallback(postCallbackID);
-        passSetups.push_back(passSetup);
-    }
-}
-#endif
 
 void StencilLighting::Attach(Device* device)
 {

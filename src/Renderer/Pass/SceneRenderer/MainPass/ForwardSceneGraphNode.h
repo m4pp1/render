@@ -20,13 +20,7 @@ public:
     void RenderSubPass(Device* device, const RenderData& renderData) override;
 
 protected:
-    #if 1 // new
-    bool Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
-    #endif
-
-    #ifndef GRAPH_BUILDER_DISABLE_LEGACY // old
-    void GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups) override;
-    #endif
+    void Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
 
 private:
     PipelineStateVariant m_pipelineStateVariant;

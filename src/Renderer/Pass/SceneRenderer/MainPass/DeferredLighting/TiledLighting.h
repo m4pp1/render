@@ -12,11 +12,6 @@ public:
     void AddEarlyPassSetup(GraphBuilder2::Builder& builder, const int preCallbackID);
     void AddMainPassSetups(const DeferredPassSetupData& data, GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams);
 
-    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
-    void AddEarlyPassSetup(const char* sceneName, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int preCallbackID);
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups);
-    #endif
-
     void Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights);
 
 private:

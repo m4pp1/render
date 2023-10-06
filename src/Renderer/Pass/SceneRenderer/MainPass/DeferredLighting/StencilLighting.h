@@ -13,9 +13,6 @@ public:
     StencilLighting();
 
     void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, GraphBuilder2::Builder& builder, const int postCallbackID);
-    #ifndef GRAPH_BUILDER_DISABLE_LEGACY
-    void AddMainPassSetups(const char* sceneName, const DeferredPassSetupData& data, const GraphNode::TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups, const int postCallbackID);
-    #endif
 
     void Attach(Device* device);
     void Render(Device* device, const GraphNode::RenderData& renderData, const Light* lights, const size_t numLights);

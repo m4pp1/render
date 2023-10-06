@@ -1,8 +1,5 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/ForwardSceneGraphNode.h"
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY
-#include "Renderer/Pass/Base/GraphBuilderLegacy.h"
-#endif
 
 ForwardSceneRendererPass::ForwardSceneRendererPass(
     const char* sceneName, GraphBuilder2::Scene scene,
@@ -22,7 +19,7 @@ void ForwardSceneRendererPass::RenderSubPass(Device* device, const RenderData& r
     }
 }
 
-bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
+void ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
 {
     GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDivisor(m_downscale);
 
@@ -47,25 +44,4 @@ bool ForwardSceneRendererPass::Build(GraphBuilder2::Builder& builder, const Grap
         m_shadowCallback->ApplyToSubPassSetupAndVariant(builder, builderParams, setup, m_pipelineStateVariant);
 
     builder.AddPass(GetName(), setup);
-
-    return true;
 }
-
-#ifndef GRAPH_BUILDER_DISABLE_LEGACY // old
-void ForwardSceneRendererPass::GatherPassSetups(const TemplateData& templateData, std::vector<GraphBuilder::PassSetup>& passSetups)
-{
-    GraphBuilder::PassSetup setup(templateData, GetName());
-
-    if (m_shadowCallback)
-        m_shadowCallback->ApplyToSubPassSetupAndVariant(setup, m_pipelineStateVariant);
-
-    setup.AddColourOutput(GetName(), BlendMode_None, HasSkyBox() ? LoadOp::DontCare : LoadOp::Clear);
-    setup.AddDepthOutput(m_depthName);
-    setup.SetRenderCallback(0);
-    setup.SetIsResult();
-    setup.SetStencilClear(true); // also force depth clear
-    setup.ReduceSize(m_downscale);
-    setup.SetPipelineStateVariant(m_pipelineStateVariant);
-    passSetups.push_back(setup);
-}
-#endif
