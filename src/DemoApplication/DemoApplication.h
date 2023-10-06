@@ -110,10 +110,10 @@ private:
             m_filenames.push_back(filename);
         }
 
-        const char* m_description;
+        std::string m_description;
         bool m_terrainTest; // TODO: ideally we'd have smoe kind of sample hierarchy instead, eg. MeshSample
         bool m_worldTest;   // 
-        std::vector<const char*> m_filenames;
+        std::vector<std::string> m_filenames;
         float m_scale;
         int m_loadFlags;
         float m_zoom = 1.0f;

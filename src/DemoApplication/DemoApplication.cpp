@@ -98,6 +98,92 @@ void RenderApplication::SaveOptions()
 
 void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& defaultSample)
 {
+    struct RecursiveWalker
+    {
+        static void Visit(const std::string& path, std::vector<Sample>& outSamples)
+        {
+            if (FileSystem::DirIter* iter = FileSystem::CreateDirIter())
+            {
+                FileSystem::DirIter::File file;
+                while (iter->Next(file))
+                {
+                    const char* ext = strrchr(file.m_name.c_str(), '.');
+
+                    if (file.m_isDir)
+                    {
+                        if (file.m_name != "." && file.m_name != "..") // windows-only?
+                        {
+                            std::string newPath;
+                            if (path.length())
+                                newPath = path + "/";
+                            newPath += file.m_name;
+
+                            FileSystem::PushCWD(file.m_name);
+                            Visit(newPath, outSamples);
+                            FileSystem::PopCWD();
+                        }
+                    }
+                    else if (ext && !strcmp(ext, ".sample"))
+                    {
+                        AddSample(path, file.m_name, outSamples);
+                    }
+                }
+            }
+        }
+
+        static void AddSample(const std::string& path, const std::string& name, std::vector<Sample>& outSamples)
+        {
+            IniRead reader(name.c_str());
+            Sample sample("");
+
+            if (const char* file = reader.Get("file"))
+            {
+                std::string pathedName = path + "/" + file;
+                sample.m_filenames.push_back(pathedName);
+
+                if (const char* text = reader.Get("text"))
+                    sample.m_description = text;
+                else
+                    sample.m_description = name.substr(0, name.length() - strlen(".sample"));
+
+                if (const char* data = reader.Get("scale"))
+                    sample.m_scale = atof(data);
+
+                if (const char* data = reader.Get("ambient"))
+                    sample.m_ambient = atof(data);
+
+                if (const char* data = reader.Get("rot"))
+                {
+                    int n = sscanf_s(data, "%f,%f,%f", &sample.m_rot.x, &sample.m_rot.y, &sample.m_rot.z);
+                    assert(n == 3);
+                }
+
+                if (const char* data = reader.Get("zoom"))
+                    sample.m_zoom = atof(data);
+
+                if (char* data = const_cast<char*>(reader.Get("flags")))
+                {
+                    const char* delimit = ",";
+                    for (char* token = strtok(data, delimit); token; token = strtok(nullptr, delimit))
+                    {
+                        if (!strcmp(token, "NoLights"))
+                            sample.m_loadFlags |= ResourceParams::LoadFlags_NoLights;
+                        else
+                            assert(false);
+                    }
+                }
+
+                if (const char* data = reader.Get("sceneHasLights"))
+                    sample.m_sceneHasLights = !stricmp(data, "true");
+
+                if (const char* data = reader.Get("orbit"))
+                    sample.m_orbitCamera = !stricmp(data, "true");
+
+                outSamples.push_back(sample);
+            }
+        }
+    };
+
     m_samples.clear();
 
     {
@@ -116,14 +202,16 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
     }
 #endif
 
+    RecursiveWalker::Visit("", m_samples);
+
 #ifdef USE_ASSIMP
-    {
-        Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
-        sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
-        //sample.m_zoom = 1.56f; << looks better without it
-        sample.m_ambient = 0.01f;
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("duck", "models/duck.dae", 0.25f, ResourceParams::LoadFlags_NoLights);
+    //    sample.m_rot = glm::vec3(-2.86f, 0, 0.38f);
+    //    //sample.m_zoom = 1.56f; << looks better without it
+    //    sample.m_ambient = 0.01f;
+    //    m_samples.push_back(sample);
+    //}
 
     #if 0 // empty: fix me
     m_samples.push_back(Sample("teapots", "models/teapots.dae"));
@@ -133,27 +221,28 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
     #ifdef ANDROID
     // skip until animation works
     #else
-    {
-        Sample sample("bob (animated mesh)", "models/bob.md5mesh", 1.0f, ResourceParams::LoadFlags_NoLights);
-        sample.m_zoom = 50.0f;  // << fudge: calculated bounding is wrong
-        m_samples.push_back(sample);
-    }
+    // TODO: platform filter
+    //{
+    //    Sample sample("bob (animated mesh)", "models/bob.md5mesh", 1.0f, ResourceParams::LoadFlags_NoLights);
+    //    sample.m_zoom = 50.0f;  // << fudge: calculated bounding is wrong
+    //    m_samples.push_back(sample);
+    //}
     #endif
 
-    {
-        Sample sample("ladybug", "models/ladybug/a/ladybug.fbx", 1.0f / 35.0f);
-        sample.m_rot = glm::vec3(-76.7601624f, 0, 6.80737782f);
-        // beware: adjusting the scale exposes bug in debug rendering lights
-        sample.m_sceneHasLights = true;
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("ladybug", "models/ladybug/a/ladybug.fbx", 1.0f / 35.0f);
+    //    sample.m_rot = glm::vec3(-76.7601624f, 0, 6.80737782f);
+    //    // beware: adjusting the scale exposes bug in debug rendering lights
+    //    sample.m_sceneHasLights = true;
+    //    m_samples.push_back(sample);
+    //}
 
-    m_samples.push_back(Sample("teapots instanced", "models/teapot_instancenodes.dae"));
-    m_samples.push_back(Sample("Cableender", "models/Kabelende/Cableender.fbx", 1.0f / 300.0f));
+    //m_samples.push_back(Sample("teapots instanced", "models/teapot_instancenodes.dae"));
+    //m_samples.push_back(Sample("Cableender", "models/Kabelende/Cableender.fbx", 1.0f / 300.0f));
 
-    m_samples.push_back(Sample("karen suit", "models/karen/Karen_Suit.dae", 15.0f));
-    m_samples.push_back(Sample("cube: normals", "models/cube/normal/cube.fbx", 0.5f)); // give a little border
-    m_samples.push_back(Sample("cube: specular", "models/cube/spec/cube.fbx", 0.5f)); // give a little border
+    //m_samples.push_back(Sample("karen suit", "models/karen/Karen_Suit.dae", 15.0f));
+    //m_samples.push_back(Sample("cube: normals", "models/cube/normal/cube.fbx", 0.5f)); // give a little border
+    //m_samples.push_back(Sample("cube: specular", "models/cube/spec/cube.fbx", 0.5f)); // give a little border
 
     #if 0 // crashes: iirc this was my srgb john hable lighting test?
     {
@@ -176,37 +265,37 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
     }
     #endif
 
-    m_samples.push_back(Sample("monkey", "models/monkey/monkey.obj", 1.0f / 200.0f));
-    m_samples.push_back(Sample("lara croft", "models/Lara_Croft/Lara_Croft.obj", 0.25f)); // possible bounding error, not framed without this, but it's a more sensible scale anyway
+    //m_samples.push_back(Sample("monkey", "models/monkey/monkey.obj", 1.0f / 200.0f));
+    //m_samples.push_back(Sample("lara croft", "models/Lara_Croft/Lara_Croft.obj", 0.25f)); // possible bounding error, not framed without this, but it's a more sensible scale anyway
 
     #if 0 // weird transparency issue
     m_samples.push_back(Sample("olga", "models/Olga Segova/olga.obj", 0.25f)); // weirdly off centre. is probably breaking radius code
     #endif
 
-    {
-        Sample sample("sponza", "models/sponza/sponza.obj", 0.01f);
-
-        //CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
-        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
-        sample.m_ambient = 0.3f;
-
-        sample.m_orbitCamera = false;
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("sponza", "models/sponza/sponza.obj", 0.01f);
+    //
+    //    //CameraInput::SetPos(glm::vec3(/*8.66f, 2.85f, 0.49f*/0, 0, 0));
+    //    sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
+    //    sample.m_ambient = 0.3f;
+    //
+    //    sample.m_orbitCamera = false;
+    //    m_samples.push_back(sample);
+    //}
 #endif
 
-    {
-        Sample sample("acc: shao jun", "models/acc/PC_ShaoJun.psk", 1.0f / 100.0f);
-        sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
-        //if (strstr(name, "PC_ShaoJun")) ambient = 0.3f;
-        m_samples.push_back(sample);
-
-        // retain most of above settings
-        sample.m_description = "acc: orelov";
-        sample.m_filenames.clear();
-        sample.AddFile("models/acc/PC_Orelov.psk");
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("acc: shao jun", "models/acc/PC_ShaoJun.psk", 1.0f / 100.0f);
+    //    sample.m_rot = glm::vec3((float)-M_PI, 0, 0);
+    //    //if (strstr(name, "PC_ShaoJun")) ambient = 0.3f;
+    //    m_samples.push_back(sample);
+    //
+    //    // retain most of above settings
+    //    sample.m_description = "acc: orelov";
+    //    sample.m_filenames.clear();
+    //    sample.AddFile("models/acc/PC_Orelov.psk");
+    //    m_samples.push_back(sample);
+    //}
 
     {
         Sample sample("triss");
@@ -559,8 +648,8 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             ResourceParams params;
             params.SetFlags(sample.m_loadFlags);
             params.SetScale(sample.m_scale);
-            for (const char* filename : sample.m_filenames)
-                m_scene->Import(filename, params);
+            for (const std::string& filename : sample.m_filenames)
+                m_scene->Import(filename.c_str(), params);
 
             sceneHasLights = sample.m_sceneHasLights;
             ambient = sample.m_ambient;

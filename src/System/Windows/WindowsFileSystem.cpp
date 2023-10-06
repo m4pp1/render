@@ -104,4 +104,39 @@ namespace FileSystem
 
         return false;
     }
+
+    class CWindowsDirIter : public DirIter
+    {
+    public:
+        CWindowsDirIter()
+            : DirIter()
+            , m_ok(false)
+        {
+            m_handle = FindFirstFileA("*.*", &m_findData);
+            m_ok = (m_handle != INVALID_HANDLE_VALUE);
+        }
+
+        virtual bool Next(File& file) override
+        {
+            if (!m_ok)
+                return false;
+
+            file.m_name = m_findData.cFileName;
+            file.m_isDir = (m_findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+
+            m_ok = FindNextFileA(m_handle, &m_findData);
+
+            return true;
+        }
+
+    private:
+        WIN32_FIND_DATAA m_findData;
+        HANDLE m_handle;
+        BOOL m_ok;
+    };
+
+    DirIter* CreateDirIter()
+    {
+        return new CWindowsDirIter();
+    }
 }
