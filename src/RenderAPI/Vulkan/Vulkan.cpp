@@ -565,7 +565,11 @@ void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& sa
         VkImageView vkImageView = texture->GetSRV(dummyViewData, index);
         vkImageViews.push_back(vkImageView);
     }
+    #ifdef IMAGE_FORCE_GENERAL
+    chainWrites.SetSampledImage(LightingDescriptorSetBinding_ShadowMapTexture, vkImageViews, VK_IMAGE_LAYOUT_GENERAL);
+    #else
     chainWrites.SetSampledImage(LightingDescriptorSetBinding_ShadowMapTexture, vkImageViews, /*VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL*/VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    #endif
     chainWrites.SetSampler(LightingDescriptorSetBinding_ShadowMapSampler, textureSampler->m_imageSampler.m_vkSampler);
 
     chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[DescriptorSet_Lighting]);
