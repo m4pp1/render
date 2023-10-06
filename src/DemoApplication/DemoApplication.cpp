@@ -69,14 +69,16 @@ void RenderApplication::LoadOptions(int& defaultSample)
     m_iniFilename = (FileSystem::GetTempPath() + gIniFilename);
 
     IniRead reader(m_iniFilename.c_str());
+    if (reader.SetSection("main"))
+    {
+        if (const char* value = reader.Get("sample"))
+            m_chosenSample = atoi(value); // m_samples[] not populated yet, so don't validate now
 
-    if (const char* value = reader.Get("sample"))
-        m_chosenSample = atoi(value); // m_samples[] not populated yet, so don't validate now
+        for (ApplicationOption& option : m_applicationOptions)
+            reader.GetBool(option.m_arg, option.m_state);
 
-    for (ApplicationOption& option : m_applicationOptions)
-        reader.GetBool(option.m_arg, option.m_state);
-
-    // for startup issues, hack options here
+        // for startup issues, hack options here
+    }
 }
 
 void RenderApplication::SaveOptions()
@@ -136,11 +138,21 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
             IniRead reader(name.c_str());
             Sample sample("");
 
-            if (const char* file = reader.Get("file"))
+            for (const IniRead::Section& section : reader.GetSections())
             {
-                std::string pathedName = path + "/" + file;
-                sample.m_filenames.push_back(pathedName);
+                if (section.m_name == "mesh")
+                {
+                    reader.SetSection(&section);
+                    if (const char* file = reader.Get("file"))
+                    {
+                        std::string pathedName = path + "/" + file;
+                        sample.m_filenames.push_back(pathedName);
+                    }
+                }
+            }
 
+            if (reader.SetSection("main") && sample.m_filenames.size())
+            {
                 if (const char* text = reader.Get("text"))
                     sample.m_description = text;
                 else
@@ -297,24 +309,24 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
     //    m_samples.push_back(sample);
     //}
 
-    {
-        Sample sample("triss");
-        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
-
-        // load some skin too
-        // 1/4 = ?
-        // 2 = bloody hands
-        //m_scene->Import("models/witcher3/triss1_w2mesh/t_04_wa__body_triss.w2mesh", params);
-
-        sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");// sleeves
-        sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");          // head
-        sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");          // hair
-        sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");         // eyes, mouth etc
-        sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");     // chest and hands
-        sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");   // necklace
-        sample.m_scale = 0.5f;
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("triss");
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss.w2mesh");
+    //
+    //    // load some skin too
+    //    // 1/4 = ?
+    //    // 2 = bloody hands
+    //    //m_scene->Import("models/witcher3/triss1_w2mesh/t_04_wa__body_triss.w2mesh", params);
+    //
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/body_01_wa__triss_sleeve.w2mesh");// sleeves
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/h_01_wa__triss.w2mesh");          // head
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/c_01_wa__triss.w2mesh");          // hair
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/he_01_wa__triss.w2mesh");         // eyes, mouth etc
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/t_02_wa__body_triss.w2mesh");     // chest and hands
+    //    sample.AddFile("models/witcher3/triss1_w2mesh/necklace_01_wa__triss.w2mesh");   // necklace
+    //    sample.m_scale = 0.5f;
+    //    m_samples.push_back(sample);
+    //}
 
     for (const Sample& sample : m_samples)
         samples.push_back(sample.m_description);
