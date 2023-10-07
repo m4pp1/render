@@ -181,9 +181,12 @@ Terrain::Terrain(Device* device, const ConfigFile& config)
     // material
     //
 
-    FileSystem::PushCWD("terrain");
+    //FileSystem::PushCWD("terrain");
     MaterialTextureSetup mudSetup(FragTextureName_Noise);
-#ifdef USE_COMPRESSED_TEXTURES
+#if 1
+    const char* mudMask = landscapeSection->GetValue("mudMask");
+    mudSetup.Init(mudMask);
+#elif defined USE_COMPRESSED_TEXTURES
     mudSetup.Init("mud.dds");
 #else
     mudSetup.Init("mud.png");
@@ -309,7 +312,7 @@ Terrain::Terrain(Device* device, const ConfigFile& config)
     materialSetup.AddConstantBuffer(/*4*/"cbData", ShaderType_Vert, &m_vertexCBCopy, sizeof(m_vertexCBCopy));
     materialSetup.AddConstantBuffer(/*4*/"cbData", ShaderType_Frag, &m_pixelCBCopy, sizeof(m_pixelCBCopy));
 
-    FileSystem::PopCWD();
+    //FileSystem::PopCWD();
 
     //
     // pipeline
