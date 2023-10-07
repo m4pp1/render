@@ -21,6 +21,7 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#include "System/ConfigFile.h"
 #include "System/FileSystem.h"
 
 //#define BACKGROUND_PASS_AND_LINEARISE_DEPTH // TODO: this is very legacy and should probably be binned
@@ -40,7 +41,7 @@
 
 int WaterGraphNode::m_subDiv = 256;
 
-WaterGraphNode::WaterGraphNode(Device* device/*, const char* seaMask*/, const bool hasReflectPass, const bool halfResolution)
+WaterGraphNode::WaterGraphNode(Device* device, const ConfigFile& config/*, const char* seaMask*/, const bool hasReflectPass, const bool halfResolution)
     : GraphNode("water")
     , m_hasReflectPass(hasReflectPass)
     , m_halfResolutionTarget(halfResolution)
@@ -49,6 +50,14 @@ WaterGraphNode::WaterGraphNode(Device* device/*, const char* seaMask*/, const bo
 #ifdef WATER_USE_LOWRES_SOURCE
     m_halfResolutionTarget = true;
 #endif
+
+    //
+    // setup builderConfig, for attach time
+    //
+
+    ConfigFile& nonConstConfig = const_cast<ConfigFile&>(config);
+    nonConstConfig.SetSection("water");
+    m_builderConfig.m_roughnessMask = nonConstConfig.Get("roughnessMask");
 
     //
     // setup constant buffers
@@ -214,10 +223,11 @@ WaterGraphNode::WaterGraphNode(Device* device/*, const char* seaMask*/, const bo
 
 struct WaterTextures
 {
-    WaterTextures(GraphBuilder2::Builder& builder)
+    // TODO: this should be moved to reading from the config file, but since this is called at Attach time, we should save the data in a struct
+    WaterTextures(GraphBuilder2::Builder& builder, WaterGraphNode::BuilderConfig& builderConfig)
     {
         hWaterSurface = builder.CreateFileInput("terrain/seamless-water-texture-animation-design-ideas-1.png");
-        hRoughness = builder.CreateFileInput("terrain/seamask-blur.tga"); // remember to specify forceLinear when using later!
+        hRoughness = builder.CreateFileInput(builderConfig.m_roughnessMask.c_str()); // remember to specify forceLinear when using later!
 
         #ifdef WATER_USE_NORMAL_MAP_ARRAY
         const char* normalMaps[] =
@@ -299,7 +309,7 @@ void WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     GraphBuilder2::Aspect refractionWaterDepthAspect = GraphBuilder2::Aspect::Depth;
     #endif
 
-    WaterTextures waterTextures(builder);
+    WaterTextures waterTextures(builder, m_builderConfig);
 
     // duplicate source (so we have non-water geometry as a background)
     {

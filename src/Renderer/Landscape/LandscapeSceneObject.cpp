@@ -35,7 +35,8 @@
 
 static float gFarZClamp = 15.0f;
 
-LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass)
+//LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass)
+LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& config, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass)
     : SceneObject()
     , m_scale(20.0f)
 #if 0 // band testing
@@ -163,7 +164,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap
 
     // components
 #ifdef USE_TERRAIN
-    m_terrain = new Terrain(device, heightMap);
+    m_terrain = new Terrain(device, config);
 #endif
 //#ifdef USE_WATER
 //    m_waterGraphNode = new Water(device, seaMask);

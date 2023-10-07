@@ -19,7 +19,7 @@
 #include "RenderAPI/Core/Manager/MaterialManager.h"
 #include "RenderAPI/Device.h"
 #include "RenderAPI/DeviceOptions.h"
-
+#include "System/ConfigFile.h"
 #include "System/FileSystem.h"
 
 #if defined(ANDROID) || 0
@@ -166,9 +166,15 @@ const char* FragTextureName_Noise =         "g_colourTextureNoise";
     #define TERRAIN_TEXTURE_SUFFIX ".jpg"
 #endif
 
-Terrain::Terrain(Device* device, const char* heightMap)
+Terrain::Terrain(Device* device, const ConfigFile& config)
     : m_seaLevel(0)
 {
+    ConfigFile& nonConstConfig = const_cast<ConfigFile&>(config);
+    nonConstConfig.SetSection("landscape");
+    const char* heightMap = nonConstConfig.Get("heightmap");
+
+    //
+
     MaterialSetup materialSetup;
     materialSetup.m_name = "Terrain"; // MAT_TODO: if a name is mandatory, it should be part of the ctor
 
@@ -231,9 +237,28 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #endif
 
     MaterialTextureSetup blendTextureSetup(FragTextureName_DiffuseArray);
-    std::vector<std::string> filenames;
-    filenames.resize(num_BlendTexture);
-#ifdef USE_CC0_ASSETS
+
+
+#if 1
+    std::vector<std::string> diffuseFilenames;
+    std::vector<std::string> normalsFilenames;
+
+    size_t layerIndex = 0;
+    for (const ConfigFile::Section& section : nonConstConfig.GetSections())
+    {
+        if (section.m_name == "terrain.layer")
+        {
+            nonConstConfig.SetSection(&section);
+
+            diffuseFilenames.push_back(section.GetValue("diffuse"));
+            normalsFilenames.push_back(section.GetValue("normals"));
+            m_vertexCBCopy.m_textureTiling[layerIndex] = atof(section.GetValue("tiling"));
+
+            layerIndex++;
+        }
+    }
+    assert(diffuseFilenames.size() == num_BlendTexture);
+#elif defined(USE_CC0_ASSETS)
     filenames[BlendTexture_Sand] = "ground/coast_sand_01_4k.blend/coast_sand_01_diff_4k.jpg";
     filenames[BlendTexture_Grass] = "ground/aerial_grass_rock_4k.blend/aerial_grass_rock_diff_4k.jpg";
     filenames[BlendTexture_Rock] = "ground/rocks_ground_05_4k.blend/rocks_ground_05_diff_4k.jpg";
@@ -248,7 +273,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 #endif
 
     //TextureSetup blendTextureSetup;
-    blendTextureSetup.InitArray("landscapeColour", filenames);
+    blendTextureSetup.InitArray("landscapeColour", diffuseFilenames);
     materialSetup.SetTexture(ShaderType_Frag, blendTextureSetup);//m_blendTextureArray = TextureManager::Load(blendTextureSetup);
 
 #ifdef LANDSCAPE_NORMAL_MAPS
@@ -259,7 +284,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     const char* ext = TERRAIN_TEXTURE_SUFFIX;
     #endif
 
-    for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
+    /*for (std::vector<std::string>::iterator iter = filenames.begin(); iter != filenames.end(); ++iter)
     {
         std::string& name = (*iter);
 
@@ -275,10 +300,10 @@ Terrain::Terrain(Device* device, const char* heightMap)
         name = name.replace(pos, strlen(ext), ".normal.dds");
 //#endif
         #endif
-    }
+    }*/
     MaterialTextureSetup normalTextureSetup(FragTextureName_NormalArray);
     //int normalTextureLoadResult;
-    normalTextureSetup.InitArray("landscapeNormal", filenames);
+    normalTextureSetup.InitArray("landscapeNormal", /*filenames*/normalsFilenames);
     normalTextureSetup.m_forceLinear = true;
     materialSetup.SetTexture(ShaderType_Frag, normalTextureSetup);//m_normalTextureArray = TextureManager::Load(normalTextureSetup, &normalTextureLoadResult);
 #endif
@@ -546,6 +571,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
 
     m_vertexCBCopy.m_clipPlane = glm::vec4(0, 1, 0, 1.0f); // TEMP
     m_vertexCBCopy.m_pixelSize = 1.0f / m_subDiv;
+/*
 #ifdef USE_CC0_ASSETS
     m_vertexCBCopy.m_textureTiling[BlendTexture_Sand] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Grass] = 0.4f;
@@ -559,6 +585,7 @@ Terrain::Terrain(Device* device, const char* heightMap)
     m_vertexCBCopy.m_textureTiling[BlendTexture_Snow] = 1.0f;
     m_vertexCBCopy.m_textureTiling[BlendTexture_Mud] = 3.0f;
 #endif
+*/
     // pic in https://gamedev.stackexchange.com/questions/51399/what-are-normal-tangent-and-binormal-vectors-and-how-are-they-used
 #if 0
     m_vertexCBCopy.m_tangentMatrix = (glm::matrix&)DirectX::XMMatrixTranspose(DirectX::XMMatrixRotationRollPitchYaw(0, 0, (float)-M_PI / 2.0f)); // TODO: less dx
@@ -599,7 +626,15 @@ Terrain::Terrain(Device* device, const char* heightMap)
     RegisterRangedFloat("Landscape.Terrain.Height.Snow", m_pixelCBCopy.m_startSnow, 0.0f, 1.0f);
 #endif
 
-#ifdef USE_CC0_ASSETS
+#if 1
+    nonConstConfig.SetSection("landscape");
+    if (const char* data = nonConstConfig.Get("startRock"))
+        m_pixelCBCopy.m_startRock = atof(data);
+
+    nonConstConfig.SetSection("water");
+    if (const char* data = nonConstConfig.Get("forcedSeaLevel"))
+        m_forcedSeaLevel = atof(data);
+#elif defined(USE_CC0_ASSETS)
     m_pixelCBCopy.m_startRock = 0.6f;
 #endif
 
@@ -621,7 +656,10 @@ Terrain::~Terrain()
 
 void Terrain::OverrideSeaLevel(float& seaLevel)
 {
-#ifdef USE_CC0_ASSETS
+#if 1
+    if (m_forcedSeaLevel >= 0)
+        seaLevel = m_forcedSeaLevel;
+#elif defined(USE_CC0_ASSETS)
     seaLevel = 0.2f;
 #endif
 }

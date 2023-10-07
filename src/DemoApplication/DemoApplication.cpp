@@ -8,7 +8,7 @@
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
 #include "DemoApplication/UnitCube.h"
-#include "DemoApplication/IniRead.h"
+#include "System/ConfigFile.h"
 #include "RenderAPI/DeviceOptions.h"
 
 #ifdef ANDROID
@@ -68,7 +68,7 @@ void RenderApplication::LoadOptions(int& defaultSample)
 
     m_iniFilename = (FileSystem::GetTempPath() + gIniFilename);
 
-    IniRead reader(m_iniFilename.c_str());
+    ConfigFile reader(m_iniFilename.c_str());
     if (reader.SetSection("main"))
     {
         if (const char* value = reader.Get("sample"))
@@ -135,62 +135,10 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
 
         static void AddSample(const std::string& path, const std::string& name, std::vector<Sample>& outSamples)
         {
-            IniRead reader(name.c_str());
             Sample sample("");
 
-            for (const IniRead::Section& section : reader.GetSections())
+            if (sample.Load(path, name))
             {
-                if (section.m_name == "mesh")
-                {
-                    reader.SetSection(&section);
-                    if (const char* file = reader.Get("file"))
-                    {
-                        std::string pathedName = path + "/" + file;
-                        sample.m_filenames.push_back(pathedName);
-                    }
-                }
-            }
-
-            if (reader.SetSection("main") && sample.m_filenames.size())
-            {
-                if (const char* text = reader.Get("text"))
-                    sample.m_description = text;
-                else
-                    sample.m_description = name.substr(0, name.length() - strlen(".sample"));
-
-                if (const char* data = reader.Get("scale"))
-                    sample.m_scale = atof(data);
-
-                if (const char* data = reader.Get("ambient"))
-                    sample.m_ambient = atof(data);
-
-                if (const char* data = reader.Get("rot"))
-                {
-                    int n = sscanf_s(data, "%f,%f,%f", &sample.m_rot.x, &sample.m_rot.y, &sample.m_rot.z);
-                    assert(n == 3);
-                }
-
-                if (const char* data = reader.Get("zoom"))
-                    sample.m_zoom = atof(data);
-
-                if (char* data = const_cast<char*>(reader.Get("flags")))
-                {
-                    const char* delimit = ",";
-                    for (char* token = strtok(data, delimit); token; token = strtok(nullptr, delimit))
-                    {
-                        if (!strcmp(token, "NoLights"))
-                            sample.m_loadFlags |= ResourceParams::LoadFlags_NoLights;
-                        else
-                            assert(false);
-                    }
-                }
-
-                if (const char* data = reader.Get("sceneHasLights"))
-                    sample.m_sceneHasLights = !stricmp(data, "true");
-
-                if (const char* data = reader.Get("orbit"))
-                    sample.m_orbitCamera = !stricmp(data, "true");
-
                 outSamples.push_back(sample);
             }
         }
@@ -198,11 +146,11 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
 
     m_samples.clear();
 
-    {
-        Sample sample("terrain");
-        sample.m_terrainTest = true;
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("terrain");
+    //    sample.m_terrainTest = true;
+    //    m_samples.push_back(sample);
+    //}
 
 #ifdef ANDROID
     // it works, but is about 1 second per frame ;P
@@ -512,7 +460,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         WaterGraphNode* waterPass = nullptr;
         if (sample.m_terrainTest && m_options.m_terrainWater)
         {
-            waterPass = new WaterGraphNode(m_device, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
+            waterPass = new WaterGraphNode(m_device, sample.m_config, deviceSupportsClipDistance, UseGBufferOnlyHalfRes());
             m_graph->Setup_AddNode(waterPass);
         }
 
@@ -625,7 +573,9 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         bool orbitCamera = false;
         if (sample.m_terrainTest)
         {
-            #if 0 // debug texture to compare normals output vs a reference cube
+            #if 1
+            m_landscapeSceneObject = new LandscapeSceneObject(m_device, sample.m_config, waterPass, godRaysPass);
+            #elif 0 // debug texture to compare normals output vs a reference cube
             m_landscapeSceneObject = new LandscapeSceneObject(m_device, "flat.png", "seamask-blur-reduced.tga", waterPass, godRaysPass);
             #elif 1
             m_landscapeSceneObject = new LandscapeSceneObject(m_device, "0011-emergent-landscapes-blur-reduced.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);

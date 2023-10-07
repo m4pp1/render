@@ -14,11 +14,14 @@ class RasteriserState;
 struct ShaderCodeSetup;
 class PipelineState;
 class Material;
+class ConfigFile;
+
+struct WaterTextures;
 
 class WaterGraphNode : public GraphNode
 {
 public:
-    WaterGraphNode(Device* device, const bool hasReflectPass, const bool halfResolution);
+    WaterGraphNode(Device* device, const ConfigFile& config, const bool hasReflectPass, const bool halfResolution);
     ~WaterGraphNode();
 
 	void LandscapeUpdate(Device* device, const float dt, const glm::matrix& landscapeMatrix);
@@ -26,6 +29,11 @@ public:
     void SetSeaLevel(float seaLevel) { m_vertexCBCopy.m_seaLevel = seaLevel; }
     float GetSeaLevel() const { return m_vertexCBCopy.m_seaLevel; }
     const bool HasReflectPass() const { return m_hasReflectPass; }
+
+    struct BuilderConfig
+    {
+        std::string m_roughnessMask;
+    };
 
 protected:
     // Pass interface
@@ -131,6 +139,8 @@ private:
     VertexCB        m_vertexCBCopy;
     RefractionPixelCB         m_refractionPixelCBCopy;
     ReflectionPixelCB         m_reflectionPixelCBCopy;
+
+    BuilderConfig   m_builderConfig;
 
     glm::matrix     m_landscapeMatrix;
     bool            m_hasReflectPass;

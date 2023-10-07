@@ -6,10 +6,20 @@
 #include "System/FileSystem.h"
 #include <stdio.h>
 
-class IniRead
+class ConfigFile
 {
 public:
-    IniRead(const char* filename)
+    ConfigFile() 
+    {
+    }
+
+    ConfigFile(const char* filename)
+        : ConfigFile()
+    {
+        Load(filename);
+    }
+
+    void Load(const char* filename)
     {
         if (FILE* fin = fopen(filename, "rt"))
         {
@@ -39,6 +49,7 @@ public:
             if (section.m_name == reqSection)
             {
                 m_currSection = &section;
+                break;
             }
         }
 

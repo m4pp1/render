@@ -16,11 +16,13 @@ class IndexBuffer;
 //class ConstantBuffer;
 class Material;
 class PipelineState;
+class ConfigFile;
 
 class Terrain : public TweakClass
 {
 public:
-    Terrain(Device* device, const char* heightMap);
+    //Terrain(Device* device, const char* heightMap);
+    Terrain(Device* device, const ConfigFile& config);
     ~Terrain();
 
     void OverrideSeaLevel(float& seaLevel);
@@ -119,4 +121,5 @@ private:
     PixelCB         m_pixelCBCopy;
 
     float           m_seaLevel;
+    float           m_forcedSeaLevel = -1; // TODO: yes, this is very weird
 };
