@@ -55,9 +55,8 @@ WaterGraphNode::WaterGraphNode(Device* device, const ConfigFile& config/*, const
     // setup builderConfig, for attach time
     //
 
-    ConfigFile& nonConstConfig = const_cast<ConfigFile&>(config);
-    nonConstConfig.SetSection("water");
-    m_builderConfig.m_roughnessMask = nonConstConfig.Get("roughnessMask");
+    const ConfigFile::Section* waterSection = config.GetSection("water");
+    m_builderConfig.m_roughnessMask = waterSection->GetValue("roughnessMask");
 
     //
     // setup constant buffers

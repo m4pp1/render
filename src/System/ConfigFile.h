@@ -39,41 +39,6 @@ public:
         }
     }
 
-    // predictable interface
-    bool SetSection(const char* reqSection)
-    {
-        m_currSection = nullptr;
-
-        for (const Section& section : m_sections)
-        {
-            if (section.m_name == reqSection)
-            {
-                m_currSection = &section;
-                break;
-            }
-        }
-
-        return (m_currSection != nullptr);
-    }
-
-    const char* Get(const char* reqKey) const
-    {
-        if (m_currSection)
-        {
-            return m_currSection->GetValue(reqKey);
-        }
-
-        return nullptr;
-    }
-
-    void GetBool(const char* key, bool& flag) const
-    {
-        const char* value = Get(key);
-        if (value)
-            flag = atoi(value);
-    }
-
-    // suprise interface: it's conveneint to be able to have duplicate section names, so we need an iterator
     struct KeyValue;
     struct Section
     {
@@ -85,12 +50,30 @@ public:
             return nullptr;
         }
 
+        void GetBool(const char* key, bool& flag) const
+        {
+            const char* value = GetValue(key);
+            if (value)
+                flag = atoi(value);
+        }
+
         std::string m_name;
         std::vector<KeyValue> m_keys;
     };
 
-    const std::vector<Section> GetSections() { return m_sections; }
-    void SetSection(const Section* section) { m_currSection = section; }
+    const std::vector<Section> GetSections() const { return m_sections; }
+    const Section* GetSection(const char* reqSection) const
+    {
+        for (const Section& section : m_sections)
+        {
+            if (section.m_name == reqSection)
+            {
+                return &section;
+            }
+        }
+
+        return nullptr;
+    }
 
 private:
     bool SanitiseLine(char* line)

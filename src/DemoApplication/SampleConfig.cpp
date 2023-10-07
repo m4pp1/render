@@ -10,8 +10,7 @@ bool Sample::Load(const std::string& path, const std::string& name)
     {
         if (section.m_name == "mesh")
         {
-            m_config.SetSection(&section);
-            if (const char* file = m_config.Get("file"))
+            if (const char* file = section.GetValue("file"))
             {
                 std::string pathedName = path + "/" + file;
                 m_filenames.push_back(pathedName);
@@ -19,29 +18,29 @@ bool Sample::Load(const std::string& path, const std::string& name)
         }
     }
 
-    if (m_config.SetSection("main")/* && m_filenames.size()*/)
+    if (const ConfigFile::Section* main = m_config.GetSection("main"))
     {
-        if (const char* text = m_config.Get("text"))
+        if (const char* text = main->GetValue("text"))
             m_description = text;
         else
             m_description = name.substr(0, name.length() - strlen(".sample"));
 
-        if (const char* data = m_config.Get("scale"))
+        if (const char* data = main->GetValue("scale"))
             m_scale = atof(data);
 
-        if (const char* data = m_config.Get("ambient"))
+        if (const char* data = main->GetValue("ambient"))
             m_ambient = atof(data);
 
-        if (const char* data = m_config.Get("rot"))
+        if (const char* data = main->GetValue("rot"))
         {
             int n = sscanf_s(data, "%f,%f,%f", &m_rot.x, &m_rot.y, &m_rot.z);
             assert(n == 3);
         }
 
-        if (const char* data = m_config.Get("zoom"))
+        if (const char* data = main->GetValue("zoom"))
             m_zoom = atof(data);
 
-        if (char* data = const_cast<char*>(m_config.Get("flags")))
+        if (char* data = const_cast<char*>(main->GetValue("flags")))
         {
             const char* delimit = ",";
             for (char* token = strtok(data, delimit); token; token = strtok(nullptr, delimit))
@@ -53,13 +52,13 @@ bool Sample::Load(const std::string& path, const std::string& name)
             }
         }
 
-        if (const char* data = m_config.Get("sceneHasLights"))
+        if (const char* data = main->GetValue("sceneHasLights"))
             m_sceneHasLights = !stricmp(data, "true");
 
-        if (const char* data = m_config.Get("orbit"))
+        if (const char* data = main->GetValue("orbit"))
             m_orbitCamera = !stricmp(data, "true");
 
-        if (m_config.SetSection("landscape"))
+        if (m_config.GetSection("landscape"))
         {
             // remainder of loading will be done in LandscapeSceneObject
             m_terrainTest = true;

@@ -69,13 +69,13 @@ void RenderApplication::LoadOptions(int& defaultSample)
     m_iniFilename = (FileSystem::GetTempPath() + gIniFilename);
 
     ConfigFile reader(m_iniFilename.c_str());
-    if (reader.SetSection("main"))
+    if (const ConfigFile::Section* section = reader.GetSection("main"))
     {
-        if (const char* value = reader.Get("sample"))
+        if (const char* value = section->GetValue("sample"))
             m_chosenSample = atoi(value); // m_samples[] not populated yet, so don't validate now
 
         for (ApplicationOption& option : m_applicationOptions)
-            reader.GetBool(option.m_arg, option.m_state);
+            section->GetBool(option.m_arg, option.m_state);
 
         // for startup issues, hack options here
     }

@@ -169,9 +169,8 @@ const char* FragTextureName_Noise =         "g_colourTextureNoise";
 Terrain::Terrain(Device* device, const ConfigFile& config)
     : m_seaLevel(0)
 {
-    ConfigFile& nonConstConfig = const_cast<ConfigFile&>(config);
-    nonConstConfig.SetSection("landscape");
-    const char* heightMap = nonConstConfig.Get("heightmap");
+    const ConfigFile::Section* landscapeSection = config.GetSection("landscape");
+    const char* heightMap = landscapeSection->GetValue("heightmap");
 
     //
 
@@ -244,12 +243,10 @@ Terrain::Terrain(Device* device, const ConfigFile& config)
     std::vector<std::string> normalsFilenames;
 
     size_t layerIndex = 0;
-    for (const ConfigFile::Section& section : nonConstConfig.GetSections())
+    for (const ConfigFile::Section& section : config.GetSections())
     {
         if (section.m_name == "terrain.layer")
         {
-            nonConstConfig.SetSection(&section);
-
             diffuseFilenames.push_back(section.GetValue("diffuse"));
             normalsFilenames.push_back(section.GetValue("normals"));
             m_vertexCBCopy.m_textureTiling[layerIndex] = atof(section.GetValue("tiling"));
@@ -627,13 +624,12 @@ Terrain::Terrain(Device* device, const ConfigFile& config)
 #endif
 
 #if 1
-    nonConstConfig.SetSection("landscape");
-    if (const char* data = nonConstConfig.Get("startRock"))
+    if (const char* data = landscapeSection->GetValue("startRock"))
         m_pixelCBCopy.m_startRock = atof(data);
 
-    nonConstConfig.SetSection("water");
-    if (const char* data = nonConstConfig.Get("forcedSeaLevel"))
-        m_forcedSeaLevel = atof(data);
+    if (const ConfigFile::Section* waterSection = config.GetSection("water"))
+        if (const char* data = waterSection->GetValue("forcedSeaLevel"))
+            m_forcedSeaLevel = atof(data);
 #elif defined(USE_CC0_ASSETS)
     m_pixelCBCopy.m_startRock = 0.6f;
 #endif
