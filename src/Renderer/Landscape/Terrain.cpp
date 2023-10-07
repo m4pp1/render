@@ -166,6 +166,16 @@ const char* FragTextureName_Noise =         "g_colourTextureNoise";
     #define TERRAIN_TEXTURE_SUFFIX ".jpg"
 #endif
 
+void TryChangeToCompressedTexture(std::string& filename)
+{
+#ifdef USE_COMPRESSED_TEXTURES
+    size_t pos = filename.rfind(".");
+    std::string dds = filename.substr(0, pos + 1) + "dds";
+    if (FileSystem::Exists(dds))
+        filename = dds;
+#endif
+}
+
 Terrain::Terrain(Device* device, const ConfigFile& config)
     : m_seaLevel(0)
 {
@@ -184,8 +194,9 @@ Terrain::Terrain(Device* device, const ConfigFile& config)
     //FileSystem::PushCWD("terrain");
     MaterialTextureSetup mudSetup(FragTextureName_Noise);
 #if 1
-    const char* mudMask = landscapeSection->GetValue("mudMask");
-    mudSetup.Init(mudMask);
+    std::string mudMask = landscapeSection->GetValue("mudMask");
+    TryChangeToCompressedTexture(mudMask);
+    mudSetup.Init(mudMask.c_str());
 #elif defined USE_COMPRESSED_TEXTURES
     mudSetup.Init("mud.dds");
 #else
@@ -250,7 +261,10 @@ Terrain::Terrain(Device* device, const ConfigFile& config)
     {
         if (section.m_name == "terrain.layer")
         {
-            diffuseFilenames.push_back(section.GetValue("diffuse"));
+            std::string diffuse = section.GetValue("diffuse");
+            TryChangeToCompressedTexture(diffuse);
+            diffuseFilenames.push_back(diffuse);
+
             normalsFilenames.push_back(section.GetValue("normals"));
             m_vertexCBCopy.m_textureTiling[layerIndex] = atof(section.GetValue("tiling"));
 
