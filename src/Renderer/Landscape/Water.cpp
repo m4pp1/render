@@ -57,6 +57,17 @@ WaterGraphNode::WaterGraphNode(Device* device, const ConfigFile& config/*, const
 
     const ConfigFile::Section* waterSection = config.GetSection("water");
     m_builderConfig.m_roughnessMask = waterSection->GetValue("roughnessMask");
+    m_builderConfig.m_surface = waterSection->GetValue("surface");
+    if (const char* normalMaps = waterSection->GetValue("normalMaps"))
+    {
+        std::string normalMapsNonConst(normalMaps);
+        const char* delimit = ",";
+
+        for (char* token = strtok(const_cast<char*>(normalMapsNonConst.c_str()), delimit); token; token = strtok(nullptr, delimit))
+            m_builderConfig.m_normalMaps.push_back(token);
+    }
+    assert(m_builderConfig.m_normalMaps.size() == 2);
+    m_builderConfig.m_normalMap = waterSection->GetValue("normalMap");
 
     //
     // setup constant buffers
@@ -225,26 +236,20 @@ struct WaterTextures
     // TODO: this should be moved to reading from the config file, but since this is called at Attach time, we should save the data in a struct
     WaterTextures(GraphBuilder2::Builder& builder, WaterGraphNode::BuilderConfig& builderConfig)
     {
-        hWaterSurface = builder.CreateFileInput("terrain/seamless-water-texture-animation-design-ideas-1.png");
+        hWaterSurface = builder.CreateFileInput(builderConfig.m_surface.c_str());
         hRoughness = builder.CreateFileInput(builderConfig.m_roughnessMask.c_str()); // remember to specify forceLinear when using later!
 
+        std::vector<const char*> normalMaps;
         #ifdef WATER_USE_NORMAL_MAP_ARRAY
-        const char* normalMaps[] =
-        {
-            // from https://watersimulation.tumblr.com/post/115928250077/scrolling-normal-maps
-            // specifically: 
-            // - https://github.com/ludwigpe/WaterSimulation/blob/master/Assets/Materials/normalMaps/Windows-Live-Writer-Water-Rendering---Implementation_E983-clip_image004_2.png
-            // - https://github.com/ludwigpe/WaterSimulation/blob/master/Assets/Materials/normalMaps/Windows-Live-Writer-Water-Rendering---Implementation_E983-clip_image005_2.png
-            "terrain/water_normal_layer0.png",
-            "terrain/water_normal_layer1.png",
-        };
+        for (const std::string& file : builderConfig.m_normalMaps)
+            normalMaps.push_back(file.c_str());
         normalMapDefines = ",WATER_USE_NORMAL_MAP_ARRAY";
         #else
-        const char* normalMaps[] = { "terrain/water 0340normal.png" };
+        normalMaps.push_back(builderConfig.m_normalMap.c_str());
         normalMapDefines = "";
         #endif
 
-        hNormalMaps = builder.CreateFileArrayInput(normalMaps, ARRAY_SIZE(normalMaps)); // remember to specify forceLinear when using later!
+        hNormalMaps = builder.CreateFileArrayInput(normalMaps.data(), normalMaps.size()); // remember to specify forceLinear when using later!
     }
 
     void ApplyTo(GraphBuilder2::PassSetup& setup)

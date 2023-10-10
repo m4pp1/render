@@ -33,6 +33,9 @@ public:
     struct BuilderConfig
     {
         std::string m_roughnessMask;
+        std::string m_surface;
+        std::vector<std::string> m_normalMaps;
+        std::string m_normalMap;
     };
 
 protected:
