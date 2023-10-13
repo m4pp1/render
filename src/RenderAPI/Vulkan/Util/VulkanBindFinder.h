@@ -51,7 +51,7 @@ struct VulkanBindFinder
     {
         for (const VulkanShaderCode::Binding& bind : *m_bindings)
         {
-            if (bind.m_binding == binding && bind.m_type == descriptorType)
+            if (bind.m_binding == binding && (SpvReflectDescriptorType)bind.m_type == descriptorType) // see "dodgy" above
             {
                 return true;
             }

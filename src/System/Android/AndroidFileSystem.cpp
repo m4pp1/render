@@ -2,6 +2,7 @@
 #include "System/Android/AndroidFileSystem.h"
 #include <unistd.h>
 #include <sys/stat.h>
+#include <dirent.h>
 
 namespace FileSystem
 {
@@ -50,8 +51,7 @@ namespace FileSystem
 
     bool SetCWD(const std::string& path)
     {
-        std::string finalPath = g_appDataPath + path;
-        int status = chdir(finalPath.c_str());
+        int status = chdir(path.c_str());
         return (status == 0);
     }
 
@@ -113,5 +113,48 @@ namespace FileSystem
             return true;
 
         return false;
+    }
+
+    // well, posix-ish, see answers to
+    // https://stackoverflow.com/questions/23958040/checking-if-a-dir-entry-returned-by-readdir-is-a-directory-link-or-file-dent
+    class CPosixDirIter : public DirIter
+    {
+    public:
+        CPosixDirIter()
+                : DirIter()
+                , m_dirent(nullptr)
+        {
+            m_dir = opendir("./");
+            if (m_dir)
+                m_dirent = readdir(m_dir);
+        }
+
+        ~CPosixDirIter()
+        {
+            if (m_dir)
+                closedir(m_dir);
+        }
+
+        virtual bool Next(File& file) override
+        {
+            if (m_dirent == nullptr)
+                return false;
+
+            file.m_name = m_dirent->d_name;
+            file.m_isDir = (m_dirent->d_type == DT_DIR);
+
+            m_dirent = readdir(m_dir);
+
+            return true;
+        }
+
+    private:
+        DIR* m_dir;
+        dirent* m_dirent;
+    };
+
+    DirIter* CreateDirIter()
+    {
+        return new CPosixDirIter();
     }
 }

@@ -33,7 +33,7 @@ bool Sample::Load(const std::string& path, const std::string& name)
 
         if (const char* data = main->GetValue("rot"))
         {
-            int n = sscanf_s(data, "%f,%f,%f", &m_rot.x, &m_rot.y, &m_rot.z);
+            int n = sscanf(data, "%f,%f,%f", &m_rot.x, &m_rot.y, &m_rot.z);
             assert(n == 3);
         }
 
@@ -53,10 +53,10 @@ bool Sample::Load(const std::string& path, const std::string& name)
         }
 
         if (const char* data = main->GetValue("sceneHasLights"))
-            m_sceneHasLights = !stricmp(data, "true");
+            m_sceneHasLights = !_stricmp(data, "true");
 
         if (const char* data = main->GetValue("orbit"))
-            m_orbitCamera = !stricmp(data, "true");
+            m_orbitCamera = !_stricmp(data, "true");
 
         if (m_config.GetSection("landscape"))
         {

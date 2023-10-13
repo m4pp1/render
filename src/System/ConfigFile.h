@@ -8,6 +8,13 @@
 
 class ConfigFile
 {
+private:
+    struct KeyValue
+    {
+        std::string m_key;
+        std::string m_value;
+    };
+
 public:
     ConfigFile() 
     {
@@ -39,7 +46,6 @@ public:
         }
     }
 
-    struct KeyValue;
     struct Section
     {
         const char* GetValue(const char* reqKey) const
@@ -78,7 +84,12 @@ public:
 private:
     bool SanitiseLine(char* line)
     {
+#if 0 // on linux, opening "rt" on a crlf text file still gets both characters
         line[strlen(line) - 1] = 0;
+#else
+        for (size_t end = strlen(line); end > 0 && strchr("\r\n", line[end - 1]); --end)
+            line[end - 1] = 0;
+#endif
 
         if (char* comment = strchr(line, '#'))
             *comment = 0;
@@ -128,12 +139,5 @@ private:
             assert(false);
     }
 
-    struct KeyValue
-    {
-        std::string m_key;
-        std::string m_value;
-    };
-
     std::vector<Section> m_sections;
-    const Section* m_currSection = nullptr;
 };

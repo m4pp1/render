@@ -120,7 +120,8 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
                                 newPath = path + "/";
                             newPath += file.m_name;
 
-                            FileSystem::PushCWD(file.m_name);
+                            bool bOk = FileSystem::PushCWD(file.m_name);
+                            assert(bOk);
                             Visit(newPath, outSamples);
                             FileSystem::PopCWD();
                         }
