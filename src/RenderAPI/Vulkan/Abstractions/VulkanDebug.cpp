@@ -8,8 +8,10 @@
     #include "third_party/volk/volk.h"
 #endif
 
-//#define ALLOW_DEBUG_UTILS // seems DEBUG_REPORT is better in some cases (note: renderdoc uses ALLOW_DEBUG_UTILS)
+#define ALLOW_DEBUG_UTILS // seems DEBUG_REPORT is better in some cases (note: renderdoc uses ALLOW_DEBUG_UTILS)
 #define DEBUG_REPORT_DEBUG_BIT // if using DebugReport (instead of DebugUtils), add extreme debug bit (couldn't see an equivalent in DebugUtils)
+
+//#define REQUEST_DEBUG_MARKER_EVEN_IF_DEBUG_UTILS_PRESENT // think this is breaking nsight, it's a bit weird anyway
 
 #define DEBUG_LOG_EXTENSIONS
 
@@ -96,6 +98,14 @@ namespace VulkanDebug
             if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT))
                 assertm(false, "validation error, see above");
             #endif
+
+            if (messageSeverity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT))
+            {
+                Log("%s: %s\n",
+                    (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) ? "[INFO]" : "[VERB]",
+                    pCallbackData->pMessage);
+                pCallbackData = pCallbackData;
+            }
 
             return VK_FALSE;
         }
@@ -353,9 +363,11 @@ namespace VulkanDebug
             break;
         case LoggingType_DebugUtils:
             extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            #ifdef REQUEST_DEBUG_MARKER_EVEN_IF_DEBUG_UTILS_PRESENT // think this is breaking nsight
             // 1.3.239.0 fix: has started failing during creating physical device because we didn't request this during instance creation
             if (supportsDebugReport)
                 extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
+            #endif
             break;
         case LoggingType_DebugReport:
             extensions.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
@@ -404,6 +416,20 @@ namespace VulkanDebug
     {
         DebugMarker::g_foundLayer = false;
 
+        #if defined(ALLOW_DEBUG_UTILS) && !defined(REQUEST_DEBUG_MARKER_EVEN_IF_DEBUG_UTILS_PRESENT)
+        if (g_loggingType == LoggingType_DebugUtils)
+        {
+            // we've found DebugUtils (though we haven't run DebugUtils::DeviceInit() yet)
+            // ultimately
+            // - DebugUtils::g_setObjectNameFunc # VulkanDebug::SetObjectName() checks this first
+            // - DebugUtils::g_markerBeginFunc   # VulkanDebug::MarkerBegin() checks this first
+            // so adding the extension for debug marker (and running code later later in DebugMarker::DeviceInit()) is redundant
+            // and (as far as nsight is concerned) invalid.
+            // assert is just a sanity check they completed successfully, if not it's possibly legit we try debug marker
+            return;
+        }
+        #endif
+
         Log("Device extensions\n");
         uint32_t extCount = 0;
         vkEnumerateDeviceExtensionProperties(vkPhysicalDevice, nullptr, &extCount, nullptr);
@@ -432,7 +458,13 @@ namespace VulkanDebug
         g_device = vkDevice;
 
         if (g_loggingType == LoggingType_DebugUtils)
+        {
             DebugUtils::DeviceInit(vkDevice);
+
+            #if defined(ALLOW_DEBUG_UTILS) && !defined(REQUEST_DEBUG_MARKER_EVEN_IF_DEBUG_UTILS_PRESENT)
+            return;
+            #endif
+        }
 
         DebugMarker::DeviceInit(vkDevice);
     }

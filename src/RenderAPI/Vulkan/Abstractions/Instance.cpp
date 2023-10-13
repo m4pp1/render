@@ -18,11 +18,16 @@
 
 #ifdef _DEBUG
     // it may still not be supported, but at least request it
-    #define VULKAN_ALLOW_VALIDATION
+    #define VULKAN_ALLOW_VALIDATION // turn this off under nsight, afaics it's doing crazy jiggery-pokery to api calls
 #endif
 
 Instance::Instance()
-    : m_validationLayersEnabled(false)
+    : m_vkInstance(nullptr)
+    , m_validationLayersEnabled(false)
+{
+}
+
+void Instance::Init()
 {
     std::vector<const char*> requiredExtensions; // *instance* extensions
     std::vector<const char*> requiredLayers;
@@ -72,7 +77,7 @@ Instance::Instance()
     createInfo.ppEnabledLayerNames = requiredLayers.data();
 
 #ifdef VULKAN_ALLOW_VALIDATION
-    if (m_validationLayersEnabled)
+    if (m_validationLayersEnabled && validationFeatures.enabledValidationFeatureCount)
         createInfo.pNext = &validationFeatures;
 #endif
 

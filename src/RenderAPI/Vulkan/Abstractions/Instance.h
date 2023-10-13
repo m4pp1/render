@@ -8,7 +8,9 @@ public:
     Instance();
     ~Instance();
 
-    VkInstance Get() const { return m_vkInstance; }
+    void Init();
+
+    VkInstance Get() const { assert(m_vkInstance); return m_vkInstance; }
     bool ValidationLayersEnabled() const { return m_validationLayersEnabled; }
 
     static void GatherLayerProperties(std::vector<VkLayerProperties>& layerProperties);

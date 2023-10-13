@@ -261,6 +261,12 @@ int APIENTRY wWinMain(
 
     RedirectConsole();
 
+    if (!wcscmp(lpCmdLine, L"-wait"))
+    {
+        // while( !::IsDebuggerPresent() ) ::Sleep(100); // to avoid 100% CPU load
+        MessageBox(0, L"Press OK to continue", L"-wait parameter supplied", MB_OK);
+    }
+
     // Initialize global strings
     int ok;
     ok = LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);    assert(ok);

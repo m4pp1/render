@@ -119,14 +119,14 @@ VkPhysicalDevice PhysicalDevice::Find(VkInstance vkInstance, VkSurfaceKHR vkSurf
             case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:      // atm: windows
             case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:    // atm: android
             case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU:       // android virtual device
-                Log("- valid deviceType, checking valid formats and present modes");
+                Log("- valid deviceType, checking valid formats and present modes\n");
                 if (swapChainSupport.ValidFormatsAndPresentModes())
                 {
                     vkRetPhysicalDevice = vkPhysicalDevice;
                 }
                 break;
             default:
-                Log("- skipping deviceType");
+                Log("- skipping deviceType\n");
                 break;
         }
     }

@@ -125,10 +125,18 @@ void Vulkan::WhitelistValidationErrors()
     // [FIXME] afaics i got the oneShot logic round the wrong way in CommandBuffer::Begin(); reversed
     VulkanDebug::WhitelistValidationError(0xe879dad4, "UNASSIGNED-BestPractices-vkBeginCommandBuffer-simultaneous-use");
 #endif
+
+#if 0
+    // AFAICS only required if we couldn't enable VK_KHR_MAINTENANCE_4_EXTENSION_NAME
+    VulkanDebug::WhitelistValidationError(0x0609a13b, "UNASSIGNED-CoreValidation-Shader-OutputNotConsumed");
+#endif
 }
 
 void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SRGBFlags srgbFlags)
 {
+    Log("[VULKAN-INIT] Instance::Instance()\n");
+    m_instance.Init();
+
     m_setupParam = setupParam;
     m_supportsSingleLightPushConstants = false;
     m_isRecording = false;
@@ -136,9 +144,13 @@ void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SR
 
     m_windowSurface.Init(&m_instance, setupParam);
 
+    Log("[VULKAN-INIT] PhysicalDevice::Find()\n");
     m_foundPhysicalDevice = PhysicalDevice::Find(m_instance.Get(), m_windowSurface.Get());
     vkGetPhysicalDeviceProperties(m_foundPhysicalDevice, &m_physicalDeviceProperties);
+
+    Log("[VULKAN-INIT] LogicalDevice::Init()\n");
     m_logicalDevice.Init(gVulkan.m_foundPhysicalDevice, &m_windowSurface, srgbFlags, m_instance.ValidationLayersEnabled());
+
     DeferredDestroy::Init(&m_logicalDevice, m_foundPhysicalDevice);
 
     InitQueryPool();
