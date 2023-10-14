@@ -13,6 +13,95 @@
 
 const size_t MaxTempAttachments = 8; // arbitrary number, just need a fixed size array
 
+// graphviz is https://graphviz.org/
+// or just paste results to: https://sketchviz.com/new
+class GraphViz
+{
+public:
+    void Start()
+    {
+        Log("digraph G {\n");
+        Log("\tgraph [style = filled; color = lightgrey]\n");
+        Log("\tnode [style = filled; color = lightblue]\n");
+        Log("\tedge [color = purple]\n");
+        Log("\t\n");
+    }
+
+    void Open(GraphNode* pass)
+    {
+        const std::string name = pass->GetName();
+
+        Log("\tsubgraph cluster_%s {\n", GraphVizify(name).c_str());
+        Log("\t\tlabel=\"*%s*\";\n", GraphVizify(name).c_str());
+
+        m_lastName = name;
+    }
+
+    void AddInput(
+        const GraphPass* prevPass, const GraphPass* currPass,
+        const Attachment* attachment, const int m, const int a,
+        const TextureLayout oldLayout, const TextureLayout newLayout)
+    {
+        m_anyAdded = true;
+
+        std::string subresourceName = attachment->m_name;
+        if (attachment->m_numMips > 1)
+            subresourceName += std::string("_mip") + std::to_string(m);
+        if (attachment->m_numLayers > 1)
+            subresourceName += std::string("_layer") + std::to_string(a);
+
+        std::string oldColor = TextureLayoutToColor(oldLayout);
+        std::string newColor = TextureLayoutToColor(newLayout);
+
+        Log("\t\t%s -> %s [label=\"%s\" color=\"%s;0.5:%s\"];\n",
+            GraphVizify(prevPass->m_name).c_str(),
+            GraphVizify(currPass->m_name).c_str(),
+            GraphVizify(subresourceName).c_str(),
+            oldColor.c_str(),
+            newColor.c_str(),
+            m, a);
+    }
+
+    void Close()
+    {
+        if (m_anyAdded == false)
+            Log("\t\t%s;\n", GraphVizify(m_lastName).c_str());
+
+        Log("\t};\n");
+    }
+
+    void Stop()
+    {
+        Log("}\n");
+    }
+
+private:
+    std::string GraphVizify(const std::string& input)
+    {
+        std::string output = input;
+        for (char* c = const_cast<char*>(output.c_str()); *c; c++)
+            if (*c == ' ' || *c == '-')
+                *c = '_';
+        return output;
+    }
+
+    std::string TextureLayoutToColor(const TextureLayout layout)
+    {
+        switch (layout)
+        {
+        case num_TextureLayout:         return "black";
+        case TextureLayout_Read:        return "green";
+        case TextureLayout_Write:       return "red";
+        case TextureLayout_ReadWrite:   return "blue";
+        }
+        assert(false);
+        return "orange";
+    }
+
+    bool m_anyAdded = false;
+    std::string m_lastName;
+};
+
 Graph::Graph(const ResourceName& name, const bool halfResGBufferHack)
     : m_attached(false)
     , m_halfResGBufferHack(halfResGBufferHack)
@@ -465,41 +554,13 @@ const GraphPass* FindPassContainingAttachmentRef(const std::vector<GraphPass*>& 
     return nullptr;
 }
 
-std::string GraphVizify(const std::string& input)
-{
-    std::string output = input;
-    for (char* c = const_cast<char*>(output.c_str()); *c; c++)
-        if (*c == ' ' || *c == '-')
-            *c = '_';
-    return output;
-}
-
-std::string TextureLayoutToColor(const TextureLayout layout)
-{
-    switch (layout)
-    {
-    case num_TextureLayout:         return "black";
-    case TextureLayout_Read:        return "green";
-    case TextureLayout_Write:       return "red";
-    case TextureLayout_ReadWrite:   return "blue";
-    }
-    assert(false);
-    return "orange";
-}
-
 void Graph::Attach_SetNextLayoutsFromNeedLayouts()
 {
     static bool dumpGraphViz = true;
+    GraphViz gv;
+
     if (dumpGraphViz)
-    {
-        // graphviz is https://graphviz.org/
-        // or just paste results to: https://sketchviz.com/new
-        Log("digraph G {\n");
-        Log("\tgraph [style = filled; color = lightgrey]\n");
-        Log("\tnode [style = filled; color = lightblue]\n");
-        Log("\tedge [color = purple]\n");
-        Log("\t\n");
-    }
+        gv.Start();
 
     // reset AttachmentRef state
     for (GraphPass* pass : m_passes)
@@ -526,7 +587,6 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
     attachmentStates.resize(m_attachments.size() + m_tempAttachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
     GraphPass* lastPass = nullptr;
-    int numInputs = 0;
     for (GraphPass* pass : m_passes)
     {
         GraphNode* currOwner = pass->m_ownerNode;
@@ -535,14 +595,9 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
         if (dumpGraphViz && currOwner != lastOwner)
         {
             if (lastOwner)
-            {
-                if (numInputs == 0)
-                    Log("\t\t%s;\n", GraphVizify(lastOwner->m_name).c_str());
+                gv.Close();
 
-                Log("\t};\n");
-            }
-            Log("\tsubgraph cluster_%s {\n", GraphVizify(currOwner->m_name).c_str());
-            Log("\t\tlabel=\"*%s*\";\n", GraphVizify(currOwner->m_name).c_str());
+            gv.Open(currOwner);
         }
 
         // skip anything disabled
@@ -624,23 +679,10 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
                             if (dumpGraphViz)
                             {
                                 const GraphPass* sourcePass = FindPassContainingAttachmentRef(m_passes, lastAttachmentToAccessSubresource);
-                                std::string subresourceName = attachment->m_name;
-                                if (attachment->m_numMips > 1)
-                                    subresourceName += std::string("_mip") + std::to_string(m);
-                                if (attachment->m_numLayers > 1)
-                                    subresourceName += std::string("_layer") + std::to_string(a);
-
-                                std::string oldColor = TextureLayoutToColor(lastAttachmentToAccessSubresource->m_needLayout);
-                                std::string newColor = TextureLayoutToColor(ref->m_needLayout);
-
-                                Log("\t\t%s -> %s [label=\"%s\" color=\"%s;0.5:%s\"];\n",
-                                    GraphVizify(sourcePass->m_name).c_str(),
-                                    GraphVizify(pass->m_name).c_str(),
-                                    GraphVizify(subresourceName).c_str(),
-                                    oldColor.c_str(),
-                                    newColor.c_str(),
-                                    m, a);
-                                numInputs++;
+                                gv.AddInput(
+                                    sourcePass, pass,
+                                    attachment, m, a,
+                                    lastAttachmentToAccessSubresource->m_needLayout, ref->m_needLayout);
                             }
                         }
 
@@ -665,7 +707,7 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
     }
 
     if (dumpGraphViz && lastPass)
-        Log("\t}\n"); // TODO: clunky copy
+        gv.Close();
 
     // set sensible defaults for anything we didn't re-reference
     for (GraphPass* pass : m_passes)
@@ -697,7 +739,7 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
 
     if (dumpGraphViz)
     {
-        Log("}\n");
+        gv.Stop();
         dumpGraphViz = false;
     }
 }
