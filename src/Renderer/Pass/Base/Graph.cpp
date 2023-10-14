@@ -455,8 +455,52 @@ int FindAttachmentInArray(const std::vector<Attachment*>& attachments, const Att
     return -1;
 }
 
+const GraphPass* FindPassContainingAttachmentRef(const std::vector<GraphPass*>& passes, const AttachmentRef* attachmentRef)
+{
+    for (const GraphPass* pass : passes)
+        for (int ari = 0; ari < pass->m_numAttachmentRefsIncludingTemps; ++ari)
+            if (&pass->m_attachmentRefs[ari] == attachmentRef)
+                return pass;
+    
+    return nullptr;
+}
+
+std::string GraphVizify(const std::string& input)
+{
+    std::string output = input;
+    for (char* c = const_cast<char*>(output.c_str()); *c; c++)
+        if (*c == ' ' || *c == '-')
+            *c = '_';
+    return output;
+}
+
+std::string TextureLayoutToColor(const TextureLayout layout)
+{
+    switch (layout)
+    {
+    case num_TextureLayout:         return "black";
+    case TextureLayout_Read:        return "green";
+    case TextureLayout_Write:       return "red";
+    case TextureLayout_ReadWrite:   return "blue";
+    }
+    assert(false);
+    return "orange";
+}
+
 void Graph::Attach_SetNextLayoutsFromNeedLayouts()
 {
+    static bool dumpGraphViz = true;
+    if (dumpGraphViz)
+    {
+        // graphviz is https://graphviz.org/
+        // or just paste results to: https://sketchviz.com/new
+        Log("digraph G {\n");
+        Log("\tgraph [style = filled; color = lightgrey]\n");
+        Log("\tnode [style = filled; color = lightblue]\n");
+        Log("\tedge [color = purple]\n");
+        Log("\t\n");
+    }
+
     // reset AttachmentRef state
     for (GraphPass* pass : m_passes)
     {
@@ -481,102 +525,147 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
     std::vector<AttachmentState> attachmentStates;
     attachmentStates.resize(m_attachments.size() + m_tempAttachments.size()); // TODO: this can just be a vector<AttachmentRef> (with clearing)
 
+    GraphPass* lastPass = nullptr;
+    int numInputs = 0;
     for (GraphPass* pass : m_passes)
     {
+        GraphNode* currOwner = pass->m_ownerNode;
+        GraphNode* lastOwner = lastPass ? lastPass->m_ownerNode : nullptr;
+
+        if (dumpGraphViz && currOwner != lastOwner)
+        {
+            if (lastOwner)
+            {
+                if (numInputs == 0)
+                    Log("\t\t%s;\n", GraphVizify(lastOwner->m_name).c_str());
+
+                Log("\t};\n");
+            }
+            Log("\tsubgraph cluster_%s {\n", GraphVizify(currOwner->m_name).c_str());
+            Log("\t\tlabel=\"*%s*\";\n", GraphVizify(currOwner->m_name).c_str());
+        }
+
         // skip anything disabled
-        if (pass->m_isEnabled == false)
-            continue;
-
-        if (pass->m_name == "debug")
-            printf("plap\n");
-
-        // calculate m_needLayout
-        for (AttachmentRef* ref : pass->m_outputs)
+        if (pass->m_isEnabled)
         {
-            ref->m_needLayout = TextureLayout_Write;
-        }
+            if (pass->m_name == "debug")
+                printf("plap\n");
 
-        for (AttachmentRef* ref : pass->m_passInputs)
-        {
-            if (ref->m_needLayout == TextureLayout_Write)
+            // calculate m_needLayout
+            for (AttachmentRef* ref : pass->m_outputs)
             {
-                assertm(ref->m_attachment->IsDepth(), "ReadWrite operations only supported on depthstencil textures");
-                ref->m_needLayout = TextureLayout_ReadWrite;
+                ref->m_needLayout = TextureLayout_Write;
             }
-            else
-            {
-                assert(ref->m_needLayout == num_TextureLayout);
-                ref->m_needLayout = TextureLayout_Read;
-            }
-        }
 
-        // for subresources we accessed, set their previous usage's m_nextLayout
-        for(size_t i = 0; i < pass->m_numAttachmentRefsIncludingTemps; ++i)
-        {
-            AttachmentRef* ref = &pass->m_attachmentRefs[i];
-
-            // find out which attachment index it is
-            Attachment* attachment = ref->m_attachment;
-            int attachmentIndex = -1;
-            if ((ref->m_flags & AttachmentRef::Flag_IsTempAttachment) == 0)
+            for (AttachmentRef* ref : pass->m_passInputs)
             {
-                attachmentIndex = FindAttachmentInArray(m_attachments, attachment);
-            }
-            else
-            {
-                for (int ai = 0; ai < m_tempAttachments.size(); ++ai)
+                if (ref->m_needLayout == TextureLayout_Write)
                 {
-                    if (&m_tempAttachments[ai] == attachment)
-                    {
-                        attachmentIndex = ai + (int)m_attachments.size();
-                    }
+                    assertm(ref->m_attachment->IsDepth(), "ReadWrite operations only supported on depthstencil textures");
+                    ref->m_needLayout = TextureLayout_ReadWrite;
+                }
+                else
+                {
+                    assert(ref->m_needLayout == num_TextureLayout);
+                    ref->m_needLayout = TextureLayout_Read;
                 }
             }
-            assert(attachmentIndex != -1);
-            AttachmentState* attachmentState = &attachmentStates[attachmentIndex];
 
-            // gather the subresource range
-            uint32_t baseMip, numMips, baseLayer, numLayers;
-            ref->m_viewData.ParseToRange(ref->m_attachment->m_numMips, ref->m_attachment->m_numLayers, baseMip, numMips, baseLayer, numLayers);
-
-            // iterate over subresources
-            int savedIsFirstReference = -1;
-            for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
+            // for subresources we accessed, set their previous usage's m_nextLayout
+            for (size_t i = 0; i < pass->m_numAttachmentRefsIncludingTemps; ++i)
             {
-                for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)
-                {
-                    // find the previous reference to this subresource
-                    AttachmentRef* lastAttachmentToAccessSubresource = attachmentState->m_lastRef[m][a];
-                    int isFirstReference = (lastAttachmentToAccessSubresource == nullptr) ? 1 : 0;
+                AttachmentRef* ref = &pass->m_attachmentRefs[i];
 
-                    if (!isFirstReference)
+                // find out which attachment index it is
+                Attachment* attachment = ref->m_attachment;
+                int attachmentIndex = -1;
+                if ((ref->m_flags & AttachmentRef::Flag_IsTempAttachment) == 0)
+                {
+                    attachmentIndex = FindAttachmentInArray(m_attachments, attachment);
+                }
+                else
+                {
+                    for (int ai = 0; ai < m_tempAttachments.size(); ++ai)
                     {
-                        // update it's nextLayout, if possible
-                        TextureLayout oldNextLayout = lastAttachmentToAccessSubresource->m_nextLayout;
-                        if (oldNextLayout == num_TextureLayout)
-                            lastAttachmentToAccessSubresource->m_nextLayout = ref->m_needLayout; // not referenced before
-                        else if (oldNextLayout == ref->m_needLayout)
-                            ; // previous nextLayout was same as ours, no point updating
+                        if (&m_tempAttachments[ai] == attachment)
+                        {
+                            attachmentIndex = ai + (int)m_attachments.size();
+                        }
+                    }
+                }
+                assert(attachmentIndex != -1);
+                AttachmentState* attachmentState = &attachmentStates[attachmentIndex];
+
+                // gather the subresource range
+                uint32_t baseMip, numMips, baseLayer, numLayers;
+                ref->m_viewData.ParseToRange(attachment->m_numMips, attachment->m_numLayers, baseMip, numMips, baseLayer, numLayers);
+
+                // iterate over subresources
+                int savedIsFirstReference = -1;
+                for (uint32_t m = baseMip; m < baseMip + numMips; ++m)
+                {
+                    for (uint32_t a = baseLayer; a < baseLayer + numLayers; ++a)
+                    {
+                        // find the previous reference to this subresource
+                        AttachmentRef* lastAttachmentToAccessSubresource = attachmentState->m_lastRef[m][a];
+                        int isFirstReference = (lastAttachmentToAccessSubresource == nullptr) ? 1 : 0;
+
+                        if (!isFirstReference)
+                        {
+                            // update it's nextLayout, if possible
+                            TextureLayout oldNextLayout = lastAttachmentToAccessSubresource->m_nextLayout;
+                            if (oldNextLayout == num_TextureLayout)
+                                lastAttachmentToAccessSubresource->m_nextLayout = ref->m_needLayout; // not referenced before
+                            else if (oldNextLayout == ref->m_needLayout)
+                                ; // previous nextLayout was same as ours, no point updating
+                            else
+                                assertm(false, "attachment's nextLayout could not be trivially updated");
+
+                            if (dumpGraphViz)
+                            {
+                                const GraphPass* sourcePass = FindPassContainingAttachmentRef(m_passes, lastAttachmentToAccessSubresource);
+                                std::string subresourceName = attachment->m_name;
+                                if (attachment->m_numMips > 1)
+                                    subresourceName += std::string("_mip") + std::to_string(m);
+                                if (attachment->m_numLayers > 1)
+                                    subresourceName += std::string("_layer") + std::to_string(a);
+
+                                std::string oldColor = TextureLayoutToColor(lastAttachmentToAccessSubresource->m_needLayout);
+                                std::string newColor = TextureLayoutToColor(ref->m_needLayout);
+
+                                Log("\t\t%s -> %s [label=\"%s\" color=\"%s;0.5:%s\"];\n",
+                                    GraphVizify(sourcePass->m_name).c_str(),
+                                    GraphVizify(pass->m_name).c_str(),
+                                    GraphVizify(subresourceName).c_str(),
+                                    oldColor.c_str(),
+                                    newColor.c_str(),
+                                    m, a);
+                                numInputs++;
+                            }
+                        }
+
+                        // when appropriate, set Flag_IsFirstReference (so we know to be be LAYOUT_UNDEFINED)
+                        if (savedIsFirstReference == -1)
+                            savedIsFirstReference = (int)isFirstReference;
                         else
-                            assertm(false, "attachment's nextLayout could not be trivially updated");
+                            assertm(savedIsFirstReference == isFirstReference, "isFirstReference is inconsistent for range of subresources");
+
+                        if (isFirstReference)
+                            ref->m_flags |= AttachmentRef::Flag_IsFirstReference;
+
+                        // finally, update the m_lastRef
+                        assert(m < TextureViewData::MaxMips&& a < TextureViewData::MaxLayers);
+                        attachmentState->m_lastRef[m][a] = ref;
                     }
-
-                    // when appropriate, set Flag_IsFirstReference (so we know to be be LAYOUT_UNDEFINED)
-                    if (savedIsFirstReference == -1)
-                        savedIsFirstReference = (int)isFirstReference;
-                    else
-                        assertm(savedIsFirstReference == isFirstReference, "isFirstReference is inconsistent for range of subresources");
-                    
-                    if (isFirstReference)
-                        ref->m_flags |= AttachmentRef::Flag_IsFirstReference;
-
-                    // finally, update the m_lastRef
-                    assert(m < TextureViewData::MaxMips && a < TextureViewData::MaxLayers);
-                    attachmentState->m_lastRef[m][a] = ref;
                 }
             }
         }
+
+        lastPass = pass;
     }
+
+    if (dumpGraphViz && lastPass)
+        Log("\t}\n"); // TODO: clunky copy
 
     // set sensible defaults for anything we didn't re-reference
     for (GraphPass* pass : m_passes)
@@ -604,6 +693,12 @@ void Graph::Attach_SetNextLayoutsFromNeedLayouts()
                 #endif
             }
         }
+    }
+
+    if (dumpGraphViz)
+    {
+        Log("}\n");
+        dumpGraphViz = false;
     }
 }
 
