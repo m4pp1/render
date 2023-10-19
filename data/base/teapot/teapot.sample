@@ -1,0 +1,10 @@
+# downloaded from https://sketchfab.com/3d-models/the-utah-teapot-1092c2832df14099807f66c8b792374d#download
+# listed as cc0 attribution
+# i think this is as close as i'm going to get to a free model :S
+
+[main]
+text=utah teapot
+scale=0.01
+
+[mesh]
+file=teapot.obj
