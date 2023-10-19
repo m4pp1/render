@@ -106,6 +106,9 @@ namespace DebugQuad
             texSetup.m_viewData.m_mipIndex = 0;
             texSetup.m_viewData.m_flags |= TextureViewData::Flag_Force2D;
             texSetup.m_existingTexture = quad.texture;
+            texSetup.m_sampler.m_interpolate = false;
+            texSetup.m_sampler.m_uAddressing = TextureSamplerSetup::Addressing_Clamp;
+            texSetup.m_sampler.m_vAddressing = TextureSamplerSetup::Addressing_Clamp;
             GenericMaterialSetup matSetup;
             matSetup.m_name = "DebugQuad";
             matSetup.SetTexture(ShaderType_Frag, texSetup);
