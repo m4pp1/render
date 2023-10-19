@@ -383,6 +383,13 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
 
     //colour.rg = dir;
 
-    // TODO: only works in forward rendering
+#ifdef DEFERRED_LIGHTING
+    // clearly this isn't proper implementation, i just want this to not craash in deferred
+    float3 vNormal = float3(0, 0, 1);
+    Output.diffuseColour = float4(1, 1, 1, 1);
+    Output.specularColour = float4(0, 0, 0, PackSpecPower(1));
+    Output.normal = PackNormal(vNormal);
+#else
     Output.finalColour = colour;
+#endif
 }
