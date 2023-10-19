@@ -86,7 +86,7 @@ void GodRaysGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder
     GraphBuilder2::ResourceHandle hSource = builderParams.GetSource();
     GraphBuilder2::ResourceHandle hDepth = builderParams.GetDepth();
 
-    GraphBuilder2::ResourceHandle hGlow = builder.CreateFileInput("Glow.png");
+    GraphBuilder2::ResourceHandle hGlow = builder.CreateFileInput("base/Glow.png");
 
     #ifdef GODRAYS_LEGACY
     GraphBuilder2::ResourceHandle hGlowMaskedByStencil = builder.CreateColourOutput("GodRaysOcclusion", 1, 1, DeviceRenderTargetFormat_R_U8_Linear);

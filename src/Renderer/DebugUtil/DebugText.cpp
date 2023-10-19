@@ -54,9 +54,9 @@ namespace DebugText
         #if 0
         textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
         #elif 1
-        textureSetup.Init("mappy.bmp");
+        textureSetup.Init("base/mappy.bmp");
         #else
-        textureSetup.Init("font_fixed.png"); // see font_fixed.txt for attribution
+        textureSetup.Init("base/font_fixed.png"); // see font_fixed.txt for attribution
         #endif
         textureSetup.m_uvChannel = 0;
         textureSetup.m_sampler.m_interpolate = false;

@@ -10,7 +10,7 @@
 #include "RenderAPI/Core/Manager/TextureManager.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 
-const char* SSAOGraphNode::g_randomTextureFilename = "RandomNormal.jpg";
+const char* SSAOGraphNode::g_randomTextureFilename = "base/RandomNormal.jpg";
 
 #define SSAO_DOWNSCALE
 

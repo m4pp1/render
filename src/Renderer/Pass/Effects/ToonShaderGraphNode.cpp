@@ -31,7 +31,7 @@ void ToonShaderGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuil
     GraphBuilder2::ResourceHandle hNormal  = builderParams.GetSceneAlias(GraphBuilder2::Scene::Main, GraphBuilder2::SceneOutput::DeferredNormals);
     GraphBuilder2::ResourceHandle hDepth   = builderParams.GetDepth();
 
-    GraphBuilder2::ResourceHandle hLuma = builder.CreateFileInput("ToonLum.bmp");
+    GraphBuilder2::ResourceHandle hLuma = builder.CreateFileInput("base/ToonLum.bmp");
 
     GraphBuilder2::ResourceHandle hShadingOutput = builder.CreateColourOutput("toonShadingOutput", 1, 1);
     GraphBuilder2::ResourceHandle hOutlineOutput = builder.CreateColourOutput("toonOutlineOutput", 1, 1);

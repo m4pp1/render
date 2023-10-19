@@ -71,7 +71,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
 #else
         GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
         #if 0//def DEBUG_SKY
-        texSetup.Init("rgGradient.png");
+        texSetup.Init("base/rgGradient.png");
         #else
         texSetup.Init("terrain/sky_daytime_blue.jpg"); // TODO_HARDCODE
         #endif

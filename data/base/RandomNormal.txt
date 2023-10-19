@@ -1,0 +1,1 @@
+taken from https://www.gamedev.net/articles/programming/graphics/a-simple-and-practical-approach-to-ssao-r2753/

@@ -90,7 +90,7 @@ Texture* ProcessBitmapTexture(struct LoadContext& ctx, int savePos)
 
 #ifdef ANDROID // no compressed texture support, so just load anything
     TextureSetup textureSetup;
-    std::string dummyFilename = FileSystem::GetAppDataPath() + "texture.jpg";
+    std::string dummyFilename = FileSystem::GetAppDataPath() + "base/default.png";
     textureSetup.Init(dummyFilename.c_str());
     Texture* texture = TextureManager::Load(textureSetup);
     return texture;

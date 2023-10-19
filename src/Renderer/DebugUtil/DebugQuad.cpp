@@ -34,7 +34,7 @@ namespace DebugQuad
     {
         // template material setup, so we can configure the [vert|frag]Setup
         GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
-        texSetup.Init("RandomNormal.jpg");
+        texSetup.Init("base/RandomNormal.jpg");
         GenericMaterialSetup matSetup;
         matSetup.m_name = "DebugQuad";
         matSetup.SetTexture(ShaderType_Frag, texSetup);
