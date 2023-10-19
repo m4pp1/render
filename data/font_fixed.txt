@@ -1,0 +1,8 @@
+cc0 font by darkrose from https://opengameart.org/content/8x8-ascii-bitmap-font-with-c-source
+uses character offset fix from Baŝto (same thread)
+recommended cc0 link afaics: https://creativecommons.org/licenses/by-sa/3.0/
+
+my changes
+- added alpha channel
+- canvas height increased to 128
+- are also cc0, help yourself
