@@ -10,17 +10,21 @@
 //#include "RenderAPI/Base/Material/MaterialSetup.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "RenderAPI/Device.h"
+#include "System/ConfigFile.h"
 
 #define TEXTURE
 
 const int WorldSteps = 6;
 const float CubeScale = 50.0f;
 
-World::World(Device* device)
+World::World(Device* device, const ConfigFile& config)
 	: m_sphere(nullptr)
 	, m_cube(nullptr)
 {
 	SetName("World");
+
+	const ConfigFile::Section* worldSection = config.GetSection("world");
+	const char* heightMap = worldSection->GetValue("heightmap");
 
 	RasteriserStateSetup rsSetup;
 	rsSetup.m_cullMode = CullMode_Front;
@@ -36,7 +40,7 @@ World::World(Device* device)
 #ifdef TEXTURE
 	MaterialTextureSetup texSetup("g_diffuseTexture");
 	//texSetup.Init("ibmcgafont.tga");
-	texSetup.Init("terrain/0011-emergent-landscapes-blur-reduced.jpg");
+	texSetup.Init(heightMap);
 
 	matSetup.SetTexture(ShaderType_Frag, texSetup);
 #else

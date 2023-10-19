@@ -277,3 +277,6 @@ third_party/third_party.sln
 ALL_BUILD.vcxproj*
 INSTALL.vcxproj*
 ZERO_CHECK.vcxproj*
+
+# testing exclusions (soon!)
+#data/samples/

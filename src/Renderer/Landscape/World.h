@@ -7,11 +7,12 @@ class Device;
 class Scene;
 class UnitSphere;
 class UnitCube;
+class ConfigFile;
 
 class World : public SceneObject, public TweakClass
 {
 public:
-	World(Device* device);
+	World(Device* device, const ConfigFile& config);
 	~World();
 
 	void Update(Scene* scene, float dt) override {}

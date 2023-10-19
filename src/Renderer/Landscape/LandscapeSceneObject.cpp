@@ -23,6 +23,7 @@
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Device.h"
 #include "System/FileSystem.h"
+#include "System/ConfigFile.h"
 #include "Maths/MiscGLM.h"
 #include "contrib/glm/gtx/intersect.hpp" // or glm/ext.hpp
 
@@ -52,6 +53,10 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
 {
 	SetName("Landscape");
     m_bounds.SetNull();
+
+    //
+    const ConfigFile::Section* landscapeSection = config.GetSection("landscape");
+    const char* sunFilename = landscapeSection->GetValue("sun");
 
     //
     m_sceneRenderPassMask =
@@ -145,7 +150,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
         matSetup.m_name = "Sun";
 
         GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
-        texSetup.Init("terrain/sun.jpg"); // TODO_HARDCODE
+        texSetup.Init(sunFilename);
 
         matSetup.SetTexture(ShaderType_Frag, texSetup);
         matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);

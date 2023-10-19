@@ -113,7 +113,7 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
 
                     if (file.m_isDir)
                     {
-                        if (file.m_name != "." && file.m_name != "..") // windows-only?
+                        if (file.m_name[0] != '.') // skip . and .., but also skips .git
                         {
                             std::string newPath;
                             if (path.length())
@@ -156,11 +156,11 @@ void RenderApplication::GatherSamples(std::vector<std::string>& samples, int& de
 #ifdef ANDROID
     // it works, but is about 1 second per frame ;P
 #else
-    {
-        Sample sample("world");
-        sample.m_worldTest = true;
-        m_samples.push_back(sample);
-    }
+    //{
+    //    Sample sample("world");
+    //    sample.m_worldTest = true;
+    //    m_samples.push_back(sample);
+    //}
 #endif
 
     RecursiveWalker::Visit("", m_samples);
@@ -590,11 +590,11 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
             m_scene->AddObject(m_landscapeSceneObject);
 
-            m_cullables = new PlaceholderCullableObjects(*m_scene);
+            m_cullables = new PlaceholderCullableObjects(*m_scene, sample.m_config);
         }
         else if (sample.m_worldTest)
         {
-            m_world = new World(m_device);
+            m_world = new World(m_device, sample.m_config);
             m_scene->AddObject(m_world);
 
             m_sceneCentre = glm::vec3(0);

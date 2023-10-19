@@ -64,6 +64,11 @@ bool Sample::Load(const std::string& path, const std::string& name)
             m_terrainTest = true;
         }
 
+        if (m_config.GetSection("world"))
+        {
+            m_worldTest = true;
+        }
+
         return true;
     }
 

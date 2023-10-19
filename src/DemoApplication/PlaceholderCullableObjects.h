@@ -1,11 +1,15 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Scene.h"
+#include "System/ConfigFile.h"
 
 class PlaceholderCullableObjects
 {
 public:
-    PlaceholderCullableObjects(Scene& scene)
+    PlaceholderCullableObjects(Scene& scene, const ConfigFile& config)
     {
+        const ConfigFile::Section* landscapeSection = config.GetSection("landscape");
+        const char* cullableFilename = landscapeSection->GetValue("cullable"); // TODO: these should be meshes in the main .sample file
+
         // from default POV, these are
         glm::vec3 pos[] =
         {
@@ -34,7 +38,7 @@ public:
             params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling);
             params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
 
-            SceneObject* object = scene.Import("models/cube/normal/cube.fbx", params);
+            SceneObject* object = scene.Import(cullableFilename, params);
             object->SetCullAndFadeDistances(cullDist, fadeDist);
 
             glm::matrix matrix = glm::translate(pos[i]);
