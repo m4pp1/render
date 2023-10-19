@@ -279,4 +279,4 @@ INSTALL.vcxproj*
 ZERO_CHECK.vcxproj*
 
 # testing exclusions (soon!)
-#data/samples/
+data/samples/
