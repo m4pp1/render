@@ -36,7 +36,11 @@
 
 #include <wrl\client.h>
 
+#if 0
 #include <d3dx12.h>
+#else // butchered for an easy life
+#include "../../d3dx12/d3dx12.h"
+#endif
 
 using namespace DirectX;
 using Microsoft::WRL::ComPtr;
