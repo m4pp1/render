@@ -53,6 +53,8 @@ namespace DebugText
         GenericMaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
         #if 0
         textureSetup.Init("ibmcgafont.tga"); // thanks http://dwarffortresswiki.org/Tileset_repository#8.C3.978
+        #elif 1
+        textureSetup.Init("mappy.bmp");
         #else
         textureSetup.Init("font_fixed.png"); // see font_fixed.txt for attribution
         #endif
@@ -71,6 +73,8 @@ namespace DebugText
         fragSetup.AddDefine("VERTEX_COLOURS", "1");
 
         vertSetup.AddDefine("NO_WORLD_VIEW_PROJECTION_TRANSFORM", "1");
+
+        fragSetup.AddDefine("SWIZZLE_R_AS_R", "1"); // made mappy.bmp a bit easier to edit, ideally we would support swizzles
 
         VertexLayoutSetup layoutSetup;
         layoutSetup.Add(VertexLayoutSetup::Semantic_Position, 0, VertexLayoutSetup::Format_Float3);

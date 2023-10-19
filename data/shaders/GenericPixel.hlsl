@@ -300,6 +300,10 @@ void main(VS_TO_FS Input, out PS_OUTPUT Output)
     colour.a = mask;
     #endif
 
+    #ifdef SWIZZLE_R_AS_R
+    colour.a = colour.r;
+    #endif
+
     #ifdef NO_COLOUR_WRITES
     #else
     Output.finalColour = colour;

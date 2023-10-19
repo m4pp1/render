@@ -1,0 +1,6 @@
+created with https://www.cylog.org/graphics/rasterfonteditor.jsp
+
+idk why the .fnt importer doens't work
+just import bmp, it's a 8x8 font, rows/colums 16x16
+
+it's not good, but it is free (tm?)
