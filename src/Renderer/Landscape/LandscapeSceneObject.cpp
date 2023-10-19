@@ -73,7 +73,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
         #if 0//def DEBUG_SKY
         texSetup.Init("rgGradient.png");
         #else
-        texSetup.Init("sky_daytime_blue.jpg");
+        texSetup.Init("terrain/sky_daytime_blue.jpg"); // TODO_HARDCODE
         #endif
         matSetup.SetTexture(ShaderType_Frag, texSetup);
 #endif
@@ -145,7 +145,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
         matSetup.m_name = "Sun";
 
         GenericMaterialTextureSetup texSetup(GenericMaterialSlotID_Diffuse0);
-        texSetup.Init("sun.jpg");
+        texSetup.Init("terrain/sun.jpg"); // TODO_HARDCODE
 
         matSetup.SetTexture(ShaderType_Frag, texSetup);
         matSetup.m_genericFrag.m_matDiffuseColour = glm::vec4(m_sunLuma, m_sunLuma, m_sunLuma, 1.0f);
