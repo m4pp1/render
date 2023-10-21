@@ -103,7 +103,7 @@ private:
         bool m_tiledLighting = true;
         bool m_postProc = true;
         bool m_halfRes = false;
-        bool m_shadows = true;
+        bool m_shadows = false;
         bool m_extraDeferredLights = false;
         bool m_terrainWater = true;
     } m_options;
