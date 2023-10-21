@@ -357,7 +357,7 @@ void WaterGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
 
         setup.AddInput(GraphBuilder2::InputRef("g_backgroundTexture",  hWaterRefractionIn,          ShaderType_Frag));
         setup.AddInput(GraphBuilder2::InputRef("g_depthTexture",       hWaterDepthInput,            ShaderType_Frag, refractionWaterDepthAspect));
-        setup.AddInput(GraphBuilder2::InputRef("g_waterColourTexture", waterTextures.hWaterSurface, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_waterColourTexture", waterTextures.hWaterSurface, ShaderType_Frag)); // see #watersurfacebug in shader
 
         setup.AddOutput(GraphBuilder2::OutputRef(hWaterRefractionOut, LoadOp::Load));
         setup.AddOutput(GraphBuilder2::OutputRef(hDepth, LoadOp::Load)); // need for depth test

@@ -100,7 +100,7 @@ PixelOut main(WaterVertexToPixel input)
     waterBlend = saturate(waterBlend + g_waterBlendBias);
 #endif
 
-    water = float4(g_colourMul, 1.0f);
+    water = float4(g_colourMul, 1.0f); // TODO: #watersurfacebug: we don't use the texture or any lighting, this has presumably been broken for ages
 
     //water *= waterBlend; // darken by depth?
 
