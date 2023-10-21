@@ -547,7 +547,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             ResourceParams params;
             params.SetFlags(ResourceParams::LoadFlags_NoLights); // lights are possibly ok, but we want to stick with the ones from SetDeferredLightsOnViewLighting()
             //SceneObject* obj = m_scene->Import("models/cube/normal/cube.fbx", params);
-            SceneObject* obj = m_scene->Import("models/cube.dae", params);
+            SceneObject* obj = m_scene->Import("base/cube.dae", params);
 
             glm::vec3 pos;
             float scaleMul = 1.0f;
