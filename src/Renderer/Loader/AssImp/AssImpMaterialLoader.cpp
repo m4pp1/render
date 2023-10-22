@@ -3,6 +3,7 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "RenderAPI/Base/Texture/Texture.h"
 #include "Renderer/Loader/AssImp/AssImpLoaderHacks.h"
+#include "Renderer/Loader/MaterialPatch.h" // hopefully transition AssImpLoaderHacks.h to this
 #include "Renderer/Scene/Resources/ResourceParams.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Material/GenericMaterial.h"
@@ -79,9 +80,7 @@ GenericMaterialSlotID Convert(const aiTextureType textureType, const size_t inde
 
 void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const ResourceParams& params, GenericMaterialSetup& materialSetup)
 {
-    bool stripTexturePaths = true;
-    if (AssImpLoaderHack_Get() == Sponza)
-        stripTexturePaths = false;
+    bool stripTexturePaths = ((params.GetFlags() & ResourceParams::LoadFlags_StripTexturePaths) != 0);
 
     materialSetup.m_name = name;
 
@@ -445,6 +444,9 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
 
         if (materialSetup.m_name == "Insidemouth_teeth")
             data = data;
+
+        if (const ConfigFile* config = params.GetConfigFile())
+            MaterialPatch(*config, materialSetup);
 
 		/* LEGACY:
         // finalise

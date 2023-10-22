@@ -105,6 +105,7 @@ struct MaterialSetup
     /*bool                        m_forceTransparent;*/
 
     void SetTexture(ShaderType shaderType, const MaterialTextureSetup& textureSetup);
+    void FreeTexture(ShaderType shaderType, const unsigned int materialSlotID);
 
     MaterialTextureSetup* GetTexture(const ShaderType shaderType, const unsigned int materialSlotID)
     {

@@ -51,6 +51,10 @@ bool Sample::Load(const std::string& path, const std::string& name)
         if (const char* data = main->GetValue("orbit"))
             m_orbitCamera = !_stricmp(data, "true");
 
+        if (const char* data = main->GetValue("stripTexturePaths"))
+            if (!_stricmp(data, "true"))
+                m_loadFlags |= ResourceParams::LoadFlags_StripTexturePaths;
+
         if (m_config.GetSection("landscape"))
         {
             // remainder of loading will be done in LandscapeSceneObject

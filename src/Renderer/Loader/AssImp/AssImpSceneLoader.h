@@ -12,7 +12,8 @@ public:
             !strcmp(extension, "obj") ||
             !strcmp(extension, "dae") ||
             !strcmp(extension, "fbx") ||
-            !strcmp(extension, "md5mesh");
+            !strcmp(extension, "md5mesh") ||
+            !strcmp(extension, "gltf");
     }
     void Import(const char* filename, const ResourceParams& params, SceneObject* attachObject) override;
 };

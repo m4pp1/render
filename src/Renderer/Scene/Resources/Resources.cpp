@@ -127,7 +127,7 @@ namespace Resources
             }
 
             if (!foundLoader)
-                assertm("%s: no loader found for file", filename);
+                assertm(false, "%s: no loader found for file", filename);
 
             FileSystem::PopCWD();
 

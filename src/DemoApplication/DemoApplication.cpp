@@ -613,6 +613,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             ResourceParams rootParams;
             rootParams.SetFlags(sample.m_loadFlags);
             rootParams.SetScale(sample.m_scale);
+            rootParams.SetConfigFile(&sample.m_config);
             for (const Sample::Mesh mesh : sample.m_meshes)
             {
                 ResourceParams params(rootParams);

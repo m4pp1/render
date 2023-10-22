@@ -2,6 +2,7 @@
 #include "RenderAPI/Base/Shader/ShaderCodeSetup.h"
 
 class SceneObject;
+class ConfigFile;
 struct MaterialSetup;
 
 class ResourceParams
@@ -11,11 +12,13 @@ public:
     static const unsigned int LoadFlags_NoLights    = 1;
     static const unsigned int LoadFlags_ForceTransparent = 2;
     static const unsigned int LoadFlags_ForceBackfaceCulling = 4;
+    static const unsigned int LoadFlags_StripTexturePaths = 8; // most old samples should set this
 
     ResourceParams()
         : m_loadFlags(0)
-        , m_parent(NULL)
         , m_scale(1.0f)
+        , m_parent(NULL)
+        , m_configFile(nullptr)
     {
     }
 
@@ -33,6 +36,9 @@ public:
     void AddVertexShaderDefine(const ShaderDefine& define) { m_vertexShaderDefines.push_back(define); }
     void AddPixelShaderDefine(const ShaderDefine& define) { m_pixelShaderDefines.push_back(define); }
 
+    void SetConfigFile(const ConfigFile* configFile) { m_configFile = configFile; }
+    const ConfigFile* GetConfigFile() const { return m_configFile; }
+
     void ApplyToShaderCodeSetup(ShaderCodeSetup& vertex, ShaderCodeSetup& pixel) const;
 
     void ApplyToMaterialSetup(MaterialSetup& materialSetup) const;
@@ -43,6 +49,7 @@ private:
     SceneObject* m_parent;
     ShaderDefineVector m_vertexShaderDefines;
     ShaderDefineVector m_pixelShaderDefines;
+    const ConfigFile* m_configFile;
 };
 
 class ResourceLoader

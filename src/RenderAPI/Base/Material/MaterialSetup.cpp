@@ -74,3 +74,23 @@ void MaterialSetup::SetTexture(ShaderType shaderType, const MaterialTextureSetup
 //        }
 //    }
 //}
+
+void MaterialSetup::FreeTexture(ShaderType shaderType, const unsigned int materialSlotID)
+{
+    assert(shaderType < num_ShaderType);
+    std::vector<MaterialTextureSetup>& existingTextureSetups = m_textures[shaderType];
+
+    for (std::vector<MaterialTextureSetup>::iterator iter = existingTextureSetups.begin(); iter != existingTextureSetups.end();)
+    {
+        if (iter->m_materialSlotID == materialSlotID)
+        {
+            assert(iter->m_existingTexture);
+            TextureManager::Free(iter->m_existingTexture);
+
+            iter = existingTextureSetups.erase(iter);
+            return;
+        }
+        else
+            ++iter;
+    }
+}
