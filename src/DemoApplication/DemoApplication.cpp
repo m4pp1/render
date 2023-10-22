@@ -560,6 +560,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
                 pos = glm::vec3(0, 0, 10);
             else
                 pos = glm::vec3(0, 0, -10);
+            scaleMul *= 100.0f;
 
             glm::matrix scale = glm::scale(glm::vec3(0.1f * scaleMul));
             glm::matrix matrix = glm::mul(scale, glm::translate(pos));
