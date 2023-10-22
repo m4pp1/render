@@ -36,9 +36,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef ANDROID
+#ifdef ANDROID // strictly: !defined(_MSC_VER)
     // TODO: this is awful, but it's a quick fix
     #define sprintf_s sprintf
+
+    #define _stricmp(s1,s2) strcasecmp(s1,s2)
 #endif
 
 //
@@ -72,11 +74,6 @@ namespace glm
 #include <map>
 #include <array>
 #include <string>
-
-// non-vc filth
-#ifdef ANDROID // strictly: !defined(_MSC_VER)
-#define _stricmp(s1,s2) strcasecmp(s1,s2)
-#endif
 
 // we'll use std::min(), std::max() rather than the c macro versions
 // also pull std::numeric_limits<float>::max() from algorithm
