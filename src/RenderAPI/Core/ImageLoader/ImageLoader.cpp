@@ -3,6 +3,7 @@
 #include "RenderAPI/Core/ImageLoader/ImageLoader.h"
 #include "System/Timer.h"
 #include "System/Log.h"
+#include "System/FileSystem.h"
 
 // favour NV_DDS as it has fewer dependencies, leaving DirectXTex in for testing
 #define USE_NV_DDS
@@ -42,6 +43,8 @@ namespace ImageLoader
     {
 #ifdef USE_NV_DDS
         nv_dds::CDDSImage loader;
+
+        assertm(FileSystem::Exists(filename), "%s: exists failed", filename);
 
         loader.load(filename, false);
         *x = loader.get_width();
