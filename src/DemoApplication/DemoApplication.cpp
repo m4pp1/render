@@ -604,16 +604,34 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             CameraInput::SetOrbitCamera(false);
             CameraInput::SetPos(glm::vec3(0, 2, -20));
         }
-        else
+        
+        if (sample.m_meshes.size())
         {
             ambient = 0.2f;
 
             // import scene for chosen sample
-            ResourceParams params;
-            params.SetFlags(sample.m_loadFlags);
-            params.SetScale(sample.m_scale);
-            for (const std::string& filename : sample.m_filenames)
-                m_scene->Import(filename.c_str(), params);
+            ResourceParams rootParams;
+            rootParams.SetFlags(sample.m_loadFlags);
+            rootParams.SetScale(sample.m_scale);
+            for (const Sample::Mesh mesh : sample.m_meshes)
+            {
+                ResourceParams params(rootParams);
+
+                bool cullFade = (mesh.m_cull && mesh.m_fade);
+                if (cullFade)
+                {
+                    params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling);
+                    params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
+                }
+
+                SceneObject* obj = m_scene->Import(mesh.m_filename.c_str(), params);
+
+                glm::matrix matrix = obj->GetLocalMatrix();
+                obj->SetLocalMatrix(glm::mul(mesh.m_matrix, matrix));
+
+                if (cullFade)
+                    obj->SetCullAndFadeDistances(mesh.m_cull, mesh.m_fade);
+            }
 
             sceneHasLights = sample.m_sceneHasLights;
             ambient = sample.m_ambient;

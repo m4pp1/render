@@ -10,6 +10,9 @@ public:
         const ConfigFile::Section* landscapeSection = config.GetSection("landscape");
         const char* cullableFilename = landscapeSection->GetValue("cullable"); // TODO: these should be meshes in the main .sample file
 
+        if (!cullableFilename)
+            return; // hopefully class is obsolete now
+
         // from default POV, these are
         glm::vec3 pos[] =
         {

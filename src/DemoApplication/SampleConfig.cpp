@@ -1,22 +1,15 @@
 #include "stdafx.h"
 #include "DemoApplication/SampleConfig.h"
 #include "Renderer/Scene/Resources/ResourceParams.h"
+#include "Maths/MiscGLM.h"
 
 bool Sample::Load(const std::string& path, const std::string& name)
 {
     m_config.Load(name.c_str());
 
     for (const ConfigFile::Section& section : m_config.GetSections())
-    {
         if (section.m_name == "mesh")
-        {
-            if (const char* file = section.GetValue("file"))
-            {
-                std::string pathedName = path + "/" + file;
-                m_filenames.push_back(pathedName);
-            }
-        }
-    }
+            AddMesh(path, section);
 
     if (const ConfigFile::Section* main = m_config.GetSection("main"))
     {
@@ -73,4 +66,45 @@ bool Sample::Load(const std::string& path, const std::string& name)
     }
 
     return false;
+}
+
+void Sample::AddMesh(const std::string& path, const ConfigFile::Section& section)
+{
+    const char* file = section.GetValue("rootfile");
+    std::string fullname;
+
+    if (file)
+        fullname = file;
+    else if (file = section.GetValue("file"))
+        fullname = path + "/" + file;
+
+    if (fullname.size())
+    {
+        Mesh mesh;
+
+        mesh.m_filename = fullname;
+
+        glm::vec3 pos = glm::vec3(0);
+        float scale = 1.0f;
+
+        if (const char* data = section.GetValue("pos"))
+        {
+            int n = sscanf(data, "%f,%f,%f", &pos.x, &pos.y, &pos.z);
+            assert(n == 3);
+        }
+
+        if (const char* data = section.GetValue("scale"))
+            scale = atof(data);
+
+        glm::matrix scaleMtx = glm::scale(glm::vec3(scale));
+        mesh.m_matrix = glm::mul(scaleMtx, glm::translate(pos));
+
+        if (const char* data = section.GetValue("cull"))
+            mesh.m_cull = atof(data);
+
+        if (const char* data = section.GetValue("fade"))
+            mesh.m_fade = atof(data);
+
+        m_meshes.push_back(mesh);
+    }
 }

@@ -14,21 +14,32 @@ struct Sample
         , m_worldTest(false)
     {
         if (firstFilename)
-            m_filenames.push_back(firstFilename);
+            AddFile(firstFilename);
     }
     bool Load(const std::string& path, const std::string& name);
 
     void AddFile(const char* filename)
     {
-        m_filenames.push_back(filename);
+        Mesh mesh;
+        mesh.m_filename = filename;
+        m_meshes.push_back(mesh);
     }
+    void AddMesh(const std::string& path, const ConfigFile::Section& section);
+
+    struct Mesh
+    {
+        std::string m_filename;
+        glm::matrix m_matrix = glm::identity_matrix();
+        float m_cull = 0;
+        float m_fade = 0;
+    };
 
     ConfigFile m_config;
 
     std::string m_description;
     bool m_terrainTest; // TODO: ideally we'd have smoe kind of sample hierarchy instead, eg. MeshSample
     bool m_worldTest;   // 
-    std::vector<std::string> m_filenames;
+    std::vector<Mesh> m_meshes;
     float m_scale;
     int m_loadFlags;
     float m_zoom = 1.0f;
