@@ -1,15 +1,15 @@
-- Camera:		
+- Camera:
 	any non-critical camera control (so, input)
 
 - DebugUtil:
 	debugging features. it's more convenient for these to use GenericMaterial
 	so these can't go in RenderAPI/
 
-- Landscape:	
+- Landscape:
 	collection of objects relevant to landscape rendering demo.
 	note that this contains SceneObject derived classes outside of that folder.
 
-- Loader:		
+- Loader:
 	various loaders, all of which create Meshes contained inside SceneObjects.
 	the *Loader.cpp is always the entry point.
 
@@ -21,7 +21,7 @@
 	a mesh uses a single Material.
 	skinned animation (of a Mesh) also implemented here.
 
-- Pass:	
+- Pass:
 	each class derives from Pass and contain 1 or more subPasses to render.
 
 - Resources:

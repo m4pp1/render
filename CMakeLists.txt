@@ -144,6 +144,14 @@ else()
 		"${CMAKE_CURRENT_SOURCE_DIR}/data/shaders/*.hlsl"
 	)
 	list(APPEND ALL_SRC ${SHADER_SOURCE})
+
+	file(
+		GLOB_RECURSE MARKDOWN
+		LIST_DIRECTORIES false
+		"${CMAKE_CURRENT_SOURCE_DIR}/*.md"
+	)
+	list(APPEND ALL_SRC ${MARKDOWN})
+
 	# idk if this is a valid language, i just want anything to stop it trying to hlsl compile these
 	set_source_files_properties(${SHADER_SOURCE} PROPERTIES LANGUAGE "NONE")
 endif()
