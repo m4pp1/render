@@ -374,6 +374,7 @@ void PSKResourceLoader::Import(const char* filename, const ResourceParams& param
         indexBuffer,
         numIndices,
         NULL,
+        NULL,
         material,
         bounds,
         #ifdef MESH_DEBUG

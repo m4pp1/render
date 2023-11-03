@@ -121,7 +121,10 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     }
 
     if (hasBones)
+    {
+        assert(skeleton);
         vertSetup.AddDefine("SKINNING", "1");
+    }
 
     // apply params, now everything else is done
     params.ApplyToShaderCodeSetup(vertSetup, fragSetup);
@@ -325,6 +328,7 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         indexBuffer,
         numIndices,
         animSet,
+        skeleton,
         material,
         bounds,
         #ifdef MESH_DEBUG

@@ -2,6 +2,7 @@
 #include "stdafx.h"
 
 class AnimationSet;
+class Skeleton;
 class SkeletonBone;
 class Animation;
 class Device;
@@ -11,7 +12,7 @@ class StructuredBuffer;
 class MeshAnimator
 {
 public:
-    MeshAnimator(const AnimationSet* animationSet);
+    MeshAnimator(const Skeleton* skeleton, const AnimationSet* animationSet);
     ~MeshAnimator();
 
     void SetAnimation(const size_t index);
@@ -27,6 +28,7 @@ private:
     void BuildFlatBoneWorldMatrices(SkeletonBone* bone, const glm::matrix& parentMatrix);
 
 private:
+    const Skeleton* m_skeleton;
     const AnimationSet* m_animationSet;
 
     const Animation* m_activeAnim;

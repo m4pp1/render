@@ -14,8 +14,8 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
     ,   m_framesUntilUpdate(0)
     #endif
 {
-    if (mesh->GetAnimationSet())
-        m_meshAnimator = new MeshAnimator(mesh->GetAnimationSet());
+    if (mesh->GetSkeleton())
+        m_meshAnimator = new MeshAnimator(mesh->GetSkeleton(), mesh->GetAnimationSet());
 
     m_bounds = m_mesh->GetBounds();
 }
@@ -23,7 +23,9 @@ MeshSceneObject::MeshSceneObject(Mesh* mesh)
 MeshSceneObject::MeshSceneObject(MeshSceneObject* cloneSource)
     :   SceneObject(cloneSource)
     ,   m_mesh(cloneSource->m_mesh)
-    ,   m_meshAnimator(cloneSource->m_meshAnimator ? new MeshAnimator(cloneSource->m_meshAnimator->GetAnimationSet()) : NULL)
+    ,   m_meshAnimator(cloneSource->m_meshAnimator ? 
+            new MeshAnimator(cloneSource->m_mesh->GetSkeleton(), cloneSource->m_meshAnimator->GetAnimationSet()) : 
+            NULL)
 {
     Material* material = m_mesh->GetMaterial();
     m_sceneRenderPassMask = (1 << material->GetSceneRenderPass()) | (1 << SceneRenderPass_Shadow);

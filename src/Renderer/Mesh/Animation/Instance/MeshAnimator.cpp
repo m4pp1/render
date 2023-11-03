@@ -7,13 +7,13 @@
 #include "RenderAPI/Device.h"
 #include "Maths/MiscGLM.h"
 
-MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
-    :   m_animationSet(animationSet)
+MeshAnimator::MeshAnimator(const Skeleton* skeleton, const AnimationSet* animationSet)
+    :   m_skeleton(skeleton)
+    ,   m_animationSet(animationSet)
     ,   m_activeAnim(NULL)
     ,   m_time(0)
 {
     Device* device = Device::Get();
-    const Skeleton* skeleton = m_animationSet->GetSkeleton();
 
     size_t numBones = skeleton->GetFlatBonesArray().size();
     assert(numBones < Device::MaxBonesPerMesh);
@@ -24,7 +24,8 @@ MeshAnimator::MeshAnimator(const AnimationSet* animationSet)
 
     skeleton->InitialPopulateFlatBoneLocalMatrixArray(m_flatBoneLocalMatrix);
 
-    SetAnimation(0);
+    if (m_animationSet)
+        SetAnimation(0);
 }
 
 MeshAnimator::~MeshAnimator()
@@ -39,18 +40,19 @@ void MeshAnimator::SetAnimation(const size_t index)
 
 void MeshAnimator::Update(float dt)
 {
-    const Skeleton* skeleton = m_animationSet->GetSkeleton();
+    if (m_activeAnim)
+    {
+        m_time = fmodf(m_time + dt, m_activeAnim->GetDuration());
+        m_activeAnim->UpdateBonesForTime(m_flatBoneLocalMatrix, m_time);
+    }
 
-    m_time = fmodf(m_time + dt, m_activeAnim->GetDuration());
-    m_activeAnim->UpdateBonesForTime(m_flatBoneLocalMatrix, m_time);
-
-    BuildFlatBoneWorldMatrices(skeleton->GetRoot(), glm::identity_matrix());
+    BuildFlatBoneWorldMatrices(m_skeleton->GetRoot(), glm::identity_matrix());
 
     Device* device = Device::Get();
 
     glm::matrix* dstBoneMatrices = (glm::matrix*)device->Map(m_boneMatrices);
     {
-        const Skeleton::BoneVector& flatBonesArray = skeleton->GetFlatBonesArray();
+        const Skeleton::BoneVector& flatBonesArray = m_skeleton->GetFlatBonesArray();
 
         for (size_t i = 0; i < flatBonesArray.size(); ++i)
         {
@@ -78,5 +80,5 @@ void MeshAnimator::BuildFlatBoneWorldMatrices(SkeletonBone* bone, const glm::mat
 
 void MeshAnimator::DebugRender(Device* device, const glm::matrix& matrix)
 {
-    m_animationSet->GetSkeleton()->DebugRender(m_flatBoneLocalMatrix, matrix);
+    m_skeleton->DebugRender(m_flatBoneLocalMatrix, matrix);
 }

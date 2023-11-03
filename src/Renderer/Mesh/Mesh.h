@@ -27,6 +27,7 @@ public:
         IndexBuffer* indexBuffer,
         unsigned int numIndices,
         AnimationSet* animationSet,
+        Skeleton* skeleton,
         Material* material,
         const Bounds& bounds,
         MeshDebugData* debugData);
@@ -36,6 +37,7 @@ public:
     void Render(Device* device, const ObjectRenderData& objectRenderData, StructuredBuffer* boneMatrices);
 
     const AnimationSet* GetAnimationSet() const { return m_animationSet; }
+    const Skeleton* GetSkeleton() const { return m_skeleton; }
     const Bounds& GetBounds() const { return m_bounds; }
     Material* GetMaterial() { return m_material; }
     PipelineState* GetPipelineState() { return m_pipelineState; } // just for sort key generation
@@ -48,6 +50,7 @@ private:
     unsigned int m_numIndices;
 
     AnimationSet* m_animationSet;
+    Skeleton* m_skeleton;
 
     Material* m_material;
     Bounds m_bounds;

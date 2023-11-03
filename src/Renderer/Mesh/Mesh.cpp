@@ -26,6 +26,7 @@ Mesh::Mesh(
     IndexBuffer* indexBuffer,
     unsigned int numIndices,
     AnimationSet* animationSet,
+    Skeleton* skeleton,
     Material* material,
     const Bounds& bounds,
     MeshDebugData* debugData)
@@ -34,6 +35,7 @@ Mesh::Mesh(
     ,   m_indexBuffer(indexBuffer)
     ,   m_numIndices(numIndices)
     ,   m_animationSet(animationSet)
+    ,   m_skeleton(skeleton)
     ,   m_material(material)
     ,   m_bounds(bounds)
 {
@@ -84,10 +86,13 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
 {
     // note, for an animated object: before calling this, you need to have called 
     // - MeshAnimator::Update() to build all the bone matrices (TODO: clearly there are instancing issues to be resolved here)
-    // - MeshAnimator::PreRender() on the device to set the bone matrix constant buffer
-
     device->SetPipelineState(m_pipelineState);
 
+    // this isn't a trivial test here, but if m_pipelineState->m_pipelineStateSetup.m_vertCodeSetup.m_defines[] contains "SKINNING"
+    // then it implies the current pipeline requires skinning data (see where that is set).
+    // in the SetMaterial() call [which uses VulkanMaterial::Bind() to bind a descriptor set binding the current pipeline]
+    // the bind validator has m_pipelineBindings[ShaderType_Vert] with a reference to set 4 (DescriptorSet_Skinning), 
+    // but unless the following code runs, nothing will set them so we will fail with a validation 
     if (boneMatrices)
         device->SetGlobalBuffer(Device::GlobalBufferType_BoneMatrices, boneMatrices);
 

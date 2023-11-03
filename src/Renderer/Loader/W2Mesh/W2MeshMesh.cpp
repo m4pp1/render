@@ -478,6 +478,7 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         indexBuffer,
         numIndices,
         NULL,
+        NULL,
         material,
         bounds,
 #ifdef MESH_DEBUG
