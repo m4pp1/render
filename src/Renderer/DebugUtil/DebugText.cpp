@@ -11,10 +11,11 @@
 #include "RenderAPI/Base/State/PipelineState.h"
 #include "RenderAPI/Device.h"
 #include "Maths/MiscGLM.h"
+#include "System/Log.h"
 
 namespace DebugText
 {
-    const size_t MaxChars = 512;
+    const size_t MaxChars = 2048;
 
     float g_textScale = 2.0f;
     float g_textDepth = 0.0f; // TODO: maybe get near z from camera?
@@ -37,6 +38,7 @@ namespace DebugText
         glm::vec4   colour;
     } g_vertices[MaxVertices];
     size_t g_numVertices = 0;
+    bool g_flooded = false;
 
     PipelineState* g_pipelineState;
     glm::matrix g_inverseViewMatrix;
@@ -158,6 +160,7 @@ namespace DebugText
     void BeginView()
     {
         g_numVertices = 0;
+        g_flooded = false;
     }
 
     void SetViewMatrix(const glm::matrix& viewMatrix, const glm::matrix& perspMatrix)
@@ -197,10 +200,10 @@ namespace DebugText
                 float vmax = vmin + (1 / 16.0f);
 
                 // +ve y is up, supplied position is baseline123
-                curVertex[0].position = glm::vec3(0,         0 + charH, 0);
+                curVertex[0].position = glm::vec3(0, 0 + charH, 0);
                 curVertex[1].position = glm::vec3(0 + charW, 0 + charH, 0);
-                curVertex[2].position = glm::vec3(0,         0        , 0);
-                curVertex[3].position = glm::vec3(0 + charW, 0        , 0);
+                curVertex[2].position = glm::vec3(0, 0, 0);
+                curVertex[3].position = glm::vec3(0 + charW, 0, 0);
 
                 for (unsigned int i = 0; i < 4; ++i)
                 {
@@ -222,6 +225,8 @@ namespace DebugText
                 x += charW;
             }
         }
+        else
+            g_flooded = true;
     }
 
     void Queue2D(const char* text, const glm::vec3& pos, glm::vec4 colour, Align align)
@@ -236,7 +241,7 @@ namespace DebugText
         Render(text, modifiedPos, colour, g_2dCharW, g_2dCharH, matrix);
     }
 
-    void Queue3D(const char* text, const glm::vec3& pos, glm::vec4 colour)
+    void Queue3D(const char* text, const glm::vec3& pos, glm::vec4 colour, float scale)
     {
         glm::matrix matrix = g_inverseViewMatrix;
         matrix[3] = glm::vec4(pos, 1);
@@ -244,7 +249,7 @@ namespace DebugText
         matrix = glm::mul(matrix, g_viewPerspMatrix);
         matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
 
-        Render(text, glm::zero<glm::vec3>(), colour, g_textScale, g_textScale, matrix);
+        Render(text, glm::zero<glm::vec3>(), colour, g_textScale * scale, g_textScale * scale, matrix);
     }
 
     void RenderAll(Device* device)
@@ -265,5 +270,8 @@ namespace DebugText
 
         size_t numIndices = (g_numVertices / VerticesPerChar) * IndicesPerChar;
         device->DrawIndexed((uint)numIndices, 0, 0);
+
+        if (g_flooded)
+            Log("DebugText::RenderAll(): flooded\n");
     }
 }
