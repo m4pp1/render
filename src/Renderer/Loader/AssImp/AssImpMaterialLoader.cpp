@@ -107,7 +107,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             fragData.m_reflectivity = 1.0f;
 
             /*if (data->Get(AI_MATKEY_REFLECTIVITY, materialSetup.m_reflectivity) == aiReturn_SUCCESS) // always 0
-				;*/
+            ;*/
 
             aiColor3D ambientColour;
             if (data->Get(AI_MATKEY_COLOR_AMBIENT, ambientColour) == aiReturn_SUCCESS)
@@ -222,9 +222,9 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
                     if (AssImpLoaderHack_Get() == KabelendeDubiousReflection && texType == aiTextureType_REFLECTION)
                         continue; // not a cubemap. maybe is aiTextureType_SHININESS or simimlar?
 
-					//LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
+                    //LEGACY:material->SetMaterialSlotData(materialSlotID, textureSetup);
                     materialSetup.SetTexture(ShaderType_Frag, textureSetup);
-				}
+                }
             }
             else if (data->GetTextureCount(texType))
             {
@@ -249,19 +249,19 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
         {
             {
                 if (materialSetup.m_name == "Wings")
-					fragData.m_reflectivity = 0.7f;
+                    fragData.m_reflectivity = 0.7f;
                 else if (materialSetup.m_name == "Thorax")
-					fragData.m_reflectivity = 0.6f;
+                    fragData.m_reflectivity = 0.6f;
                 else if (materialSetup.m_name == "Head")
-					fragData.m_reflectivity = 0.6f;
+                    fragData.m_reflectivity = 0.6f;
                 else if (materialSetup.m_name == "Body Limbs")
-					fragData.m_reflectivity = 0.6f;
+                    fragData.m_reflectivity = 0.6f;
                 else if (materialSetup.m_name == "Leaf")
-					fragData.m_reflectivity = 0.95f;
+                    fragData.m_reflectivity = 0.95f;
                 else
                     assert(0);
 
-				fragData.m_reflectivity *= 0.3f;
+                fragData.m_reflectivity *= 0.3f;
             }
 
             GenericMaterialTextureSetup textureSetup(GenericMaterialSlotID_Reflect0);
@@ -271,8 +271,8 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             textureSetup.m_uvChannel = 0;
 
             //material->SetMaterialSlotData(MaterialSlotID_Reflect0, textureSetup);
-			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
-		}
+            materialSetup.SetTexture(ShaderType_Frag, textureSetup);
+        }
 
         if (AssImpLoaderHack_Get() == UntexturedBox)
         {
@@ -280,9 +280,9 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             textureSetup.Init("Tiles.png");
             /*LEGACY:material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
             pixelData->m_matDiffuseColour = glm::vec4(1, 1, 1, 1);*/
-			fragData.m_matDiffuseColour = glm::vec4(1, 1, 1, 1);
-			textureSetup.m_uvChannel = 0;
-			materialSetup.SetTexture(ShaderType_Frag, textureSetup);
+            fragData.m_matDiffuseColour = glm::vec4(1, 1, 1, 1);
+            textureSetup.m_uvChannel = 0;
+            materialSetup.SetTexture(ShaderType_Frag, textureSetup);
         }
 
         // it really sucks AssImp can't get this data out
@@ -291,9 +291,9 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             GenericMaterialTextureSetup textureSetup(GenericMaterialSlotID_Diffuse0);
             textureSetup.Init("Default_color.dds");
             //material->SetMaterialSlotData(MaterialSlotID_Diffuse0, textureSetup);
-			textureSetup.m_uvChannel = 0;
+            textureSetup.m_uvChannel = 0;
             materialSetup.SetTexture(ShaderType_Frag, textureSetup);
-		}
+        }
 
         // for some reason it's exported norm & spec but the dae doesn't ref them
         if (AssImpLoaderHack_Get() == KarenMeshWithInvalidUVChannel)
@@ -411,7 +411,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
             fragData.m_matSpecularColourShininess.z = spec;
         }
 
-		/* MAT_TODO: fix normals
+        /* MAT_TODO: fix normals
         if (AssImpLoaderHack_Get() == WitcherAsset)
         {
             const MaterialSlotData* diffuseSlotData  = material->GetMaterialSlotData(MaterialSlotID_Diffuse0);
@@ -448,7 +448,7 @@ void AssImpLoadMaterial(aiMaterial* data, const std::string& name, const Resourc
         if (const ConfigFile* config = params.GetConfigFile())
             MaterialPatch(*config, materialSetup);
 
-		/* LEGACY:
+        /* LEGACY:
         // finalise
         material->UpdateConstantBufferDataFromCache();*/
     }

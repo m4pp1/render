@@ -376,11 +376,11 @@ void PSKResourceLoader::Import(const char* filename, const ResourceParams& param
         NULL,
         material,
         bounds,
-    #ifdef MESH_DEBUG
+        #ifdef MESH_DEBUG
         &debugData);
-    #else
+        #else
         NULL);
-    #endif 
+        #endif 
 
     delete[] dstStart;
 

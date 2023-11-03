@@ -12,18 +12,18 @@ class ConstantBuffer;
 // material slots (hopefully) map directly to MaterialTextureSetup.m_uvSource.
 enum GenericMaterialSlotID
 {
-	// TODO: add a Generic prefix to the enum?
-	GenericMaterialSlotID_Diffuse0 = 0,
-	GenericMaterialSlotID_Normal0,
-	GenericMaterialSlotID_Specular0,
-	GenericMaterialSlotID_Height0,
-	GenericMaterialSlotID_Reflect0,
-	GenericMaterialSlotID_DetailNormal0,
-	GenericMaterialSlotID_DetailNormal1,
-	GenericMaterialSlotID_DetailNormal2,
+    // TODO: add a Generic prefix to the enum?
+    GenericMaterialSlotID_Diffuse0 = 0,
+    GenericMaterialSlotID_Normal0,
+    GenericMaterialSlotID_Specular0,
+    GenericMaterialSlotID_Height0,
+    GenericMaterialSlotID_Reflect0,
+    GenericMaterialSlotID_DetailNormal0,
+    GenericMaterialSlotID_DetailNormal1,
+    GenericMaterialSlotID_DetailNormal2,
     GenericMaterialSlotID_Mask,
 
-	num_GenericMaterialSlotID
+    num_GenericMaterialSlotID
 };
 
 const char* GetGenericMaterialSlotName(const GenericMaterialSlotID ID);
@@ -52,7 +52,7 @@ struct GenericMaterialTextureSetup : MaterialTextureSetup
 // TODO: possibly move to Vert/Frag naming scheme?
 struct GenericMaterialVertexConstantBufferData
 {
-	glm::vec2               m_oneOverHeightMapSize;
+    glm::vec2               m_oneOverHeightMapSize;
 };
 
 // see cbPerObjectMaterial in SimplePixel.hlsl
@@ -64,16 +64,16 @@ struct GenericMaterialPixelConstantBufferData
         m_matSpecularColourShininess = glm::vec4(0, 0, 0, 1);
     }
 
-	glm::vec4               m_matAmbientColour;
-	glm::vec4               m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
-	glm::vec4               m_matSpecularColourShininess; // .rgb = colour, .a = shininess
-	float                   m_reflectivity;
-	float                   m_detailPower;
-	float                   m_detailRange;
-	float                   m_pad;
-	float                   m_detailTile0[2];
-	float                   m_detailTile1[2];
-	float                   m_detailTile2[2];
+    glm::vec4               m_matAmbientColour;
+    glm::vec4               m_matDiffuseColour; // tbh, weird to have this in the pixel shader. this is just per the stolen original
+    glm::vec4               m_matSpecularColourShininess; // .rgb = colour, .a = shininess
+    float                   m_reflectivity;
+    float                   m_detailPower;
+    float                   m_detailRange;
+    float                   m_pad;
+    float                   m_detailTile0[2];
+    float                   m_detailTile1[2];
+    float                   m_detailTile2[2];
 };
 
 struct GenericMaterialSetup : MaterialSetup

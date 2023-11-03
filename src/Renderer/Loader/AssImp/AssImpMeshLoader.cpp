@@ -94,16 +94,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
             fragSetup.AddDefine ("SPECULAR_LIGHTING", "1");
         }
 
-#ifdef VULKAN
-        // hacked out assert until tangents working << TODO:?!
-#else
         if (materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Normal0) ||
             materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Height0) ||
             materialSetup.HasMaterialSlot(ShaderType_Frag, GenericMaterialSlotID_Specular0))
         {
             assert(hasTangents); // pixel shader will fail without these
         }
-#endif
 
         if (hasTangents)
         {
@@ -141,16 +137,16 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     if (hasUV1)
         layoutSetup.Add(VertexLayoutSetup::Semantic_TexCoord, 1, VertexLayoutSetup::Format_Float2);
 
-	if (hasNormals)
-		layoutSetup.Add(VertexLayoutSetup::Semantic_Normal,   0, VertexLayoutSetup::Format_Float3);
+    if (hasNormals)
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Normal, 0, VertexLayoutSetup::Format_Float3);
 
-	if (hasTangents)
-	{
-		layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
-		layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent,  0, VertexLayoutSetup::Format_Float3);
-	}
+    if (hasTangents)
+    {
+        layoutSetup.Add(VertexLayoutSetup::Semantic_BiNormal, 0, VertexLayoutSetup::Format_Float3);
+        layoutSetup.Add(VertexLayoutSetup::Semantic_Tangent, 0, VertexLayoutSetup::Format_Float3);
+    }
 
-	if (hasVertexColours)
+    if (hasVertexColours)
         layoutSetup.Add(VertexLayoutSetup::Semantic_Colour, 0, VertexLayoutSetup::Format_Float4);
 
     if (hasBones)
@@ -316,12 +312,12 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
     if (!material)
         material = MaterialManager::Alloc(pipelineState, materialSetup);
 
-#ifdef MESH_DEBUG
+    #ifdef MESH_DEBUG
     MeshDebugData debugData;
     debugData.m_layout = layoutSetup;
     debugData.m_numVertices = numVertices;
     debugData.m_streamData = (unsigned char*)dstStart;
-#endif
+    #endif
 
     Mesh* newMesh = new Mesh(
         pipelineState,
@@ -331,11 +327,11 @@ Mesh* AssImpLoadMesh(const struct aiMesh* mesh, const ResourceParams& params, co
         animSet,
         material,
         bounds,
-#ifdef MESH_DEBUG
+        #ifdef MESH_DEBUG
         &debugData);
-#else
+        #else
         NULL);
-#endif 
+        #endif
 
     delete[] dstStart;
 
