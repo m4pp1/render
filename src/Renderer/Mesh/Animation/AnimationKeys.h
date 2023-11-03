@@ -30,7 +30,12 @@ template<class T> struct AnimationKeys
 
     const KeyPair* FindKey(float time) const
     {
+#if 0
         assert(time >= FirstKey()->time);
+#else
+        if (time < FirstKey()->time)
+            return FirstKey();
+#endif
         assert(time < LastKey()->time); // it's probably weird that you can't interpolate to the end time, but it does mean we always have a 'from' and 'to' key
 
         const KeyPair* curr = FirstKey();

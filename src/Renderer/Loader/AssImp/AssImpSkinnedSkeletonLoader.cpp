@@ -117,7 +117,12 @@ Skeleton* AssImpLoadSkinnedSkeleton(const aiMesh* mesh, const aiScene* srcScene,
 
     // start traversal from the parent of the mesh
     Skeleton* skeleton = new Skeleton;
-    BuildSkeletonFromNodeRecursive(mesh, (aiNode*)meshNode->mParent, skeleton, NULL, keepBoneMap, true, meshWeightData);
+
+    const struct aiNode* srcNode = meshNode->mParent;
+    if (!srcNode)
+        srcNode = meshNode; // fallback for standalone animations (ie. no library_geometries, afaics assimp creates dummy geometry in this case)
+
+    BuildSkeletonFromNodeRecursive(mesh, (aiNode*)srcNode, skeleton, NULL, keepBoneMap, true, meshWeightData);
 
     return skeleton;
 }
