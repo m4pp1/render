@@ -3,53 +3,14 @@
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "System/FileSystem.h"
 
-namespace Resources
-{
-    void ReleaseInstance(SceneObject* root);
-
-    typedef std::vector<Resource*> ResourceVector;
-    ResourceVector g_resources;
-}
-
-class SceneObjectRoot : public SceneObject
-{
-public:
-    SceneObjectRoot()
-        : SceneObject()
-        , m_isMaster(true)
-    {
-    }
-
-    ~SceneObjectRoot()
-    {
-        if (m_isMaster == false)
-            Resources::ReleaseInstance(this);
-    }
-
-    SceneObjectRoot(SceneObject* cloneSource)
-        : SceneObject(cloneSource)
-        , m_isMaster(false)
-    {
-    }
-
-    // important: public method
-    virtual SceneObject* CloneSelf()
-    {
-        return new SceneObjectRoot(this);
-    }
-
-private:
-    bool m_isMaster;
-};
-
 class Resource
 {
 public:
     Resource(const std::string& name, const ResourceParams& params)
         :   m_name(name)
         ,   m_params(params)
-        ,   m_master(new SceneObjectRoot)
-        ,   m_loadedRefCount(1)
+        ,   m_master(new SceneObject)
+        ,   m_refCount(1)
     {
         m_master->SetName(name);
         m_master->SetNullBounds();
@@ -57,21 +18,21 @@ public:
 
     ~Resource()
     {
-        assert(m_instancedClones.size() == 0); // everthing should have been deleted from the Scene by the time we get here
         delete m_master;
     }
 
     std::string m_name;
     ResourceParams m_params;
-    SceneObjectRoot* m_master;
-    unsigned int m_loadedRefCount;
-    typedef std::vector<SceneObject*> InstanceVector;
-    InstanceVector m_instancedClones;
+    SceneObject* m_master;
+    unsigned int m_refCount;
 };
 
 namespace Resources
 {
     std::vector<ResourceLoader*> g_loaders;
+
+    typedef std::vector<Resource*> ResourceVector;
+    ResourceVector g_resources;
 
     void Init()
     {
@@ -85,9 +46,7 @@ namespace Resources
 
     void Done()
     {
-        for (Resource* resource : g_resources)
-            delete resource;
-        g_resources.clear();
+        assertm(g_resources.size() == 0, "some resources were not manually Free()d");
 
         for (ResourceLoader* loader : g_loaders)
             delete loader;
@@ -100,7 +59,7 @@ namespace Resources
         {
             if (resource->m_name == filename && resource->m_params.Matches(params))
             {
-                resource->m_loadedRefCount++;
+                resource->m_refCount++;
                 return resource;
             }
         }
@@ -145,12 +104,12 @@ namespace Resources
         ResourceVector::iterator iter = std::find(g_resources.begin(), g_resources.end(), resource);
         assert(iter != g_resources.end()); // check resource still registered
 
-        assert(resource->m_loadedRefCount > 0);
-        --resource->m_loadedRefCount;
+        assert(resource->m_refCount > 0);
+        --resource->m_refCount;
 
-        if (resource->m_loadedRefCount == 0)
+        if (resource->m_refCount == 0)
         {
-            assert(resource->m_instancedClones.size() == 0); // all instances must have been destroyed to free the resource
+            //assert(resource->m_instancedClones.size() == 0); // all instances must have been destroyed to free the resource
 
             g_resources.erase(iter);
             delete resource;
@@ -181,25 +140,12 @@ namespace Resources
 
         SceneObject* clone = resource->m_master->CloneSelf();
         CloneHelper::RecursiveClone(resource->m_master, clone);
-        resource->m_instancedClones.push_back(clone);
         return clone;
     }
 
-    void ReleaseInstance(SceneObject* root)
+    SceneObject* GetRootAndAddRef(Resource* resource)
     {
-        for (ResourceVector::iterator resourceIter = g_resources.begin(); resourceIter != g_resources.end(); ++resourceIter)
-        {
-            Resource* resource = *resourceIter;
-            Resource::InstanceVector& resourceInstances = resource->m_instancedClones;
-
-            Resource::InstanceVector::iterator foundInstance = std::find(resourceInstances.begin(), resourceInstances.end(), root);
-            if (foundInstance != resourceInstances.end())
-            {
-                resourceInstances.erase(foundInstance);
-                return;
-            }
-        }
-
-        assert(false); // root is not an instance clone of any resource
+        resource->m_refCount++;
+        return resource->m_master;
     }
 }

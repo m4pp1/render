@@ -58,6 +58,11 @@ public:
 
     const SceneObjectSortKey GetSortKey() const { return m_sortKey; }
 
+    // SceneObjects can hold references to Resources
+    void AddRefResource(Resource* resource);
+    void ReleaseResource(Resource* resource);
+    void ReleaseAllResources();
+
 protected:
     // for Resources
     SceneObject(SceneObject* cloneSource);
@@ -81,4 +86,5 @@ private:
     bool m_isClone;
     float m_cullDist;
     float m_fadeDist;
+    std::vector<Resource*> m_heldResources;
 };

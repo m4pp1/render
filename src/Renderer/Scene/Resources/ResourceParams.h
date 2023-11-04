@@ -17,7 +17,6 @@ public:
     ResourceParams()
         : m_loadFlags(0)
         , m_scale(1.0f)
-        , m_parent(NULL)
         , m_configFile(nullptr)
     {
     }
@@ -29,9 +28,6 @@ public:
 
     void SetScale(float scale) { m_scale = scale; }
     float GetScale() const { return m_scale; }
-
-    void SetAttachObject(SceneObject* parent) { m_parent = parent; }
-    SceneObject* GetAttachObject() const { return m_parent; }
 
     void AddVertexShaderDefine(const ShaderDefine& define) { m_vertexShaderDefines.push_back(define); }
     void AddPixelShaderDefine(const ShaderDefine& define) { m_pixelShaderDefines.push_back(define); }
@@ -46,7 +42,6 @@ public:
 private:
     int m_loadFlags;
     float m_scale;
-    SceneObject* m_parent;
     ShaderDefineVector m_vertexShaderDefines;
     ShaderDefineVector m_pixelShaderDefines;
     const ConfigFile* m_configFile;

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Object/SceneObject.h"
+#include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugText.h"
@@ -38,6 +39,8 @@ SceneObject::~SceneObject()
     {
         delete *iter;
     }
+
+    ReleaseAllResources();
 }
 
 void SceneObject::AddChild(SceneObject* child)
@@ -116,4 +119,26 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
         DebugText::Queue3D(m_name.c_str(), worldMatrix[3], glm::vec4(1, 1, 1, 1)); // TODO: is cast vec4 to vec3 ok?
 
     Render(device, data, sceneRenderPass);
+}
+
+void SceneObject::AddRefResource(Resource* resource)
+{
+    m_heldResources.push_back(resource);
+}
+
+void SceneObject::ReleaseResource(Resource* resource)
+{
+    std::vector<Resource*>::iterator iter = std::find(m_heldResources.begin(), m_heldResources.end(), resource);
+    assert(iter != m_heldResources.end());
+    m_heldResources.erase(iter);
+
+    Resources::Free(resource);
+}
+
+void SceneObject::ReleaseAllResources()
+{
+    for (Resource* resource : m_heldResources)
+    {
+        Resources::Free(resource);
+    }
 }

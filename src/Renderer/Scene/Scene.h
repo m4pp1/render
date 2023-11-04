@@ -16,7 +16,7 @@ public:
     Scene(SceneRenderer* renderer);
     ~Scene();
 
-    SceneObject* Import(const char* filename, const ResourceParams& params);
+    SceneObject* Import(const char* filename, const ResourceParams& params, SceneObject* attachObject = nullptr);
     void AddObject(SceneObject* object);
     void RemoveObject(SceneObject* object);
 
@@ -30,6 +30,7 @@ public:
     void RenderEnd(Device* device);
 
     Bounds CalcBounds() const;
+    void LogFrom(SceneObject* sceneObject, int indent = 0);
 
     void AddLightDuringUpdate(Light* light) { m_gatheredLights.push_back(light); } // for LightObject::Update()
 

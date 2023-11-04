@@ -71,27 +71,10 @@ void Scene::RemoveObject(SceneObject* object)
     m_root->RemoveChild(object);
 }
 
-SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
+SceneObject* Scene::Import(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
-    struct SceneDump
-    {
-        static void Recurse(SceneObject* sceneObject, const unsigned int indent)
-        {
-            for (unsigned int i = 0; i < indent; ++i)
-                Log(" ");
-            Log("%s\n", sceneObject->GetName().c_str());
-
-            // recurse
-            SceneObject::SceneObjectList children = sceneObject->GetChildren();
-            for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
-            {
-                Recurse(*iter, indent+1);
-            }
-        }
-    };
-
     Resource* resource = Resources::Load(filename, params);
-    SceneObject* parent = params.GetAttachObject() ? params.GetAttachObject() : m_root;
+    SceneObject* parent = attachObject ? attachObject : m_root;
     SceneObject* ret = NULL;
 
     const float scale = params.GetScale();
@@ -102,6 +85,8 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
     {
         SceneObject* instance = Resources::CreateInstance(resource);
         parent->AddChild(instance);
+
+        instance->AddRefResource(resource);
 
         if (!ret)
             ret = instance; // obviously this will only return the first for SceneDebug_CreateMultipleInstances
@@ -114,7 +99,7 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params)
         instance->SetLocalMatrix(matrix);
 
         if (SceneDebug_DumpOnLoad)
-            SceneDump::Recurse(instance, 0);
+            LogFrom(instance);
     }
 
     return ret;
@@ -153,6 +138,20 @@ Bounds Scene::CalcBounds() const
     Bounds bounds;
     Foo::UnionBounding(m_root, glm::identity_matrix(), bounds);
     return bounds;
+}
+
+void Scene::LogFrom(SceneObject* sceneObject, int indent)
+{
+    for (unsigned int i = 0; i < indent; ++i)
+        Log(" ");
+    Log("%s\n", sceneObject->GetName().c_str());
+
+    // recurse
+    SceneObject::SceneObjectList children = sceneObject->GetChildren();
+    for (SceneObject::SceneObjectList::iterator iter = children.begin(); iter != children.end(); ++iter)
+    {
+        LogFrom(*iter, indent + 1);
+    }
 }
 
 // note: this is (currently) non-const, as it corrupts m_gatheredLights
