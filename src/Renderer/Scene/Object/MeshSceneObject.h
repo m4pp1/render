@@ -14,6 +14,13 @@ public:
     MeshSceneObject(Mesh* mesh);
     ~MeshSceneObject();
 
+    typedef SceneObject Super;
+    static const SceneObjectType Type = 'MESH';
+    bool IsA(SceneObjectType type) const override { return type == Type || Super::IsA(type); }
+
+    void ImportAnimations(MeshSceneObject* other);
+    void SetAnimation(const size_t index);
+
 protected:
     MeshSceneObject(MeshSceneObject* cloneSource);
     virtual SceneObject* CloneSelf() { return new MeshSceneObject(this); }

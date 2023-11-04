@@ -15,6 +15,7 @@ public:
     MeshAnimator(const Skeleton* skeleton, const AnimationSet* animationSet);
     ~MeshAnimator();
 
+    void ImportAnimations(const AnimationSet* otherAnimationSet);
     void SetAnimation(const size_t index);
     const AnimationSet* GetAnimationSet() const { return m_animationSet; }
 
@@ -29,8 +30,8 @@ private:
 
 private:
     const Skeleton* m_skeleton;
-    const AnimationSet* m_animationSet;
 
+    AnimationSet* m_animationSet;
     const Animation* m_activeAnim;
     float m_time;
 

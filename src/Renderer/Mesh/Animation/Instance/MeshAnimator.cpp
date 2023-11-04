@@ -9,7 +9,7 @@
 
 MeshAnimator::MeshAnimator(const Skeleton* skeleton, const AnimationSet* animationSet)
     :   m_skeleton(skeleton)
-    ,   m_animationSet(animationSet)
+    ,   m_animationSet(new AnimationSet(skeleton))
     ,   m_activeAnim(NULL)
     ,   m_time(0)
 {
@@ -24,13 +24,25 @@ MeshAnimator::MeshAnimator(const Skeleton* skeleton, const AnimationSet* animati
 
     skeleton->InitialPopulateFlatBoneLocalMatrixArray(m_flatBoneLocalMatrix);
 
-    if (m_animationSet)
+    if (animationSet)
+        ImportAnimations(animationSet);
+
+    if (m_animationSet->GetNumAnimations())
         SetAnimation(0);
 }
 
 MeshAnimator::~MeshAnimator()
 {
     delete m_boneMatrices;
+}
+
+void MeshAnimator::ImportAnimations(const AnimationSet* otherAnimationSet)
+{
+    for (size_t i = 0; i < otherAnimationSet->GetNumAnimations(); ++i)
+    {
+        const Animation* animation = otherAnimationSet->GetAnimation(i);
+        m_animationSet->AddAnimation(animation);
+    }
 }
 
 void MeshAnimator::SetAnimation(const size_t index)

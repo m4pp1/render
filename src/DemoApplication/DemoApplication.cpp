@@ -10,6 +10,8 @@
 #include "DemoApplication/UnitCube.h"
 #include "System/ConfigFile.h"
 #include "RenderAPI/DeviceOptions.h"
+#include "Renderer/Scene/Object/MeshSceneObject.h"
+#include "Renderer/Mesh/Mesh.h"
 
 #ifdef ANDROID
 #include "System/Android/AndroidApplicationInitData.h"
@@ -614,7 +616,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             rootParams.SetFlags(sample.m_loadFlags);
             rootParams.SetScale(sample.m_scale);
             rootParams.SetConfigFile(&sample.m_config);
-            for (const Sample::Mesh mesh : sample.m_meshes)
+            for (const Sample::Mesh& mesh : sample.m_meshes)
             {
                 ResourceParams params(rootParams);
 
@@ -632,6 +634,33 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
                 if (cullFade)
                     obj->SetCullAndFadeDistances(mesh.m_cull, mesh.m_fade);
+
+                if (mesh.m_anim.size())
+                {
+                    if (MeshSceneObject* meshSceneObject = (MeshSceneObject*)obj->GetFirstChildOfType(MeshSceneObject::Type))
+                    {
+                        size_t numAdded = 0;
+                        for (const std::string& anim : mesh.m_anim)
+                        {
+                            // import resource, but don't add it to the scene
+                            Resource* resource = Resources::Load(anim.c_str(), rootParams);
+                            obj->AddRefResource(resource);
+
+                            // copy animations
+                            SceneObject* animResourceRoot = Resources::GetRootAndAddRef(resource);
+                            if (MeshSceneObject* animSceneObject = (MeshSceneObject*)animResourceRoot->GetFirstChildOfType(MeshSceneObject::Type))
+                            {
+                                meshSceneObject->ImportAnimations(animSceneObject);
+                                numAdded++;
+                            }
+
+                            Resources::Free(resource); // free the reference we took, as we've now stored it in obj
+                        }
+
+                        if (numAdded)
+                            meshSceneObject->SetAnimation(0);
+                    }
+                }
             }
 
             sceneHasLights = sample.m_sceneHasLights;

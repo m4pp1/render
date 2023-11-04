@@ -109,6 +109,15 @@ void Sample::AddMesh(const std::string& path, const ConfigFile::Section& section
         if (const char* data = section.GetValue("fade"))
             mesh.m_fade = atof(data);
 
+        // storing animations as (repeatable) keys as part of the mesh, rather than separate sections, anambiguously couples them
+        for (const ConfigFile::KeyValue& keyValue : section.m_keys)
+        {
+            if (keyValue.m_key == "anim") // TODO: startsWith, then use format anim.walk=file
+            {
+                mesh.m_anim.push_back(path + "/" + keyValue.m_value);
+            }
+        }
+
         m_meshes.push_back(mesh);
     }
 }

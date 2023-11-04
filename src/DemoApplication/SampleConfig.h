@@ -32,6 +32,8 @@ struct Sample
         glm::matrix m_matrix = glm::identity_matrix();
         float m_cull = 0;
         float m_fade = 0;
+        
+        std::vector<std::string> m_anim;
     };
 
     ConfigFile m_config;

@@ -15,6 +15,7 @@ namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 enum SceneRenderPass : int;
 
 typedef uint64_t SceneObjectSortKey;
+typedef uint32_t SceneObjectType;
 
 class SceneObject : public AlignedClass
 {
@@ -32,6 +33,8 @@ public:
     void AddChild(SceneObject* child);
     void RemoveChild(SceneObject* child);
     const SceneObjectList& GetChildren() const { return m_children; }
+    const SceneObject* GetChildByPath(const char* path) const;
+    const SceneObject* GetFirstChildOfType(SceneObjectType type) const;
 
     SceneObject* GetParent() const { return m_parent; }
     void SetParent(SceneObject* parent) { m_parent = parent; }
@@ -63,6 +66,8 @@ public:
     void ReleaseResource(Resource* resource);
     void ReleaseAllResources();
 
+    virtual bool IsA(SceneObjectType type) const { return false; }
+
 protected:
     // for Resources
     SceneObject(SceneObject* cloneSource);
@@ -72,8 +77,8 @@ protected:
     virtual void Update(Scene* scene, float dt) {}
     virtual void Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) const {}
 
-    Bounds m_bounds;
     std::string m_name;
+    Bounds m_bounds;
     glm::matrix m_matrix;
     int m_sceneRenderPassMask;
 

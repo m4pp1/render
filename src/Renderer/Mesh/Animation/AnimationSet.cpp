@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Mesh/Animation/AnimationSet.h"
 
-AnimationSet::AnimationSet(Skeleton* skeleton)
+AnimationSet::AnimationSet(const Skeleton* skeleton)
     : m_skeleton(skeleton)
 {
 }

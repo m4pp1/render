@@ -8,13 +8,6 @@
 
 class ConfigFile
 {
-private:
-    struct KeyValue
-    {
-        std::string m_key;
-        std::string m_value;
-    };
-
 public:
     ConfigFile() 
     {
@@ -46,6 +39,12 @@ public:
         }
     }
 
+    struct KeyValue
+    {
+        std::string m_key;
+        std::string m_value;
+    };
+
     struct Section
     {
         const char* GetValue(const char* reqKey) const
@@ -67,7 +66,7 @@ public:
         std::vector<KeyValue> m_keys;
     };
 
-    const std::vector<Section> GetSections() const { return m_sections; }
+    const std::vector<Section>& GetSections() const { return m_sections; }
     const Section* GetSection(const char* reqSection) const
     {
         for (const Section& section : m_sections)

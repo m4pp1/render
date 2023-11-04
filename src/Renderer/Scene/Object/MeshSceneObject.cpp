@@ -84,3 +84,14 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
 
     m_mesh->Render(device, objectRenderData, boneMatrices);
 }
+
+void MeshSceneObject::ImportAnimations(MeshSceneObject* other)
+{
+    // TODO: some kind of compatibility checking between the two skeletons
+    m_meshAnimator->ImportAnimations(other->m_meshAnimator->GetAnimationSet());
+}
+
+void MeshSceneObject::SetAnimation(const size_t index)
+{
+    m_meshAnimator->SetAnimation(index);
+}

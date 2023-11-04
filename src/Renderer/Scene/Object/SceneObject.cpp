@@ -54,6 +54,34 @@ void SceneObject::RemoveChild(SceneObject* child)
     m_children.remove(child);
 }
 
+// flawed (since dragon mesh uses slashes in object names), but something like this is worth keeping
+const SceneObject* SceneObject::GetChildByPath(const char* path) const
+{
+    const char* slash = strchr(path, '/');
+    int length = slash ? (slash - path) : strlen(path);
+
+    for (const SceneObject* child : m_children)
+        if (!strncmp(child->m_name.c_str(), path, length))
+            if (slash)
+                return child->GetChildByPath(slash + 1);
+            else
+                return child;
+
+    return nullptr;
+}
+
+const SceneObject* SceneObject::GetFirstChildOfType(SceneObjectType type) const
+{
+    if (IsA(type))
+        return this;
+
+    for (const SceneObject* child : m_children)
+        if (const SceneObject* found = child->GetFirstChildOfType(type))
+            return found;
+
+    return nullptr;
+}
+
 glm::matrix SceneObject::GetWorldMatrix() const
 {
     if (m_parent)
@@ -123,11 +151,15 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
 
 void SceneObject::AddRefResource(Resource* resource)
 {
+    assert(resource);
+
     m_heldResources.push_back(resource);
 }
 
 void SceneObject::ReleaseResource(Resource* resource)
 {
+    assert(resource);
+
     std::vector<Resource*>::iterator iter = std::find(m_heldResources.begin(), m_heldResources.end(), resource);
     assert(iter != m_heldResources.end());
     m_heldResources.erase(iter);
@@ -141,4 +173,6 @@ void SceneObject::ReleaseAllResources()
     {
         Resources::Free(resource);
     }
+
+    m_heldResources.clear();
 }

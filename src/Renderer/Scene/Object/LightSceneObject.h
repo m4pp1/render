@@ -6,8 +6,13 @@
 class LightSceneObject : public SceneObject
 {
 public:
+
     LightSceneObject(const Light& light);
     ~LightSceneObject() {}
+
+    typedef SceneObject Super;
+    static const SceneObjectType Type = 'LGHT';
+    bool IsA(SceneObjectType type) const override { return type == Type || Super::IsA(type); }
 
     const Light& GetLight() const { return m_light; }
 
