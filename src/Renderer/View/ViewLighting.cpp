@@ -72,7 +72,11 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
             // viewspace
             glm::vec4 vsDir(light.m_vector, 0);
             glm::vec4 wsDir;
+            #ifdef SWAP_TRANSFORM_INV_TRANSFORM
+            glm::InverseTransform(glm::inverse(camera->GetViewMatrix()), vsDir, wsDir);
+            #else
             glm::Transform(glm::inverse(camera->GetViewMatrix()), vsDir, wsDir);
+            #endif
             
             glm::vec3 wsDir3(wsDir);
             wsDir3 += camera->GetEyePos();

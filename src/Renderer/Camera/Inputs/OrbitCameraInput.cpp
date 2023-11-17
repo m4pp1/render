@@ -93,7 +93,11 @@ void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* c
 
     glm::matrix viewMatrix = glm::inverse(camera->GetViewMatrix());
     glm::matrix_clear_translation(viewMatrix);
+#ifdef SWAP_TRANSFORM_INV_TRANSFORM // if defined, then this becomes logically equivalent to the #else code
+    const glm::vec3 moveWorld = glm::transform(move, viewMatrix);
+#else
     const glm::vec3 moveWorld = move * viewMatrix;
+#endif
     m_sceneCentre += moveWorld;
 }
 

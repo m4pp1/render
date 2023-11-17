@@ -2,8 +2,12 @@
 #include "stdafx.h"
 
 #ifdef _WINDOWS
+    #define GLM_VALIDATE
+
     //#define HACK_TRANSFORM
     //#define HACK_MUL
+
+    #define SWAP_TRANSFORM_INV_TRANSFORM
 #endif
 
 #if defined(HACK_TRANSFORM) || defined(HACK_MUL)
@@ -15,8 +19,17 @@ namespace glm
     struct FlatMatrix { float m[4][4]; };
     struct FlatVector { float v[4]; };
 
+    #ifdef SWAP_TRANSFORM_INV_TRANSFORM
+    inline void InverseTransform(const matrix& mat, const vec4& vec, vec4& result)
+    #else
     inline void Transform(const matrix& mat, const vec4& vec, vec4& result)
+    #endif
     {
+        // this matches type_mat4x4.inl's commented out code for 
+        // GLM_FUNC_QUALIFIER typename mat<4, 4, T, Q>::row_type operator* (
+        //  typename mat<4, 4, T, Q>::col_type const& v,
+        //  mat<4, 4, T, Q> const& m )
+        // ie. vec4& operator*(vec4& v, matrix& m);
         const FlatMatrix& flatm = (const FlatMatrix&)mat;
         const FlatVector& flatv = (const FlatVector&)vec;
 
@@ -26,8 +39,20 @@ namespace glm
         result.w = flatm.m[3][0] * flatv.v[0] + flatm.m[3][1] * flatv.v[1] + flatm.m[3][2] * flatv.v[2] + flatm.m[3][3] * flatv.v[3];
     }
 
+    #ifdef SWAP_TRANSFORM_INV_TRANSFORM
+    inline void Transform(const matrix& mat, const vec4& vec, vec4& result)
+    #else
     inline void InverseTransform(const matrix& mat, const vec4& vec, vec4& result)
+    #endif
     {
+        // this matches type_mat4x4.inl's commented out code for 
+        // GLM_FUNC_QUALIFIER typename mat<4, 4, T, Q>::col_type operator* (
+        //  mat<4, 4, T, Q> const& m,
+        //  typename mat<4, 4, T, Q>::row_type const& v )
+        // ie. vec4 operator*(matrix4x4& m, vec4& v);
+        // 
+        // glm is column major (DirectXMath is row major)
+
         const FlatMatrix& flatm = (const FlatMatrix&)mat;
         const FlatVector& flatv = (const FlatVector&)vec;
 
@@ -55,8 +80,22 @@ namespace glm
 #elif 1
         glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
         glm::vec4 out4;
-        //Transform(glm::transpose(matrix), vec4, out4);
-        InverseTransform(matrix, vec4, out4);
+
+        #ifdef SWAP_TRANSFORM_INV_TRANSFORM
+        Transform(matrix, vec4, out4);
+        #else
+        // following two statements are equivalent
+        Transform(glm::transpose(matrix), vec4, out4);
+        //InverseTransform(matrix, vec4, out4);
+        #endif
+
+        glm::vec4 test = matrix * vec4; // TODO: we should be able to move this code and the validation into Transform()
+        for (int i = 0; i < test.length(); ++i)
+        {
+            float d = abs(out4[i] - test[i]);
+            assert(d < 0.0001f);
+        }
+
         assert(vec4.w);
         return glm::vec3(
             out4.x / out4.w,
@@ -77,6 +116,7 @@ namespace glm
     // clearly we could outperform this with intrinsics, but this is good enough for now and portable
     inline void MatrixMul(const glm::matrix& m1, const glm::matrix& m2, glm::matrix& result)
     {
+        #ifdef GLM_VALIDATE
         const vec4& A0 = (const vec4&)m1[0];
         const vec4& A1 = (const vec4&)m1[1];
         const vec4& A2 = (const vec4&)m1[2];
@@ -110,6 +150,23 @@ namespace glm
         result[3].y = A0.y * B3.x + A1.y * B3.y + A2.y * B3.z + A3.y * B3.w;
         result[3].z = A0.z * B3.x + A1.z * B3.y + A2.z * B3.z + A3.z * B3.w;
         result[3].w = A0.w * B3.x + A1.w * B3.y + A2.w * B3.z + A3.w * B3.w;
+
+        glm::matrix result2;
+        result2 = m1 * m2;
+        for(int i = 0; i < m1.length(); ++i)
+        {
+            const glm::vec4& ria = result [i];
+            const glm::vec4& rib = result2[i];
+
+            for (int j = 0; j < ria.length(); j++)
+            {
+                float d = fabs(ria[j] - rib[j]);
+                assert(d < 0.0001f);
+            }
+        }
+        #else
+        result = m1 * m2;
+        #endif
     }
 
     // note: logic flipped to dx style
