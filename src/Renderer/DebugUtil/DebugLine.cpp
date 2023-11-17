@@ -54,6 +54,11 @@ namespace DebugLine
 
     void Queue3D(const glm::vec3& start, const glm::vec3& end)
     {
+        Queue3D(start, end, glm::vec3(1, 0, 0));
+    }
+
+    void Queue3D(const glm::vec3& start, const glm::vec3& end, const glm::vec3& colour)
+    {
         Vertex* vertexCur = &g_vertices[g_numVertices];
         Vertex* vertexEnd = &g_vertices[MaxVertices];
 
@@ -61,7 +66,7 @@ namespace DebugLine
         {
             vertexCur[0].position = start;
             vertexCur[1].position = end;
-            vertexCur[0].colour = vertexCur[1].colour = glm::vec4(1, 0, 0, 1); // TODO: for this to be necessary, it means that the initial data wasn't uploaded
+            vertexCur[0].colour = vertexCur[1].colour = glm::vec4(colour, 1);
             g_numVertices += 2;
         }
 
