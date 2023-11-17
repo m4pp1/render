@@ -25,22 +25,22 @@ public:
             strcpy(FixedString<Size>::m_text, text);
         else
         {
-            strncpy(m_text, text, Size - 1);
-            m_text[Size - 1] = 0;
+            strncpy(FixedString<Size>::m_text, text, Size - 1);
+            FixedString<Size>::m_text[Size - 1] = 0;
         }
     }
     void append(const char* text)
     {
-        size_t newLen = strlen(m_text) + strlen(text);
+        size_t newLen = strlen(FixedString<Size>::m_text) + strlen(text);
         if (newLen < Size)
         {
             strcat(FixedString<Size>::m_text, text);
         }
         else
         {
-            size_t nCopy = (Size - strlen(m_text)) - 1;
-            strncat(m_text, text, nCopy);
-            m_text[nCopy] = 0;
+            size_t nCopy = (Size - strlen(FixedString<Size>::m_text)) - 1;
+            strncat(FixedString<Size>::m_text, text, nCopy);
+            FixedString<Size>::m_text[nCopy] = 0;
         }
     }
 };

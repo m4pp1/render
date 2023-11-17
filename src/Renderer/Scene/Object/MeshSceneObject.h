@@ -23,10 +23,10 @@ public:
 
 protected:
     MeshSceneObject(MeshSceneObject* cloneSource);
-    virtual SceneObject* CloneSelf() { return new MeshSceneObject(this); }
+    virtual SceneObject* CloneSelf() override { return new MeshSceneObject(this); }
 
-    void Update(Scene* scene, float dt);
-    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const;
+    void Update(Scene* scene, float dt) override;
+    void Render(Device* device, const ObjectRenderData& objectRenderData, const SceneRenderPass sceneRenderPass) const override;
 
 private:
     Mesh* m_mesh;
