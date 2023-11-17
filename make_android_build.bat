@@ -14,11 +14,11 @@ rmdir /q /s build\android_gradle\.gradle 2> NUL
 rmdir /q /s build\android_gradle\.idea 2> NUL
 rmdir /q /s build\android_gradle\app 2> NUL
 rmdir /q /s build\android_gradle\gradle 2> NUL
-del /q build\android_gradle\build.gradle
-del /q build\android_gradle\gradle.properties
-del /q build\android_gradle\gradlew
-del /q build\android_gradle\gradlew.bat
-del /q build\android_gradle\settings.gradle
+del /q build\android_gradle\build.gradle 2> NUL
+del /q build\android_gradle\gradle.properties 2> NUL
+del /q build\android_gradle\gradlew 2> NUL
+del /q build\android_gradle\gradlew.bat 2> NUL
+del /q build\android_gradle\settings.gradle 2> NUL
 
 rem generate gradle
 echo.
