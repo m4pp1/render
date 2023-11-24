@@ -97,7 +97,7 @@ namespace glm
 
         Transform(matrix, vec4, out4);
 
-        assert(vec4.w);
+        assert(out4.w);
         glm::vec3 result = glm::vec3(
             out4.x / out4.w,
             out4.y / out4.w,

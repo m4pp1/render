@@ -76,7 +76,8 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
     if (m_meshAnimator)
     {
         #ifdef MESH_RENDER_SKELETON
-        m_meshAnimator->DebugRender(device, GetWorldMatrix());
+        if (sceneRenderPass != SceneRenderPass_Shadow) // see runInitables comment in View::RenderBegin()
+            m_meshAnimator->DebugRender(device, GetWorldMatrix());
         #endif
 
         boneMatrices = m_meshAnimator->GetBoneMatrices();

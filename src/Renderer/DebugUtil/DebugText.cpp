@@ -243,11 +243,30 @@ namespace DebugText
 
     void Queue3D(const char* text, const glm::vec3& pos, glm::vec4 colour, float scale)
     {
+        assert(g_inverseViewMatrix[3].w); // implies our SetViewMatrix() wasn't called (for this view?)
+
         glm::matrix matrix = g_inverseViewMatrix;
         matrix[3] = glm::vec4(pos, 1);
 
         matrix = glm::mul(matrix, g_viewPerspMatrix); // note: includes perspective matrix, so we'll need to use glm::transformCoord()
         matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
+
+        
+        #if 1
+        // hack: i can't think of a good way round this
+        // - if the viewer and the text are at the same position, then !out4.w which means we divide by 0 and .xyz become INF
+        //   - which trips the .w != 0 assert inside glm::transfromCoord() 
+        //   - we also fails on AssertVectorsMatch(), incidentally dx produces the same junk, but the float compare fails
+        // - a <= check is obviously reasonble for 'behind' and 'same'
+        // - but we obviously can't call transformCoord() to check first as that will also assert
+        // - this could of course happen for individual characters, but it's less likely
+        {
+            glm::vec4 pos4(pos, 1.0f), out4;
+            glm::Transform(matrix, pos4, out4);
+            if (out4.w <= 0)
+                return;
+        }
+        #endif
 
         Render(text, glm::zero<glm::vec3>(), colour, g_textScale * scale, g_textScale * scale, matrix);
     }
