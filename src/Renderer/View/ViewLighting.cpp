@@ -70,7 +70,7 @@ void ViewLighting::DebugRenderLight(const Light& light, Camera* camera) const
         else
         {
             // viewspace
-            glm::vec4 vsDir(light.m_vector, 0);
+            glm::vec4 vsDir(light.m_vector, 0); // effectively a glm::transformNormal()
             glm::vec4 wsDir;
             glm::InverseTransform(glm::inverse(camera->GetViewMatrix()), vsDir, wsDir);
             

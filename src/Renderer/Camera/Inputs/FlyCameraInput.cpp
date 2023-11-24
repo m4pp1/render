@@ -105,8 +105,19 @@ void FlyCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* cam
     absMove.y -= state.m_padShoulder * commonData.m_moveSpeed;
 
     glm::matrix viewMatrix = glm::inverse(camera->GetViewMatrix());
+#ifdef GLM_NEW_FUNCS
+    glm::vec3 moveWorld = glm::transformNormal(move, viewMatrix);
+    {
+        #ifdef GLM_NEW_FUNCS_VALIDATE
+        glm::matrix_clear_translation(viewMatrix);
+        glm::vec3 check = glm::transform(move, viewMatrix);
+        glm::AssertVectorsMatch(moveWorld, check);
+        #endif
+    }
+#else
     glm::matrix_clear_translation(viewMatrix);
     glm::vec3 moveWorld = glm::transform(move, viewMatrix);
+#endif
 
     moveWorld += m_cameraPos;
     moveWorld += absMove;

@@ -50,7 +50,7 @@ void GodRaysGraphNode::UpdateOcclusionVertexBuffer(const glm::matrix& viewProj, 
 
         offset.y *= cameraAspect;
 
-        out.pos = glm::transform(m_sunPosition, viewProj) + offset;
+        out.pos = glm::transformCoord(m_sunPosition, viewProj) + offset;
         out.uv = s_quadVertexBuffer[i].uv;
     }
 
@@ -67,7 +67,7 @@ void GodRaysGraphNode::UpdateOcclusionConstantBuffer(Device* device)
 void GodRaysGraphNode::UpdateGlowConstantBuffer(const glm::matrix& viewProj)
 {
     // transform sun position to screen space
-    glm::vec3 sunVec = glm::transform(m_sunPosition, viewProj); // TODO: better off just making m_sunPosition a vec4 with .w=1?
+    glm::vec3 sunVec = glm::transformCoord(m_sunPosition, viewProj);
 
     // screen space -> uv space
     float x = sunVec.x;

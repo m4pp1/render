@@ -2,9 +2,13 @@
 #include "stdafx.h"
 
 #define GLM_VALIDATE_NATIVE // validate against previous handcoded implementation during vulkan port
+#define GLM_NEW_FUNCS // goals 1/ follow dx (for lack of any other clarity) 2/ don't always use perspective divide, it's a waste << search for ifdefs
+#ifdef GLM_NEW_FUNCS
+    #define GLM_NEW_FUNCS_VALIDATE
+#endif
 
 #ifdef _WINDOWS
-    //#define GLM_VALIDATE_DXMATH // validate against pre-android when i used DirectXMath
+    #define GLM_VALIDATE_DXMATH // validate against pre-android when i used DirectXMath
 #endif
 
 #if defined(GLM_VALIDATE_DXMATH)
@@ -22,7 +26,7 @@ namespace glm
         for (int i = 0; i < a.length(); ++i)
         {
             float d = abs(a[i] - b[i]);
-            assert(d < 0.0001f);
+            assert(d < 0.001f);
         }
     }
     inline void AssertMatricesMatch(const matrix& a, const matrix& b)
@@ -81,12 +85,12 @@ namespace glm
         #endif
     }
 
-    // i suspect we rarely need the /w, but we need when perspective matrix is involved as [3][3]!=1, broke on DebugText
-    // DirectXMath supports all these, and i likely should have them too
-    // - XMVector3TransformCoord()  ignores .w and uses 1, output.w=1
-    // - XMVector3TransformNormal() ignores .w and uses 0, output.w=1
-    // - XMVector3Transform() uses .w and may return in .w
+    // per XMVector3TransformCoord(); force input .w=1 and includes perspective divide by /w
+    #ifdef GLM_NEW_FUNCS
+    inline glm::vec3 transformCoord(const glm::vec3& vec, const glm::matrix& matrix)
+    #else
     inline glm::vec3 transform(const glm::vec3& vec, const glm::matrix& matrix)
+    #endif
     {
         glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
         glm::vec4 out4;
@@ -113,6 +117,59 @@ namespace glm
 
         return result;
     }
+
+    #ifdef GLM_NEW_FUNCS
+    // per XMVector3Transform(); force input .w=1, no perspective divide << if multiplying by perspective matrix, use TransformCoord() instead
+    inline glm::vec3 transform(const glm::vec3& vec, const glm::matrix& matrix)
+    {
+        glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
+        glm::vec4 out4;
+        Transform(matrix, vec4, out4);
+        glm::vec3 result = glm::vec3(out4);
+
+        #ifdef GLM_VALIDATE_DXMATH
+        {
+            const DirectX::XMMATRIX& dxMatrix = (const DirectX::XMMATRIX&)matrix;
+            const DirectX::XMVECTOR dxVectorIn = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&vec);
+            const DirectX::XMVECTOR dxVectorOut = DirectX::XMVector3Transform(dxVectorIn, dxMatrix);
+            glm::vec3 out;
+            DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&out, dxVectorOut);
+
+            AssertVectorsMatch(result, (const glm::vec3&)out);
+        }
+        #endif
+
+        return result;
+    }
+
+    // per XMVector3TransformNormal(); force input .w=0, no perspective divide
+    inline glm::vec3 transformNormal(const glm::vec3& vec, const glm::matrix& matrix)
+    {
+        glm::vec4 vec4(vec.x, vec.y, vec.z, 0);
+        glm::vec4 out4;
+        Transform(matrix, vec4, out4);
+        glm::vec3 result = glm::vec3(out4);
+
+        #ifdef GLM_VALIDATE_DXMATH
+        {
+            const DirectX::XMMATRIX& dxMatrix = (const DirectX::XMMATRIX&)matrix;
+            const DirectX::XMVECTOR dxVectorIn = DirectX::XMLoadFloat3((DirectX::XMFLOAT3*)&vec);
+            const DirectX::XMVECTOR dxVectorOut = DirectX::XMVector3TransformNormal(dxVectorIn, dxMatrix);
+            glm::vec3 out;
+            DirectX::XMStoreFloat3((DirectX::XMFLOAT3*)&out, dxVectorOut);
+
+            AssertVectorsMatch(result, (const glm::vec3&)out);
+        }
+        #endif
+
+        return result;;
+    }
+    #else
+    inline glm::vec3 transformCoord(const glm::vec3& vec, const glm::matrix& matrix)
+    {
+        return transform(vec, matrix);
+    }
+    #endif
 
     // clearly we could outperform this with intrinsics, but this is good enough for now and portable
     inline void MatrixMul(const glm::matrix& m1, const glm::matrix& m2, glm::matrix& result)

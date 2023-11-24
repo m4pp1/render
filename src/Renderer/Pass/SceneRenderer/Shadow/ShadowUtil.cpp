@@ -269,11 +269,27 @@ void SetupLightCamera(const Camera& sceneCamera, const Light& light, const Shado
         else
         {
             // transform viewspace into worldspace
+            #ifdef GLM_NEW_FUNCS
+            glm::matrix invViewMatrix = glm::inverse(sceneCamera.GetViewMatrix());
+            worldSpaceLightVector = glm::transformNormal(light.m_vector, invViewMatrix);
+
+            {
+                #ifdef GLM_NEW_FUNCS_VALIDATE
+                glm::matrix sceneCameraViewMatrix = sceneCamera.GetViewMatrix();
+                glm::matrix_clear_translation(sceneCameraViewMatrix);
+
+                glm::matrix invViewMatrix = glm::inverse(sceneCameraViewMatrix);
+                glm::vec3 check = glm::transform(light.m_vector, invViewMatrix);
+                glm::AssertVectorsMatch(worldSpaceLightVector, check);
+                #endif
+            }
+            #else
             glm::matrix sceneCameraViewMatrix = sceneCamera.GetViewMatrix();
             glm::matrix_clear_translation(sceneCameraViewMatrix);
 
             glm::matrix invViewMatrix = glm::inverse(sceneCameraViewMatrix);
             worldSpaceLightVector = glm::transform(light.m_vector, invViewMatrix);
+            #endif
         }
 
         // note

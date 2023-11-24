@@ -75,8 +75,8 @@ public:
             ret.m_min = DirectX::XMVector3TransformCoord(m_min, matrix);
             ret.m_max = DirectX::XMVector3TransformCoord(m_max, matrix);
             #else // our matrix has a -y scale
-            glm::vec3 v1 = glm::transform(m_min, matrix);
-            glm::vec3 v2 = glm::transform(m_max, matrix);
+            glm::vec3 v1 = glm::transformCoord(m_min, matrix); // suspect we could get away with ::transform()
+            glm::vec3 v2 = glm::transformCoord(m_max, matrix);
 
             ret.m_min = glm::min(v1, v2);
             ret.m_max = glm::max(v1, v2);

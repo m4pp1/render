@@ -92,8 +92,20 @@ void OrbitCameraInput::UpdateVarsFromInputs(const Input::State& state, Camera* c
     m_cameraZoom = std::max(m_cameraZoom, commonData.m_moveSpeed); // don't get too close
 
     glm::matrix viewMatrix = glm::inverse(camera->GetViewMatrix());
+#ifdef GLM_NEW_FUNCS
+    const glm::vec3 moveWorld = glm::transformNormal(move, viewMatrix);
+    
+    #ifdef GLM_NEW_FUNCS_VALIDATE// validation
+    {
+        glm::matrix_clear_translation(viewMatrix);
+        const glm::vec3 moveWorld2 = glm::transform(move, viewMatrix);
+        glm::AssertVectorsMatch(moveWorld, moveWorld2);
+    }
+    #endif
+#else
     glm::matrix_clear_translation(viewMatrix);
     const glm::vec3 moveWorld = glm::transform(move, viewMatrix);
+#endif
     m_sceneCentre += moveWorld;
 }
 

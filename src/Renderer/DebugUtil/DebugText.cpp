@@ -210,7 +210,7 @@ namespace DebugText
                     curVertex[i].position.x += x;
                     curVertex[i].position.y += y;
 
-                    curVertex[i].position = glm::transform(curVertex[i].position, characterMatrix);
+                    curVertex[i].position = glm::transformCoord(curVertex[i].position, characterMatrix);
                 }
 
                 curVertex[0].texcoord = glm::vec2(umin, vmin);
@@ -246,7 +246,7 @@ namespace DebugText
         glm::matrix matrix = g_inverseViewMatrix;
         matrix[3] = glm::vec4(pos, 1);
 
-        matrix = glm::mul(matrix, g_viewPerspMatrix);
+        matrix = glm::mul(matrix, g_viewPerspMatrix); // note: includes perspective matrix, so we'll need to use glm::transformCoord()
         matrix = glm::mul(matrix, Device::Get()->GetPreRotateMatrix());
 
         Render(text, glm::zero<glm::vec3>(), colour, g_textScale * scale, g_textScale * scale, matrix);
