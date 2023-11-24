@@ -141,7 +141,7 @@ struct Vulkan
 
     // TODO: is there any point in trying to reflect LightData and LightingUniforms from the shader to generated headers? << dx11 portable?
 
-    static const int MaxObjectsPerScene = 512;
+    static const int MaxObjectsPerScene = 1024;
     static const size_t TotalPerObjectDataSize = sizeof(PerObjectVertexConstantBuffer) * MaxObjectsPerScene;
 
     static const size_t MaxBoneMatrices = 65536 / sizeof(glm::matrix);
