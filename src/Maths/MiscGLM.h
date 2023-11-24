@@ -1,8 +1,7 @@
 #pragma once
 #include "stdafx.h"
 
-#define SWAP_TRANSFORM_INV_TRANSFORM // keep enabled. afaics i muddled these previously
-//#define GLM_VALIDATE_NATIVE // validate against previous handcoded implementation during vulkan port
+#define GLM_VALIDATE_NATIVE // validate against previous handcoded implementation during vulkan port
 
 #ifdef _WINDOWS
     //#define GLM_VALIDATE_DXMATH // validate against pre-android when i used DirectXMath
@@ -33,11 +32,7 @@ namespace glm
     }
     #endif
 
-    #ifdef SWAP_TRANSFORM_INV_TRANSFORM
     inline void InverseTransform(const matrix& mat, const vec4& vec, vec4& result)
-    #else
-    inline void Transform(const matrix& mat, const vec4& vec, vec4& result)
-    #endif
     {
         result = vec * mat;
 
@@ -60,11 +55,7 @@ namespace glm
         #endif
     }
 
-    #ifdef SWAP_TRANSFORM_INV_TRANSFORM
     inline void Transform(const matrix& mat, const vec4& vec, vec4& result)
-    #else
-    inline void InverseTransform(const matrix& mat, const vec4& vec, vec4& result)
-    #endif
     {
         result = mat * vec;
 
@@ -100,13 +91,7 @@ namespace glm
         glm::vec4 vec4(vec.x, vec.y, vec.z, 1);
         glm::vec4 out4;
 
-        #ifdef SWAP_TRANSFORM_INV_TRANSFORM
         Transform(matrix, vec4, out4);
-        #else
-        // following two statements are equivalent
-        Transform(glm::transpose(matrix), vec4, out4);
-        //InverseTransform(matrix, vec4, out4);
-        #endif
 
         assert(vec4.w);
         glm::vec3 result = glm::vec3(
