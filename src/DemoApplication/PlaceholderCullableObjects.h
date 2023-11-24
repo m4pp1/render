@@ -38,7 +38,7 @@ public:
         for (int i = 0; i < ARRAY_SIZE(pos); ++i)
         {
             ResourceParams params;
-            params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling);
+            params.SetFlags(ResourceParams::LoadFlags_ForceTransparent | ResourceParams::LoadFlags_ForceBackfaceCulling | ResourceParams::LoadFlags_StripTexturePaths);
             params.AddPixelShaderDefine(ShaderDefine("OBJECT_FADE", ""));
 
             SceneObject* object = scene.Import(cullableFilename, params);
