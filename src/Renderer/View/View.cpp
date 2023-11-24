@@ -14,7 +14,8 @@ void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewL
     device->BeginView(runInitables);
     device->SetCamera(camera, m_cameraOffset, runInitables);
     viewLighting->SetGlobalLightsOnDevice(device);
-    viewLighting->DebugRender(camera, (sceneFlags & SceneFlags_IsDeferredPass) != 0);
+    if (runInitables) // if !runInitables we won't call DebugText::SetViewMatrix() meaning DebugText::Queue3D() won't have inited g_inverseViewMatrix etc
+        viewLighting->DebugRender(camera, (sceneFlags & SceneFlags_IsDeferredPass) != 0);
 
     scene.RenderBegin(device, sceneFlags);
 }

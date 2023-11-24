@@ -26,6 +26,7 @@ ShadowCasterSceneGraphNode::ShadowCasterSceneGraphNode(const char* sceneName, Gr
     , m_sceneCamera(nullptr)
     , m_captureCamera(true)
     , m_debugQueue(nullptr)
+    , m_hitPosValid(false)
     , m_queuedOrthoZFar(-1)
 {
     m_shadowCallback.m_node = this;
@@ -209,7 +210,10 @@ void ShadowCasterSceneGraphNode::SetupForCascades(Camera* sceneCamera, const Lig
         }
 
         if (hitPos)
+        {
             m_hitPos = *hitPos;
+            m_hitPosValid = true;
+        }
     }
 
     SetEnabled(m_captureCamera);
@@ -223,7 +227,7 @@ void ShadowCasterSceneGraphNode::SetupForCascades(Camera* sceneCamera, const Lig
 
 void ShadowCasterSceneGraphNode::ReConfigure(const int layer)
 {
-    if (!layer)
+    if (!layer && m_hitPosValid)
         m_debugQueue->AddSphere(m_hitPos, 1.0f);
 
     SetupLightCamera(m_shadowCamera, m_light, layer, m_shadowConstants, m_debugQueue, m_lightCamera);

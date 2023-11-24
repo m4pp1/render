@@ -65,6 +65,7 @@ private:
     DebugQueue* m_debugQueue;
     Camera m_lightCamera, m_debugPassCamera; // TODO: we should handle this in DebugPass instead
     glm::vec3 m_hitPos;
+    bool m_hitPosValid;
     float m_queuedOrthoZFar;
     float m_aspectRatio;
 };
