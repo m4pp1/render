@@ -33,6 +33,8 @@ public:
     void SetPassTimings(const PassTimingVector& timings);
 
 protected:
+    friend struct DebugMeshOptions;
+
     void Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }

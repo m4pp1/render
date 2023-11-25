@@ -7,6 +7,7 @@
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugQuad.h"
+#include "Renderer/DebugUtil/Options/MeshOptions.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
@@ -31,6 +32,9 @@ DebugGraphNode::DebugGraphNode()
     , m_needsZBufferConvert(false)
     , m_needsZBufferConvertInv(!m_needsZBufferConvert)
 {
+    #ifdef MESH_DEBUG
+    gDebugMeshOptions.TweakRegister(this);
+    #endif
 }
 
 DebugGraphNode::~DebugGraphNode()

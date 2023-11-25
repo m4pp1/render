@@ -16,10 +16,6 @@
 #endif
 #include "System/Log.h"
 
-#if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
-const float MeshDebug_NormalScale = 0.5f;
-#endif
-
 Mesh::Mesh(
     PipelineState* pipelineState,
     VertexBuffer* vertexBuffer,
@@ -103,17 +99,21 @@ void Mesh::Render(Device* device, const ObjectRenderData& objectRenderData, Stru
 
     device->SetObjectRenderData(objectRenderData);
 
-#ifdef MESH_HIDE_GEOM
-#else
-    device->DrawIndexed(m_numIndices, 0, 0);
-#endif
+    bool renderMesh = true;
+    #if defined(MESH_DEBUG)
+    renderMesh = !gDebugMeshOptions.HideGeom;
+    #endif
 
-    #if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
-    RenderMeshDebug(device, objectRenderData.m_worldMatrix);
+    if (renderMesh)
+        device->DrawIndexed(m_numIndices, 0, 0);
+
+    #if defined(MESH_DEBUG)
+    if (gDebugMeshOptions.RenderNormals)
+        RenderMeshDebug(device, objectRenderData.m_worldMatrix);
     #endif
 }
 
-#if defined(MESH_DEBUG) && defined(MESH_RENDER_NORMALS)
+#if defined(MESH_DEBUG)
 void Mesh::RenderMeshDebug(Device* device, const glm::matrix& matrix)
 {
     ScopedDebugEvent normals(device, "debugNormals");
@@ -135,7 +135,7 @@ void Mesh::RenderMeshDebug(Device* device, const glm::matrix& matrix)
 
         glm::vec3 posVec = (glm::vec3&)*pos;
         glm::vec3 nrmVec = (glm::vec3&)*nrm;
-        nrmVec = nrmVec * MeshDebug_NormalScale;
+        nrmVec = nrmVec * gDebugMeshOptions.NormalScale;
 
         glm::vec3 endVec = posVec + nrmVec;
 
