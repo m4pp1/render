@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Renderer/FrustumCulledSceneRenderer.h"
 #include "Renderer/Scene/Object/SceneObject.h"
+#include "Renderer/DebugUtil/Options/SceneOptions.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugText.h"
@@ -16,9 +17,6 @@
 //#define SCENERENDER_DEBUG_STATS
 
 //#define SCENERENDERER_DEBUG_TIMER
-
-// render bounds of all objects for testing
-const bool DebugRender_Bounds = false;
 
 // try to avoid dynamic allocation
 const size_t ReservedObjects = 1024;
@@ -44,23 +42,26 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
     Log("Gather() took %.04f ms\n", time);
 #endif
 
-#ifdef SCENERENDER_DEBUG_STATS
-    struct Recurse
+    #ifdef SCENE_DEBUG
+    if (gDebugSceneOptions.LogVisibilityStats)
     {
-        static void Visit(SceneObject* object, int& total)
+        struct Recurse
         {
-            total++;
-            for (SceneObject* child : object->m_children)
-                Visit(child, total);
-        }
-    };
+            static void Visit(SceneObject* object, int& total)
+            {
+                total++;
+                for (SceneObject* child : object->m_children)
+                    Visit(child, total);
+            }
+        };
 
-    int numObjects = 0;
-    Recurse::Visit(root, numObjects);
+        int numObjects = 0;
+        Recurse::Visit(root, numObjects);
 
-    for (int pass = 0; pass < num_SceneRenderPass; ++pass)
-        Log("pass %d: %d/%d visible\n", pass, m_sceneGatherData.m_pass[pass].m_objects.size(), numObjects);
-#endif
+        for (int pass = 0; pass < num_SceneRenderPass; ++pass)
+            Log("pass %d: %d/%d visible\n", pass, m_sceneGatherData.m_pass[pass].m_objects.size(), numObjects);
+    }
+    #endif
 
 #ifdef SCENERENDER_SORTING
     struct Help
@@ -136,7 +137,8 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
         break;
     }
 
-    if (DebugRender_Bounds && passed)
+    #ifdef SCENE_DEBUG
+    if (gDebugSceneOptions.RenderBounds && passed)
     {
         const glm::vec3& centre = worldBounds.CalcCentre();
 
@@ -147,6 +149,7 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
 
         DebugBounds::Queue(localBounds, worldMatrix, true);
     }
+    #endif
 
     return passed;
 }

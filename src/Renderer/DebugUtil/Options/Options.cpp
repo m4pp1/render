@@ -2,6 +2,7 @@
 #include "Renderer/DebugUtil/Options/Options.h"
 #include "Renderer/DebugUtil/Options/MeshOptions.h"
 #include "Renderer/DebugUtil/Options/LightOptions.h"
+#include "Renderer/DebugUtil/Options/SceneOptions.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
 
 #ifdef MESH_DEBUG
@@ -12,11 +13,15 @@ DebugMeshOptions gDebugMeshOptions;
 DebugLightOptions gDebugLightOptions;
 #endif
 
+#ifdef SCENE_DEBUG
+DebugSceneOptions gDebugSceneOptions;
+#endif
+
 // TODO: probably some kind of global debug scale for: locators, text, normals. possibly related to object matrix
 DebugOptionsTweak::DebugOptionsTweak()
 {
 	// any optional overrides needed for protracted debugging sessions go here
-	#if 1 // dragon
+	#if defined(MESH_DEBUG) && 1 // dragon
 	gDebugMeshOptions.BoneLocatorScale = 0.1f;
 	gDebugMeshOptions.BoneNameScale = 0.1f;
 	#endif
@@ -34,5 +39,10 @@ DebugOptionsTweak::DebugOptionsTweak()
 
 	#ifdef LIGHT_DEBUG
 	RegisterBool("Options.Light.RenderMarkers", gDebugLightOptions.RenderMarkers);
+	#endif
+
+	#ifdef SCENE_DEBUG
+	RegisterBool("Options.Scene.RenderBounds", gDebugSceneOptions.RenderBounds);
+	RegisterBool("Options.Scene.LogVisibilityStats", gDebugSceneOptions.LogVisibilityStats);
 	#endif
 }
