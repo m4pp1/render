@@ -12,6 +12,7 @@
 #include "Maths/Smooth.h"
 
 class DebugQueue;
+class DebugOptionsTweak;
 
 class DebugGraphNode : public GraphNode, public DeviceInitable
 {
@@ -73,9 +74,12 @@ private:
     glm::vec2 m_buttonMin, m_buttonMax;
     int m_lastButtons;
 
+    DebugOptionsTweak* m_options;
+
     DebugQueue* m_debugQueue;
     bool m_needsZBufferConvert;
     bool m_needsZBufferConvertInv;
+    bool m_drawUnitSphere;
 
     PassHandle m_copyZBufferSubPassIndex;
     PassHandle m_overlaySubPassIndexDefault, m_overlaySubPassIndexZBuffer;

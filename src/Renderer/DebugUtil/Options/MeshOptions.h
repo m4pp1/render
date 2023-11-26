@@ -1,26 +1,22 @@
 #pragma once
 
-#ifdef _DEBUG
+#include "Renderer/DebugUtil/Options/Options.h"
+
+#ifdef DEBUG_OPTIONS
     #define MESH_DEBUG
-    //#define MESH_HIDE_GEOM
 #endif
 
 #ifdef MESH_DEBUG
 struct DebugMeshOptions
 {
-    DebugMeshOptions();
+    bool    RenderSkeleton   = false; // individual flags are inside Skeleton.cpp
+    float   BoneLocatorScale = 1.0f;
+    float   BoneNameScale    = 1.0f;
 
-    void    TweakRegister(class DebugGraphNode* Node);
+    bool    RenderNormals    = false;
+    float   NormalScale      = 0.5f;
 
-    bool    RenderSkeleton; // individual flags are inside Skeleton.cpp
-    float   BoneLocatorScale;
-    float   BoneNameScale;
-
-    bool    RenderNormals;
-    float   NormalScale;
-
-    bool    HideGeom;
-
+    bool    HideGeom         = false;
 };
 
 extern DebugMeshOptions gDebugMeshOptions;

@@ -1,13 +1,13 @@
 #include "stdafx.h"
 #include "Renderer/Pass/Utility/DebugGraphNode.h"
 #include "Renderer/Pass/Base/GraphBuilder.h"
+#include "Renderer/DebugUtil/Options/Options.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugLine.h"
 #include "Renderer/DebugUtil/DebugSphere.h"
 #include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugQuad.h"
-#include "Renderer/DebugUtil/Options/MeshOptions.h"
 #include "RenderAPI/Core/Camera/Frustum.h"
 #include "RenderAPI/Core/Camera/Shadows.h"
 #include "RenderAPI/Core/DebugUtil/DebugQueue.h"
@@ -28,18 +28,19 @@ DebugGraphNode::DebugGraphNode()
     , m_borderBot(0)
     , m_beginViewCalled(false)
     , m_lastButtons(0)
+    , m_options(new DebugOptionsTweak)
     , m_debugQueue(new DebugQueue)
     , m_needsZBufferConvert(false)
     , m_needsZBufferConvertInv(!m_needsZBufferConvert)
+    , m_drawUnitSphere(false)
 {
-    #ifdef MESH_DEBUG
-    gDebugMeshOptions.TweakRegister(this);
-    #endif
+    RegisterBool("Options.DrawUnitSphere", m_drawUnitSphere);
 }
 
 DebugGraphNode::~DebugGraphNode()
 {
     delete m_debugQueue;
+    delete m_options;
 }
 
 void DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams)
@@ -404,6 +405,9 @@ void DebugGraphNode::BeginView(Device* device)
 
         y -= fontHeight;
     }
+
+    if (m_drawUnitSphere)
+        DebugSphere::Queue(glm::vec3(0), 1.0f, true);
 
     m_beginViewCalled = true;
 }

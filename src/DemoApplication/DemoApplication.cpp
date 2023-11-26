@@ -1013,7 +1013,7 @@ void RenderApplication::SetDeferredLightsOnViewLighting(ViewLighting& viewLighti
         light->m_colour = glm::vec3(l, l, l);
         light->SetName("orbit");
 
-        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by LIGHT_RENDER_MARKERS
+        //Sphere::Queue(light->m_vector, light->m_radius, true); << outside View, won't work << nb. lights can be rendered by gDebugLightOptions.RenderMarkers
     }
 #else
     const size_t numDeferredLights = 1;
