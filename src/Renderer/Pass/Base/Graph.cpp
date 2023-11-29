@@ -215,7 +215,11 @@ void Graph::Attach_PostAddUpdateBuilderParams(const GraphBuilder::PassSetup& pas
     if (passSetup.m_isResult)
     {
         builderParams.m_numResultsAdded++;//numResult++;
-        builderParams.m_resultPass = newPass;//outputPass = newPass;
+
+        // outputs without a colour output shouldn't update this, or passes after ShadowCasterSceneGraphNode with !WriteColourBuffer
+        // call Graph::Attach_FindAttachmentByName() and fail on an assert, because it didn't write one
+        if (passSetup.HasColourOutput())
+            builderParams.m_resultPass = newPass;//outputPass = newPass;
     }
 
     builderParams.m_lastEnabledPass = newPass;

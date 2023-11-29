@@ -143,8 +143,6 @@ namespace GraphBuilder2
 
     ResourceHandle Builder::FindResourceByName(const char* name)
     {
-        ResourceData data(ResourceType::Attachment, name);
-
         // check if previously added
         for (int resourceIndex = 0; resourceIndex < m_resources.size(); ++resourceIndex)
         {
@@ -174,6 +172,7 @@ namespace GraphBuilder2
         }
 
         // create new resource
+        ResourceData data(ResourceType::Attachment, name);
         data.m_attachment = m_graph->Attach_FindAttachmentByName(name, m_builderParams.m_sourcePass, m_builderParams.m_lastEnabledPass);
         assert(data.m_attachment);
 
@@ -230,11 +229,11 @@ namespace GraphBuilder2
             const ResourceData& inRes = m_resources[(size_t)inRef.m_hResource];
             assert(inRes.m_resourceType == ResourceType::Attachment);
 
-            // workaround: we can't call AddColourOutput(), AddDepthOutput(), AddCPUOutput() or even AddPrebuiltOutput() because we've already created the output
+            // workaround: we can't call AddColourOutput(), AddDepthOutput(), AddCPUOutput() because we've already created the output
             // but since Graph::Attach_AddPassSetup() calls Attach_FindAttachmentByName() anyway, we should be ok
             GraphBuilder::PassSetup::OutputRef outRef(
                 inRes.m_resourceName.c_str(),
-                (GraphBuilder::OutputType)-1, // forcibly pass garbage
+                inRes.m_attachment->m_type, //(GraphBuilder::OutputType)-1, // forcibly pass garbage << pass the m_type, otherwise we can't check it later see Graph::Attach_PostAddUpdateBuilderParams()
                 inRef.m_blendMode,
                 inRef.m_loadOp,
                 inRef.m_format,

@@ -271,6 +271,15 @@ namespace GraphBuilder
             CPUOutput(const char* name, DeviceRenderTargetFormat format = DeviceRenderTargetFormat_DefaultColourTarget) : OutputRef(name, OutputType::CPU, BlendMode_None, LoadOp::DontCare, format) {}
         };
 
+        bool HasColourOutput() const
+        {
+            for (const OutputRef& output : m_outputs)
+                if (output.m_type == OutputType::Default)
+                    return true;
+
+            return false;
+        }
+
     private:
         std::string                 m_name;
         std::vector<InputRef>       m_inputs[num_ShaderType];
