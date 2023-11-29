@@ -24,7 +24,7 @@ FrustumCulledSceneRenderer::FrustumCulledSceneRenderer()
         m_sceneGatherData.m_pass[pass].m_objects.reserve(ReservedObjects);
 }
 
-void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
+void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root, const int sceneRenderPassCullMask)
 {
     Frustum frustum(*camera);
 
@@ -32,7 +32,7 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
         m_sceneGatherData.m_pass[pass].Reset();
 
     Timer timer;
-    Gather(camera, frustum, root, glm::identity_matrix());
+    Gather(camera, sceneRenderPassCullMask, frustum, root, glm::identity_matrix());
     float time = timer.Update();
     FrameStatsHelper::Get().SetGatherTime(time);
 #ifdef SCENERENDERER_DEBUG_TIMER
@@ -83,7 +83,7 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 #endif
 }
 
-void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix)
+void FrustumCulledSceneRenderer::Gather(Camera* camera, const int sceneRenderPassCullMask, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix)
 {
     const glm::matrix& worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
     const int objectPassMask = sceneObject->m_sceneRenderPassMask;
@@ -98,7 +98,7 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
         {
             for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
             {
-                if (objectPassMask & testPassMask)
+                if ((testPassMask & sceneRenderPassCullMask) & objectPassMask)
                 {
                     ScenePassGatherData& passGatherData = m_sceneGatherData.m_pass[pass];
                     passGatherData.m_objects.push_back(objectGatherData);
@@ -109,7 +109,7 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
     else
     {
         for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
-            if (objectPassMask & testPassMask)
+            if ((testPassMask & sceneRenderPassCullMask) & objectPassMask)
                 m_sceneGatherData.m_pass[pass].m_numCulled++;
     }
 
@@ -117,7 +117,7 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
     const SceneObject::SceneObjectList& children = sceneObject->m_children;
     for (SceneObject::SceneObjectList::const_iterator iter = children.begin(); iter != children.end(); ++iter)
     {
-        Gather(camera, frustum, *iter, worldMatrix);
+        Gather(camera, sceneRenderPassCullMask, frustum, *iter, worldMatrix);
     }
 }
 

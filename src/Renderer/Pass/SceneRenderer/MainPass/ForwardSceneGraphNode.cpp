@@ -1,10 +1,15 @@
 #include "stdafx.h"
 #include "Renderer/Pass/SceneRenderer/MainPass/ForwardSceneGraphNode.h"
 
+static const int ForwardSceneRenderPassCullMask =
+    (1 << SceneRenderPass_SkyBox) |
+    (1 << SceneRenderPass_Opaque) |
+    (1 << SceneRenderPass_Transparent);
+
 ForwardSceneRendererPass::ForwardSceneRendererPass(
     const char* sceneName, GraphBuilder2::Scene scene,
     DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags)
-    : ShadowReceiverSceneGraphNode(sceneName, scene, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0)
+    : ShadowReceiverSceneGraphNode(sceneName, scene, format, downscale, depthName, shadowCallback, sceneRendererFlags, 0, ForwardSceneRenderPassCullMask)
     , m_shadowCallback(shadowCallback)
 {
 }

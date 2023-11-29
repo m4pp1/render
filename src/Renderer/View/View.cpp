@@ -5,7 +5,7 @@
 #include "Renderer/Scene/SceneFlags.h"
 #include "RenderAPI/Device.h"
 
-void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags, const bool runInitables)
+void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewLighting* viewLighting, const int extraSceneFlags, const bool runInitables, const int sceneRenderPassCullMask)
 {
     const int sceneFlags = m_sceneFlags | extraSceneFlags;
 
@@ -17,7 +17,7 @@ void View::RenderBegin(Device* device, Scene& scene, Camera* camera, const ViewL
     if (runInitables) // if !runInitables we won't call DebugText::SetViewMatrix() meaning DebugText::Queue3D() won't have inited g_inverseViewMatrix etc
         viewLighting->DebugRender(camera, (sceneFlags & SceneFlags_IsDeferredPass) != 0);
 
-    scene.RenderBegin(device, sceneFlags);
+    scene.RenderBegin(device, sceneFlags, sceneRenderPassCullMask);
 }
 
 void View::RenderPass(Device* device, Scene& scene, const SceneRenderPass sceneRenderPass)

@@ -14,11 +14,11 @@ class FrustumCulledSceneRenderer : public SceneRenderer
 public:
     FrustumCulledSceneRenderer();
 
-    void Init(Camera* camera, SceneObject* root);
+    void Init(Camera* camera, SceneObject* root, const int sceneRenderPassCullMask);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:
-    void Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix);
+    void Gather(Camera* camera, const int sceneRenderPassCullMask, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix);
     bool PassedFrustumTest(const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& worldMatrix) const;
 
 private:

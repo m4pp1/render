@@ -21,8 +21,24 @@ constexpr int ExtraSceneRendererFlags = SceneRendererFlags_SetViewPerSubPass;
 constexpr int ExtraSceneRendererFlags = 0;
 #endif
 
+static const int GetShadowCasterSceneRenderPassCullMask(bool writeColourBuffer)
+{
+    int mask = 1 << SceneRenderPass_Shadow;
+    if (writeColourBuffer)
+    {
+        mask |=
+            (1 << SceneRenderPass_SkyBox) |
+            (1 << SceneRenderPass_Opaque) |
+            (1 << SceneRenderPass_Transparent);
+    }
+    return mask;
+}
+
 ShadowCasterSceneGraphNode::ShadowCasterSceneGraphNode(const char* sceneName, GraphBuilder2::Scene scene, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags)
-    : SceneGraphNode(sceneName, scene, format, downscale, depthName, sceneRendererFlags | ExtraSceneRendererFlags, 0)
+    : SceneGraphNode(
+        sceneName, scene, 
+        format, downscale, depthName, 
+        sceneRendererFlags | ExtraSceneRendererFlags, 0, GetShadowCasterSceneRenderPassCullMask(WriteColourBuffer))
     , m_sceneCamera(nullptr)
     , m_captureCamera(true)
     , m_debugQueue(nullptr)

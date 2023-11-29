@@ -3,8 +3,9 @@
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "RenderAPI/DeviceTimer.h"
 
-void ImmediateSceneRenderer::Init(Camera* camera, SceneObject* root)
+void ImmediateSceneRenderer::Init(Camera* camera, SceneObject* root, const int sceneRenderPassCullMask)
 {
+    // we can ignore sceneRenderPassCullMask as we don't do any culling
     m_root = root;
 }
 

@@ -10,7 +10,7 @@ class ImmediateSceneRenderer : public SceneRenderer
 public:
     ImmediateSceneRenderer() {}
 
-    void Init(Camera* camera, SceneObject* root);
+    void Init(Camera* camera, SceneObject* root, const int sceneRenderPassCullMask);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:

@@ -36,13 +36,13 @@ void Scene::Update(float dt)
     m_root->UpdateRecursive(this, dt);
 }
 
-void Scene::RenderBegin(Device* device, const int sceneFlags)
+void Scene::RenderBegin(Device* device, const int sceneFlags, const int sceneRenderPassCullMask)
 {
     sm_sceneFlags = sceneFlags;
 
     // build culling object (ultimately could be octree etc)
     Camera* camera = device->GetCamera();
-    m_sceneRenderer->Init(camera, m_root);
+    m_sceneRenderer->Init(camera, m_root, sceneRenderPassCullMask);
 }
 
 void Scene::RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const

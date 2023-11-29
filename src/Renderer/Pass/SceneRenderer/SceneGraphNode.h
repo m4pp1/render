@@ -26,7 +26,10 @@ class SceneGraphNode : public GraphNode
 public:
     static constexpr const char* DefaultDepthTarget = nullptr; // pass in depthName to indicate 'use default depth', else will be the name of a depth target to create
 
-    SceneGraphNode(const char* sceneName, GraphBuilder2::Scene scene, DeviceRenderTargetFormat format, int downscale, const char* depthName, const int sceneRendererFlags, const int sceneFlags)
+    SceneGraphNode(
+        const char* sceneName, GraphBuilder2::Scene scene, 
+        DeviceRenderTargetFormat format, int downscale, const char* depthName, 
+        const int sceneRendererFlags, const int sceneFlags, const int scenePassCullMask)
         : GraphNode(sceneName)
         , m_renderGraphScene(scene)
         , m_format(format)
@@ -34,6 +37,7 @@ public:
         , m_depthName(depthName)
         , m_sceneRendererFlags(sceneRendererFlags)
         , m_sceneFlags(sceneFlags)
+        , m_scenePassCullMask(scenePassCullMask)
     {
         m_setViewPerSubPass = ((sceneRendererFlags & SceneRendererFlags_SetViewPerSubPass) != 0);
     }
@@ -68,7 +72,7 @@ private:
     void BeginView(Device* device)
     {
         bool runInitables = (m_sceneRendererFlags & SceneRendererFlags_RunInitables) != 0;
-        m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables);
+        m_view->RenderBegin(device, *m_scene, m_camera, &m_viewLighting, m_sceneFlags, runInitables, m_scenePassCullMask);
     }
 
     void EndView(Device* device)
@@ -79,6 +83,8 @@ private:
 protected:
     void RenderScene(Device* device, SceneRenderPass sceneRenderPass)
     {
+        assertm((1 << sceneRenderPass) & m_scenePassCullMask, "RenderScene() called on pass which was not in m_scenePassCullMask");
+
         if (m_setViewPerSubPass)
             BeginView(device);
 
@@ -101,6 +107,7 @@ protected:
     int m_downscale;
     int m_sceneRendererFlags;
     int m_sceneFlags;
+    int m_scenePassCullMask;
     bool m_setViewPerSubPass;
 
 private:

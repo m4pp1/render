@@ -24,7 +24,7 @@ public:
 
     void ApplySceneLightsToViewLighting(const LightingConfig& lightingConfig, ViewLighting& viewLighting);
 
-    void RenderBegin(Device* device, const int sceneFlags);
+    void RenderBegin(Device* device, const int sceneFlags, const int sceneRenderPassCullMask);
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
     static const int GetSceneFlags() { return sm_sceneFlags; }
     void RenderEnd(Device* device);

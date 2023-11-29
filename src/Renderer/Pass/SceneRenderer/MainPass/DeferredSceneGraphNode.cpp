@@ -31,13 +31,21 @@ const bool DebugWritePosBuffer = false; // TODO: this will fail when building th
 // TODO: default clear colour is silly :P
 const glm::vec4 VelocityClearColour(0, 0, 0, 0);
 
+static const int DeferredSceneRenderPassCullMask = 
+    (1 << SceneRenderPass_SkyBox) |
+    (1 << SceneRenderPass_Opaque) |
+    (1 << SceneRenderPass_Transparent);
+
 DeferredSceneGraphNode::DeferredSceneGraphNode(
     const char* sceneName, GraphBuilder2::Scene scene,
     DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback,
     const int sceneRendererFlags,
     const DeferredLightingType deferredLightingType,
     const VelocityFormat velocityFormat)
-    : ShadowReceiverSceneGraphNode(sceneName, scene, format, downscale, depthName, shadowCallback, sceneRendererFlags, SceneFlags_IsDeferredPass)
+    : ShadowReceiverSceneGraphNode(
+        sceneName, scene, 
+        format, downscale, depthName, 
+        shadowCallback, sceneRendererFlags, SceneFlags_IsDeferredPass, DeferredSceneRenderPassCullMask)
     , m_shadowCallback(shadowCallback)
     , m_tiledLighting(sceneName)
     , m_stencilLighting()

@@ -8,8 +8,9 @@ class ShadowReceiverSceneGraphNode : public SceneGraphNode
 public:
     ShadowReceiverSceneGraphNode(
         const char* sceneName, GraphBuilder2::Scene scene,
-        DeviceRenderTargetFormat format, int downscale, const char* depthName, ShadowCallback* shadowCallback, const int sceneRendererFlags, const int sceneFlags)
-        : SceneGraphNode(sceneName, scene, format, downscale, depthName, sceneRendererFlags, sceneFlags)
+        DeviceRenderTargetFormat format, int downscale, const char* depthName, 
+        ShadowCallback* shadowCallback, const int sceneRendererFlags, const int sceneFlags, const int scenePassCullMask) // TODO: move callback param order?
+        : SceneGraphNode(sceneName, scene, format, downscale, depthName, sceneRendererFlags, sceneFlags, scenePassCullMask)
         , m_shadowCallback(shadowCallback)
     {
     }

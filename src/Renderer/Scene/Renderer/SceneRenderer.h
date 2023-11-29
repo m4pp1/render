@@ -13,6 +13,6 @@ public:
     SceneRenderer() {}
     virtual ~SceneRenderer() {}
 
-    virtual void Init(Camera* camera, SceneObject* root) {}
+    virtual void Init(Camera* camera, SceneObject* root, const int sceneRenderPassCullMask) {}
     virtual void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const = 0;
 };
