@@ -14,7 +14,7 @@ public:
     void RenderPass(Device* device, const SceneRenderPass sceneRenderPass) const;
 
 private:
-    void RenderObject(Device* device, SceneObject* sceneObject, const glm::matrix& parentMatrix, const SceneRenderPass sceneRenderPass) const;
+    void RenderObject(Device* device, SceneObject* sceneObject, const glm::matrix& parentMatrix, const SceneRenderPass sceneRenderPass, int& numDrawn) const;
 
 private:
     SceneObject* m_root;

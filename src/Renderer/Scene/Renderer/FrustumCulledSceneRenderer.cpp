@@ -13,9 +13,6 @@
 // enable sortkey sorting
 #define SCENERENDER_SORTING
 
-// enable debug stats (TODO: this should probably get rendered somewhere)
-//#define SCENERENDER_DEBUG_STATS
-
 //#define SCENERENDERER_DEBUG_TIMER
 
 // try to avoid dynamic allocation
@@ -32,7 +29,7 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
     Frustum frustum(*camera);
 
     for (int pass = 0; pass < num_SceneRenderPass; ++pass)
-        m_sceneGatherData.m_pass[pass].m_objects.clear();
+        m_sceneGatherData.m_pass[pass].Reset();
 
     Timer timer;
     Gather(camera, frustum, root, glm::identity_matrix());
@@ -43,23 +40,29 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 #endif
 
     #ifdef SCENE_DEBUG
-    if (gDebugSceneOptions.LogVisibilityStats)
     {
         struct Recurse
         {
-            static void Visit(SceneObject* object, int& total)
+            static void Visit(SceneObject* object, int& numInScene)
             {
-                total++;
+                numInScene++;
                 for (SceneObject* child : object->m_children)
-                    Visit(child, total);
+                    Visit(child, numInScene);
             }
         };
 
-        int numObjects = 0;
-        Recurse::Visit(root, numObjects);
+        int numInScene = 0;
+        Recurse::Visit(root, numInScene);
 
         for (int pass = 0; pass < num_SceneRenderPass; ++pass)
-            Log("pass %d: %d/%d visible\n", pass, m_sceneGatherData.m_pass[pass].m_objects.size(), numObjects);
+        {
+            int numDrawn = m_sceneGatherData.m_pass[pass].m_objects.size();
+            int numInPass = m_sceneGatherData.m_pass[pass].m_numCulled + numDrawn;
+            FrameStatsHelper::Get().AddCullResults(numDrawn, numInPass); // overview
+
+            if (gDebugSceneOptions.LogVisibilityStats)
+                Log("pass %d: %d/%d drawn (%d objects total)\n", pass, numDrawn, numInPass, numInScene); // detailed per scene, per pass results
+        }
     }
     #endif
 
@@ -83,6 +86,7 @@ void FrustumCulledSceneRenderer::Init(Camera* camera, SceneObject* root)
 void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, SceneObject* sceneObject, const glm::matrix& parentMatrix)
 {
     const glm::matrix& worldMatrix = glm::mul(sceneObject->GetLocalMatrix(), parentMatrix);
+    const int objectPassMask = sceneObject->m_sceneRenderPassMask;
 
     if (PassedFrustumTest(frustum, sceneObject, worldMatrix))
     {
@@ -92,7 +96,6 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
         objectGatherData.m_sceneObject = sceneObject;
         if (sceneObject->GatherObjectRenderData(camera, worldMatrix, objectGatherData.m_renderData))
         {
-            const int objectPassMask = sceneObject->m_sceneRenderPassMask;
             for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
             {
                 if (objectPassMask & testPassMask)
@@ -102,6 +105,12 @@ void FrustumCulledSceneRenderer::Gather(Camera* camera, const Frustum& frustum, 
                 }
             }
         }
+    }
+    else
+    {
+        for (int pass = 0, testPassMask = 1; pass < num_SceneRenderPass; ++pass, testPassMask <<= 1)
+            if (objectPassMask & testPassMask)
+                m_sceneGatherData.m_pass[pass].m_numCulled++;
     }
 
     // TODO: can we make the visitor code common somehow?

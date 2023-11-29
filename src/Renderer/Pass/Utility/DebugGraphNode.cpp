@@ -354,7 +354,7 @@ void DebugGraphNode::BeginView(Device* device)
     m_gatherTime.Update(m_frameStats.gatherTime);
 #endif
 
-    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f (%dx%d) Vertices:%d\n- (FillTiles:%5.02f Gather:%5.02f)",
+    sprintf(m_statusText, "CPU Me:%5.02f A:%5.02f P:%5.02f OS:%5.02f %5.02fms\nGPU %.02fms FPS %6.02f (%dx%d) Vertices:%d Cull_Drawn:%d/%d\n- (FillTiles:%5.02f Gather:%5.02f)",
 #ifdef DEBUG_PASS_TIME_SMOOTHING
         m_engineTime.Get() * 1000.0f,
         m_acquireTime.Get() * 1000.0f,
@@ -366,6 +366,8 @@ void DebugGraphNode::BeginView(Device* device)
         (int)m_resolution.x,
         (int)m_resolution.y,
         m_frameStats.numVerticesDrawn,
+        m_frameStats.cullDrawn,
+        m_frameStats.cullTotal,
         m_fillTilesTime.Get() * 1000.0f,
         m_gatherTime.Get() * 1000.0f
 #else

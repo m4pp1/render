@@ -43,7 +43,10 @@ private:
     // data for one pass
     struct ScenePassGatherData
     {
+        void Reset() { m_objects.clear(); m_numCulled = 0; }
+
         ObjectGatherDataVector m_objects;
+        int m_numCulled = 0;
     };
 
     // all passes

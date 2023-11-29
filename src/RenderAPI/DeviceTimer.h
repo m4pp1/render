@@ -24,6 +24,9 @@ struct FrameStats
     float gatherTime = 0;
 
     int numVerticesDrawn = 0;
+
+    int cullDrawn = 0;
+    int cullTotal = 0;
 };
 
 class FrameStatsHelper
@@ -68,6 +71,12 @@ public:
     void SetNumVerticesDrawn(int numVerticesDrawn)
     {
         m_thisFrameStats.numVerticesDrawn = numVerticesDrawn;
+    }
+
+    void AddCullResults(int cullDrawn, int cullTotal)
+    {
+        m_thisFrameStats.cullDrawn += cullDrawn;
+        m_thisFrameStats.cullTotal += cullTotal;
     }
 
     void EndTick(float tickTime)
