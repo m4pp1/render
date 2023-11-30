@@ -105,7 +105,7 @@ public:
             #if 1 // bounding may not be around centre
             glm::vec3 vCentre = CalcCentre();
             glm::vec3 vMin = m_min - vCentre;
-            glm::vec3 vMax = m_min - vCentre; // TODO: *surely* this should be m_max?!
+            glm::vec3 vMax = m_max - vCentre;
             #endif
 
             radius =          fabsf(vMin.x);

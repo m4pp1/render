@@ -32,9 +32,7 @@ DebugGraphNode::DebugGraphNode()
     , m_debugQueue(new DebugQueue)
     , m_needsZBufferConvert(false)
     , m_needsZBufferConvertInv(!m_needsZBufferConvert)
-    , m_drawUnitSphere(false)
 {
-    RegisterBool("Options.DrawUnitSphere", m_drawUnitSphere);
 }
 
 DebugGraphNode::~DebugGraphNode()
@@ -407,9 +405,6 @@ void DebugGraphNode::BeginView(Device* device)
 
         y -= fontHeight;
     }
-
-    if (m_drawUnitSphere)
-        DebugSphere::Queue(glm::vec3(0), 1.0f, true);
 
     m_beginViewCalled = true;
 }

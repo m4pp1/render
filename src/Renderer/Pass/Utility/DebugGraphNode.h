@@ -79,7 +79,6 @@ private:
     DebugQueue* m_debugQueue;
     bool m_needsZBufferConvert;
     bool m_needsZBufferConvertInv;
-    bool m_drawUnitSphere;
 
     PassHandle m_copyZBufferSubPassIndex;
     PassHandle m_overlaySubPassIndexDefault, m_overlaySubPassIndexZBuffer;

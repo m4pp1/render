@@ -9,6 +9,7 @@
 #include "DemoApplication/StubPass.h"
 #include "System/ConfigFile.h"
 #include "RenderAPI/DeviceOptions.h"
+#include "RenderAPI/Core/DebugUtil/DebugQueue.h"
 #include "Renderer/Scene/Object/MeshSceneObject.h"
 #include "Renderer/Mesh/Mesh.h"
 
@@ -799,6 +800,14 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     Input::Update(dt);
 
     m_debugGraphNode->FrameReset();
+    if (DebugQueue* debugQueue = m_debugGraphNode->GetDebugQueue())
+    {
+        if (m_dummy->m_renderSceneRadius)
+            debugQueue->AddSphere(m_sceneCentre, m_sceneRadius);
+
+        if (m_dummy->m_renderUnitSphere)
+            debugQueue->AddSphere(glm::vec3(0), 1.0f);
+    }
 
     CameraInput::Update(m_device, m_camera, dt);
 

@@ -8,6 +8,9 @@ public:
         //RegisterFloat("float", m_float, ECallback_Float);
         RegisterCallback("Reload", ECallback_Reload);
         RegisterBool("Debug deferred lights", m_debugDeferredLights);
+
+        RegisterBool("Options.RenderSceneRadius", m_renderSceneRadius);
+        RegisterBool("Options.RenderUnitSphere", m_renderUnitSphere);
     }
 
     void TweakEventRaised(int id)
@@ -21,6 +24,9 @@ public:
     bool m_needsReload;
     bool m_debugDeferredLights;
 
+    bool m_renderSceneRadius = false;
+    bool m_renderUnitSphere = false;
+
 private:
     enum
     {
@@ -30,4 +36,3 @@ private:
 
     float m_float;
 };
-
