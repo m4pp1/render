@@ -3,6 +3,9 @@
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/Scene/Scene.h"
 #include "System/FileSystem.h"
+#include "System/Log.h"
+
+const bool Log_CreateInstance = false; // hierarchy dump on instantiate
 
 class Resource
 {
@@ -127,8 +130,15 @@ namespace Resources
     {
         struct CloneHelper
         {
-            static SceneObject* RecursiveClone(SceneObject* srcNode, SceneObject* dstParent)
+            static SceneObject* RecursiveClone(SceneObject* srcNode, SceneObject* dstParent, int indent)
             {
+                if (Log_CreateInstance)
+                {
+                    for (int i = 0; i < indent; ++i)
+                        Log("-");
+                    Log("Clone: %s\n", srcNode->GetName().c_str());
+                }
+
                 SceneObject* dstNode = SceneObject::Clone(srcNode, dstParent);
 
                 const SceneObject::SceneObjectList& srcChildren = srcNode->GetChildren();
@@ -136,7 +146,7 @@ namespace Resources
                 {
                     SceneObject* srcChild = *iter;
 
-                    RecursiveClone(srcChild, dstNode);
+                    RecursiveClone(srcChild, dstNode, indent + 1);
                 }
 
                 return dstNode;
@@ -146,7 +156,7 @@ namespace Resources
         ResourceVector::iterator iter = std::find(g_resources.begin(), g_resources.end(), resource);
         assert(iter != g_resources.end()); // check resource still registered
 
-        return CloneHelper::RecursiveClone(resource->m_master, attachObject);
+        return CloneHelper::RecursiveClone(resource->m_master, attachObject, 0);
     }
 
     SceneObject* GetRootAndAddRef(Resource* resource)
