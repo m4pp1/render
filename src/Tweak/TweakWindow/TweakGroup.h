@@ -29,7 +29,7 @@ private:
     int Reposition(int startY, int indent);
 
 private:
-    static const char* m_className;
+    static const TCHAR* m_className;
     static bool m_isRegistered;
 
     static const int GroupIndent = 4;

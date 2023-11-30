@@ -20,14 +20,14 @@ struct StackString
     size_t m_num;
 };
 
-const char* TweakGroup::m_className = "TweakGroup";
+const TCHAR* TweakGroup::m_className = L"TweakGroup";
 bool TweakGroup::m_isRegistered = false;
 
 void TweakGroup::RegisterWindowClass(HINSTANCE hInst)
 {
-    WNDCLASSEXA wcex;
+    WNDCLASSEX wcex;
 
-    wcex.cbSize = sizeof(WNDCLASSEX);
+    wcex.cbSize = sizeof(wcex);
 
     wcex.style = CS_HREDRAW | CS_VREDRAW;
     wcex.lpfnWndProc = StaticWndProc;
@@ -41,7 +41,7 @@ void TweakGroup::RegisterWindowClass(HINSTANCE hInst)
     wcex.lpszClassName = m_className;
     wcex.hIconSm = 0;
 
-    ATOM hClass = RegisterClassExA(&wcex);
+    ATOM hClass = RegisterClassEx(&wcex);
     assert(hClass);
 }
 
@@ -71,11 +71,15 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
     BOOL ok = GetClientRect(hWndParent, &parentClientRect);
     assert(ok);
 
+    size_t len = strlen(name);
+    wchar_t* wideName = new wchar_t[len + 1];
+    mbstowcs_s(NULL, wideName, len + 1, name, len);
+
     // create the group window, which will enclose all children
     int borderX = GetSystemMetrics(SM_CXBORDER);
-    m_hWnd = CreateWindowA(
+    m_hWnd = CreateWindow(
         m_className,
-        name,
+        wideName,
         WS_CHILD | WS_VISIBLE | WS_BORDER,
         parentClientRect.left + borderX, 0,
         parentClientRect.right - parentClientRect.left - borderX, TweakControl::GetHeight(),
@@ -88,9 +92,9 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
     //
     int collapseWidth = 15;
     int collapseHeight = CaptionHeight;
-    m_hCollapseButton = CreateWindowA(
-        "BUTTON",
-        "+",
+    m_hCollapseButton = CreateWindow(
+        L"BUTTON",
+        L"+",
         WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX | BS_OWNERDRAW,
         4, BorderSize,
         collapseWidth, collapseHeight,
@@ -103,9 +107,9 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
 
     // create a label
     int labelYOffs = (CaptionHeight - TweakWindow::FontHeight) / 2;
-    HWND hStaticWnd = CreateWindowA(
-        "STATIC",
-        name,
+    HWND hStaticWnd = CreateWindow(
+        L"STATIC",
+        wideName,
         WS_CHILD | WS_VISIBLE | SS_LEFT,
         4 + collapseWidth + 4, BorderSize + labelYOffs,
         parentClientRect.right - parentClientRect.left - borderX, TweakWindow::FontHeight,
@@ -114,6 +118,8 @@ TweakGroup::TweakGroup(HINSTANCE hInst, HWND hWndParent, HFONT hFont, const std:
         hInst,
         this);
     assert(hStaticWnd);
+
+    delete[] wideName;
 }
 
 TweakGroup::~TweakGroup()
@@ -125,7 +131,7 @@ LRESULT TweakGroup::StaticWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM
 {
     TweakGroup* pThis = (TweakGroup*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 
-    if (message == WM_CREATE)
+    if (message == WM_NCCREATE)
     {
         CREATESTRUCT* createStruct = (CREATESTRUCT*)lParam;
 
@@ -158,18 +164,19 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
         {
             DRAWITEMSTRUCT* drawItem = (DRAWITEMSTRUCT*)lParam;
             HDC hDC = drawItem->hDC;
-
+        
             HBITMAP hBitmap = TweakWindow::Get()->GetGroupOpenBitmap(m_open);
             HDC hMemDC = CreateCompatibleDC(hDC);
-
+        
             const RECT& rect = drawItem->rcItem;
             HGDIOBJ hOldBitmap = SelectObject(hMemDC, hBitmap);
             BitBlt(hDC, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, hMemDC, 0, 0, SRCCOPY);
             SelectObject(hMemDC, hOldBitmap);
-
+        
             DeleteDC(hMemDC);
         }
-        return 0; // should this set lResult to 0 and return true;?
+        lResult = 0;
+        return true;
 
     case WM_PARENTNOTIFY:
         // send font to child
@@ -177,6 +184,7 @@ bool TweakGroup::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, 
         {
             SendMessage((HWND)lParam, WM_SETFONT, (WPARAM)m_hFont, 0);
         }
+        break;
     }
 
     return false;
