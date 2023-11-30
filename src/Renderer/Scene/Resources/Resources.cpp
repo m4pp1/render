@@ -127,25 +127,26 @@ namespace Resources
     {
         struct CloneHelper
         {
-            static void RecursiveClone(SceneObject* srcNode, SceneObject* dstNode)
+            static SceneObject* RecursiveClone(SceneObject* srcNode, SceneObject* dstParent)
             {
+                SceneObject* dstNode = SceneObject::Clone(srcNode, dstParent);
+
                 const SceneObject::SceneObjectList& srcChildren = srcNode->GetChildren();
                 for (SceneObject::SceneObjectList::const_iterator iter = srcChildren.begin(); iter != srcChildren.end(); ++iter)
                 {
                     SceneObject* srcChild = *iter;
-                    SceneObject* dstChild = SceneObject::Clone(srcChild, dstNode);
 
-                    RecursiveClone(srcChild, dstChild);
+                    RecursiveClone(srcChild, dstNode);
                 }
+
+                return dstNode;
             }
         };
 
         ResourceVector::iterator iter = std::find(g_resources.begin(), g_resources.end(), resource);
         assert(iter != g_resources.end()); // check resource still registered
 
-        SceneObject* clone = SceneObject::Clone(resource->m_master, attachObject);
-        CloneHelper::RecursiveClone(resource->m_master, clone);
-        return clone;
+        return CloneHelper::RecursiveClone(resource->m_master, attachObject);
     }
 
     SceneObject* GetRootAndAddRef(Resource* resource)
