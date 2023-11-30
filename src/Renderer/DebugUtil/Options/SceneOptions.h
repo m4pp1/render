@@ -10,6 +10,10 @@
 struct DebugSceneOptions
 {
     bool RenderBounds = false;
+    bool RenderNames = false;
+    bool RenderLocators = false;
+    bool RenderAtMax = false;
+
     bool LogVisibilityStats = false;
 };
 

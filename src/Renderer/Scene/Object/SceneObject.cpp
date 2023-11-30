@@ -2,13 +2,12 @@
 #include "Renderer/Scene/Object/SceneObject.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/SceneRenderPass.h"
+#include "Renderer/DebugUtil/Options/SceneOptions.h"
+#include "Renderer/DebugUtil/DebugBounds.h"
 #include "Renderer/DebugUtil/DebugLocator.h"
 #include "Renderer/DebugUtil/DebugText.h"
 #include "RenderAPI/Core/Camera/Camera.h"
 #include "RenderAPI/Device.h"
-
-const bool SceneObjectDebug_RenderLocators = 0;
-const bool SceneObjectDebug_RenderNames = 0;
 
 SceneObject::SceneObject(const Setup& setup)
     : m_name(setup.name)
@@ -159,19 +158,34 @@ void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, con
     if (!m_isVisible)
         return;
 
-    const glm::matrix& worldMatrix = data.m_worldMatrix;
-
     #ifdef DEBUG_USE_EVENT_MARKERS
     Device::DebugMarker eventText("object node:");
     eventText.append(m_name.c_str());
     ScopedDebugEvent scope(device, eventText);
     #endif
 
-    if (SceneObjectDebug_RenderLocators)
+    #ifdef SCENE_DEBUG
+    const glm::matrix& worldMatrix = data.m_worldMatrix;
+
+    glm::vec3 centre = worldMatrix[3];
+    if (gDebugSceneOptions.RenderBounds)
+    {
+        assert(m_bounds.IsInitialised());
+        if (!m_bounds.IsNull())
+        {
+            Bounds worldBounds = m_bounds.Transform(worldMatrix);
+            centre = gDebugSceneOptions.RenderAtMax ? worldBounds.GetMax() : worldBounds.CalcCentre();
+
+            DebugBounds::Queue(m_bounds, worldMatrix, true);
+        }
+    }
+
+    if (gDebugSceneOptions.RenderLocators)
         DebugLocator::Queue(worldMatrix);
 
-    if (SceneObjectDebug_RenderNames)
-        DebugText::Queue3D(m_name.c_str(), worldMatrix[3], glm::vec4(1, 1, 1, 1)); // TODO: is cast vec4 to vec3 ok?
+    if (gDebugSceneOptions.RenderNames)
+        DebugText::Queue3D(m_name.c_str(), centre, glm::vec4(1, 1, 1, 1));
+    #endif
 
     Render(device, data, sceneRenderPass);
 }

@@ -43,6 +43,9 @@ DebugOptionsTweak::DebugOptionsTweak()
 
 	#ifdef SCENE_DEBUG
 	RegisterBool("Options.Scene.RenderBounds", gDebugSceneOptions.RenderBounds);
+	RegisterBool("Options.Scene.RenderNames", gDebugSceneOptions.RenderNames);
+	RegisterBool("Options.Scene.RenderLocators", gDebugSceneOptions.RenderLocators);
+	RegisterBool("Options.Scene.RenderAtMax", gDebugSceneOptions.RenderAtMax);
 	RegisterBool("Options.Scene.LogVisibilityStats", gDebugSceneOptions.LogVisibilityStats);
 	#endif
 }

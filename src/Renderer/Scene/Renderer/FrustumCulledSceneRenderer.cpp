@@ -146,17 +146,13 @@ bool FrustumCulledSceneRenderer::PassedFrustumTest(const Frustum& frustum, Scene
         break;
     }
 
-    #ifdef SCENE_DEBUG
+    #ifdef SCENE_DEBUG // bulk has moved to SceneObject::RenderObject()
     if (gDebugSceneOptions.RenderBounds && passed)
     {
         const glm::vec3& centre = worldBounds.CalcCentre();
 
-        DebugText::Queue3D(sceneObject->GetName().c_str(), centre, glm::vec4(1, 1, 1, 1));
-
         if (m_cullTest == ECullTest_Point)
             DebugSphere::Queue(centre, worldBounds.CalcRadius(), true);
-
-        DebugBounds::Queue(localBounds, worldMatrix, true);
     }
     #endif
 
