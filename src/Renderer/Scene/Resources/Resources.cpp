@@ -1,25 +1,25 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/Object/SceneObject.h"
+#include "Renderer/Scene/Scene.h"
 #include "System/FileSystem.h"
 
 class Resource
 {
 public:
-    Resource(const std::string& name, const ResourceParams& params)
+    Resource(const std::string& name, const ResourceParams& params, Scene* scene)
         :   m_name(name)
         ,   m_params(params)
         ,   m_refCount(1)
     {
         SceneObject::Setup setup;
         setup.name = name;
-        m_master = SceneObject::Create<SceneObject>(setup, nullptr);
+        m_master = SceneObject::Create<SceneObject>(setup, scene->GetRoot());
         m_master->SetNullBounds();
     }
 
     ~Resource()
     {
-        delete m_master;
     }
 
     std::string m_name;
@@ -34,9 +34,12 @@ namespace Resources
 
     typedef std::vector<Resource*> ResourceVector;
     ResourceVector g_resources;
+    Scene* g_scene;
 
     void Init()
     {
+        g_scene = new Scene(nullptr);
+        g_scene->GetRoot()->SetName("resources");
     }
 
     void RegisterLoader(ResourceLoader* loader)
@@ -52,6 +55,9 @@ namespace Resources
         for (ResourceLoader* loader : g_loaders)
             delete loader;
         g_loaders.clear();
+
+        delete g_scene;
+        g_scene = nullptr;
     }
 
     Resource* Load(const char* filename, const ResourceParams& params)
@@ -74,7 +80,7 @@ namespace Resources
             fullName.append(".");
             fullName.append(ext);
 
-            Resource* resource = new Resource(filename, params);
+            Resource* resource = new Resource(filename, params, g_scene);
 
             bool foundLoader = false;
             for (ResourceLoader* loader : g_loaders)

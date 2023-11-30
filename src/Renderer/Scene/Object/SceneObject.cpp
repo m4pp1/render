@@ -11,7 +11,8 @@ const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
 
 SceneObject::SceneObject(const Setup& setup)
-    : m_matrix(setup.matrix ? *setup.matrix : glm::identity_matrix())
+    : m_name(setup.name)
+    , m_matrix(setup.matrix ? *setup.matrix : glm::identity_matrix())
     , m_sceneRenderPassMask((1 << SceneRenderPass_Opaque) | (1 << SceneRenderPass_Shadow))
     , m_parent(nullptr)
     , m_isClone(false)
@@ -41,6 +42,29 @@ SceneObject::~SceneObject()
     }
 
     ReleaseAllResources();
+}
+
+void SceneObject::PostCreate()
+{
+    std::string fullname;
+    GetFullName(fullname);
+
+    RegisterBool(fullname.c_str(), m_isVisible);
+}
+
+void SceneObject::GetFullName(std::string& fullname) const
+{
+    std::vector<const SceneObject*> stack;
+    for (const SceneObject* obj = this; obj; obj = obj->m_parent)
+        stack.push_back(obj);
+
+    for (std::vector<const SceneObject*>::reverse_iterator iter = stack.rbegin(); iter != stack.rend(); ++iter)
+    {
+        if (fullname.length())
+            fullname.append(".");
+
+        fullname.append((*iter)->GetName());
+    }
 }
 
 void SceneObject::AddChild(SceneObject* child)
@@ -132,6 +156,9 @@ bool SceneObject::GatherObjectRenderData(Camera* camera, glm::matrix worldMatrix
 
 void SceneObject::RenderObject(Device* device, const ObjectRenderData& data, const SceneRenderPass sceneRenderPass) const
 {
+    if (!m_isVisible)
+        return;
+
     const glm::matrix& worldMatrix = data.m_worldMatrix;
 
     #ifdef DEBUG_USE_EVENT_MARKERS

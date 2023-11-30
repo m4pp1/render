@@ -19,7 +19,7 @@ class GodRaysGraphNode;
 class PipelineState;
 class ConfigFile;
 
-class LandscapeSceneObject : public SceneObject, public TweakClass
+class LandscapeSceneObject : public SceneObject
 {
 public:
     friend class SceneObject;

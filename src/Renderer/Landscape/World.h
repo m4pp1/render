@@ -1,7 +1,6 @@
 #pragma once
 #include "stdafx.h"
 #include "Renderer/Scene/Object/SceneObject.h"
-#include "Tweak/TweakClass.h"
 
 class Device;
 class Scene;
@@ -9,7 +8,7 @@ class UnitSphere;
 class UnitCube;
 class ConfigFile;
 
-class World : public SceneObject, public TweakClass
+class World : public SceneObject
 {
 public:
 	friend class SceneObject;

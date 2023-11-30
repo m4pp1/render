@@ -1,6 +1,7 @@
 #pragma once
 #include "stdafx.h"
 #include "Maths/Bounds.h"
+#include "Tweak/TweakClass.h"
 
 class Device;
 class SceneObject;
@@ -16,7 +17,7 @@ enum SceneRenderPass : int;
 typedef uint64_t SceneObjectSortKey;
 typedef uint32_t SceneObjectType;
 
-class SceneObject : public AlignedClass
+class SceneObject : public AlignedClass, public TweakClass
 {
 public:
     typedef std::list<SceneObject*> SceneObjectList;
@@ -52,7 +53,7 @@ public:
     virtual ~SceneObject();
 
     virtual bool IsA(SceneObjectType type) const { return false; }
-    virtual void PostCreate() {}
+    virtual void PostCreate();
 
     void SetNullBounds() { m_bounds.SetNull(); }
 
@@ -72,6 +73,7 @@ public:
 
     const std::string& GetName() const { return m_name; }
     void SetName(const std::string& name) { m_name = name; }
+    void GetFullName(std::string& fullname) const;
 
     void SetCullAndFadeDistances(float cullDist, float fadeDist);
 
@@ -114,6 +116,7 @@ protected:
 
 private:
     bool m_isClone;
+    bool m_isVisible = true;
     float m_cullDist;
     float m_fadeDist;
     std::vector<Resource*> m_heldResources;
