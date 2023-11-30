@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "Renderer/Scene/Object/SceneObject.h"
+#include "Renderer/Scene/Object/SceneObjectFlags.h"
 #include "Renderer/Scene/Scene.h"
 #include "System/FileSystem.h"
 #include "System/Log.h"
@@ -84,6 +85,7 @@ namespace Resources
             fullName.append(ext);
 
             Resource* resource = new Resource(filename, params, g_scene);
+            resource->m_master->SetFlagBits(SceneObjectFlag_ImportRoot);
 
             bool foundLoader = false;
             for (ResourceLoader* loader : g_loaders)

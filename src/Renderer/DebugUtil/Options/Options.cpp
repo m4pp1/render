@@ -23,13 +23,13 @@ DebugOptionsTweak::DebugOptionsTweak()
 	// any optional overrides needed for protracted debugging sessions go here
 	#if defined(MESH_DEBUG) && 1 // dragon
 	gDebugMeshOptions.BoneLocatorScale = 0.1f;
-	gDebugMeshOptions.BoneNameScale = 0.1f;
+	gDebugMeshOptions.BoneNameScale = 0.02f;
 	#endif
 
 	#ifdef MESH_DEBUG
 	RegisterBool("Options.Mesh.Skeleton", gDebugMeshOptions.RenderSkeleton);
 	RegisterRangedFloat("Options.Mesh.BoneLocatorScale", gDebugMeshOptions.BoneLocatorScale, 0.1f, 10.0f);
-	RegisterRangedFloat("Options.Mesh.BoneNameScale", gDebugMeshOptions.BoneNameScale, 0.1f, 10.0f);
+	RegisterRangedFloat("Options.Mesh.BoneNameScale", gDebugMeshOptions.BoneNameScale, 0.01f, 10.0f);
 
 	RegisterBool("Options.Mesh.Normals", gDebugMeshOptions.RenderNormals);
 	RegisterRangedFloat("Options.Mesh.NormalScale", gDebugMeshOptions.NormalScale, 0.1f, 10.0f);

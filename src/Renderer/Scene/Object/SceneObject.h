@@ -75,6 +75,12 @@ public:
     void SetName(const std::string& name) { m_name = name; }
     void GetFullName(std::string& fullname) const;
 
+    // see SceneObjectFlags.h
+    const int GetFlags() const { return m_flags; }
+    void SetFlags(const int flags) { m_flags = flags; }
+    void SetFlagBits(const int flags) { m_flags |= flags; }
+    void ClrFlagBits(const int flags) { m_flags &= ~flags; }
+
     void SetCullAndFadeDistances(float cullDist, float fadeDist);
 
     void UpdateRecursive(Scene* scene, float dt); // does this even make sense
@@ -115,6 +121,7 @@ protected:
     SceneObjectSortKey m_sortKey;
 
 private:
+    int m_flags;
     bool m_isClone;
     bool m_isVisible = true;
     float m_cullDist;

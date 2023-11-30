@@ -12,8 +12,8 @@ Skeleton::Skeleton()
 {
 }
 
-void Skeleton::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& matrix) const
+void Skeleton::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& matrix, const float scale) const
 {
     if (SkeletonBoneDebugFlags)
-        m_root->DebugRender(flatBoneLocalMatrix, matrix, SkeletonBoneDebugFlags);
+        m_root->DebugRender(flatBoneLocalMatrix, matrix, SkeletonBoneDebugFlags, scale);
 }

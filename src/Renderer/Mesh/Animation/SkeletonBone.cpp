@@ -41,7 +41,7 @@ void SkeletonBone::InitialPopulateFlatBoneLocalMatrixArray(std::vector<glm::matr
     }
 }
 
-void SkeletonBone::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& parentMatrix, const unsigned int flags) const
+void SkeletonBone::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& parentMatrix, const unsigned int flags, const float scale) const
 {
 #ifdef MESH_DEBUG
     const glm::matrix& boneLocalMatrix = flatBoneLocalMatrix[m_boneIndex];
@@ -50,21 +50,26 @@ void SkeletonBone::DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatr
 
     if (flags & DebugRenderFlag_Locators)
     {
-        glm::matrix scaleMatrix = glm::scale(glm::vec3(gDebugMeshOptions.BoneLocatorScale));
-        scaleMatrix = glm::mul(scaleMatrix, boneWorldMatrix);
+        glm::matrix scaleMatrix = glm::scale(glm::vec3(gDebugMeshOptions.BoneLocatorScale * scale));
+
+        glm::matrix unscaledBoneMatrix = boneWorldMatrix;
+        for(int i = 0; i < 3; i++)
+            unscaledBoneMatrix[i] = glm::normalize(unscaledBoneMatrix[i]);
+
+        scaleMatrix = glm::mul(scaleMatrix, unscaledBoneMatrix);
 
         DebugLocator::Queue(scaleMatrix);
     }
 
     if (flags & DebugRenderFlag_BoneNames)
-        DebugText::Queue3D(m_name.c_str(), boneWorldPos, glm::vec4(1, 1, 0, 1), gDebugMeshOptions.BoneLocatorScale * gDebugMeshOptions.BoneNameScale);
+        DebugText::Queue3D(m_name.c_str(), boneWorldPos, glm::vec4(1, 1, 0, 1), gDebugMeshOptions.BoneNameScale * scale);
 
     if (flags & DebugRenderFlag_Lines)
-        DebugLine::Queue3D((const glm::vec3&)parentMatrix[3], boneWorldPos);
+        DebugLine::Queue3D((const glm::vec3&)parentMatrix[3], boneWorldPos, glm::vec3(1, 1, 1));
 
     for (std::vector<SkeletonBone*>::const_iterator iter = m_children.begin(); iter != m_children.end(); ++iter)
     {
-        (*iter)->DebugRender(flatBoneLocalMatrix, boneWorldMatrix, flags);
+        (*iter)->DebugRender(flatBoneLocalMatrix, boneWorldMatrix, flags, scale);
     }
 #endif
 }

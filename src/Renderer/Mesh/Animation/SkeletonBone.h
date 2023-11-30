@@ -21,7 +21,7 @@ public:
     static const unsigned int DebugRenderFlag_BoneNames = 2;
     static const unsigned int DebugRenderFlag_Lines = 4;
 
-    void DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& parentMatrix, const unsigned int flags) const;
+    void DebugRender(const std::vector<glm::matrix>& flatBoneLocalMatrix, const glm::matrix& parentMatrix, const unsigned int flags, const float scale) const;
     SkeletonBone* FindChildBone(const std::string& findName);
 
 private:

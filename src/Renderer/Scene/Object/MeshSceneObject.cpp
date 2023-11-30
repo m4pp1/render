@@ -1,10 +1,12 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Object/MeshSceneObject.h"
+#include "Renderer/Scene/Object/SceneObjectFlags.h"
 #include "Renderer/Scene/SceneRenderPass.h"
 #include "Renderer/Mesh/Animation/Instance/MeshAnimator.h"
 #include "Renderer/Mesh/Mesh.h"
 #include "RenderAPI/Base/Material/Material.h"
 #include "System/crc32.h"
+#include "System/Log.h"
 
 MeshSceneObject::MeshSceneObject(const Setup& setup)
     :   SceneObject(setup)
@@ -76,9 +78,42 @@ void MeshSceneObject::Render(Device* device, const ObjectRenderData& objectRende
     if (m_meshAnimator)
     {
         #ifdef MESH_DEBUG
+        glm::matrix worldMatrix = GetWorldMatrix();
+        float scale = 1.0f;
+
+        const SceneObject* importRoot = nullptr;
+        for (const SceneObject* obj = this; obj && !importRoot; obj = obj->GetParent())
+            if (obj->GetFlags() & SceneObjectFlag_ImportRoot)
+                importRoot = obj;
+
+        if (importRoot)
+        {
+            struct Helper
+            {
+                static void UnionBounds(const SceneObject* obj, Bounds& unionBounds)
+                {
+                    const Bounds& objLocalBounds = obj->GetLocalBounds();
+                    if (!objLocalBounds.IsNull())
+                    {
+                        Bounds objWorldBounds = objLocalBounds.Transform(obj->GetWorldMatrix());
+                        unionBounds.Union(objWorldBounds);
+                    }
+
+                    for (SceneObject* child : obj->GetChildren())
+                        UnionBounds(child, unionBounds);
+                }
+            };
+
+            Bounds bounds;
+            Helper::UnionBounds(importRoot, bounds);
+
+            scale = bounds.CalcRadius();
+            //Log("%s: %.02f\n", importRoot->GetName().c_str(), scale);
+        }
+
         if (gDebugMeshOptions.RenderSkeleton)
             if (sceneRenderPass != SceneRenderPass_Shadow) // see runInitables comment in View::RenderBegin()
-                m_meshAnimator->DebugRender(device, GetWorldMatrix());
+                m_meshAnimator->DebugRender(device, worldMatrix, scale);
         #endif
 
         boneMatrices = m_meshAnimator->GetBoneMatrices();

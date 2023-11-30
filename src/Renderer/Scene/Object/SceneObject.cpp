@@ -17,6 +17,7 @@ SceneObject::SceneObject(const Setup& setup)
     , m_isClone(false)
     , m_sortKey(0)
     , m_cullDist(std::numeric_limits<float>::max())
+    , m_flags(0)
 {
 }
 
@@ -30,6 +31,7 @@ SceneObject::SceneObject(SceneObject* cloneSource)
     , m_isClone(true)
     , m_cullDist(cloneSource->m_cullDist)
     , m_fadeDist(cloneSource->m_fadeDist)
+    , m_flags(cloneSource->m_flags)
 {
 }
 

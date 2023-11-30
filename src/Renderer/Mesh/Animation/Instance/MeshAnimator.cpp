@@ -90,7 +90,7 @@ void MeshAnimator::BuildFlatBoneWorldMatrices(SkeletonBone* bone, const glm::mat
     }
 }
 
-void MeshAnimator::DebugRender(Device* device, const glm::matrix& matrix)
+void MeshAnimator::DebugRender(Device* device, const glm::matrix& matrix, const float scale)
 {
-    m_skeleton->DebugRender(m_flatBoneLocalMatrix, matrix);
+    m_skeleton->DebugRender(m_flatBoneLocalMatrix, matrix, scale);
 }

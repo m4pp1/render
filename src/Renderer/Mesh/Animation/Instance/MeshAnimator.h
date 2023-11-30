@@ -21,7 +21,7 @@ public:
 
     void Update(float dt);
 
-    void DebugRender(Device* device, const glm::matrix& matrix);
+    void DebugRender(Device* device, const glm::matrix& matrix, const float scale);
 
     StructuredBuffer* GetBoneMatrices() { return m_boneMatrices; }
 
