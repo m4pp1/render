@@ -24,7 +24,7 @@ void OrbitCameraInput::Init()
 void OrbitCameraInput::InitForScene(glm::vec3 sceneCentre, float sceneRadius)
 {
     m_sceneCentre = sceneCentre;
-    m_sceneRadius = sceneRadius;
+    m_sceneRadius = sceneRadius * 2.0f;
 
     //if (m_cameraZoom == 0)
     //    SetZoom(sceneRadius);
