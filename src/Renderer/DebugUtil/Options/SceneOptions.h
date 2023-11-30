@@ -15,6 +15,8 @@ struct DebugSceneOptions
     bool RenderAtMax = false;
 
     bool LogVisibilityStats = false;
+
+    bool SceneObjectVisibleTweak = false; // requires scene reload
 };
 
 extern DebugSceneOptions gDebugSceneOptions;

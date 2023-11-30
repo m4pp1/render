@@ -48,7 +48,10 @@ void SceneObject::PostCreate()
     std::string fullname;
     GetFullName(fullname);
 
-    RegisterBool(fullname.c_str(), m_isVisible);
+    #ifdef SCENE_DEBUG
+    if (gDebugSceneOptions.SceneObjectVisibleTweak)
+        RegisterBool(fullname.c_str(), m_isVisible);
+    #endif
 }
 
 void SceneObject::GetFullName(std::string& fullname) const
