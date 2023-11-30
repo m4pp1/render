@@ -21,10 +21,8 @@ const aiLight* FindLightInScene(const aiScene* srcScene, const aiString& name)
     return NULL;
 }
 
-SceneObject* CreateLight(const aiNode* srcNode, const aiLight* srcLight)
+void SetupLight(const aiNode* srcNode, const aiLight* srcLight, Light& dstLight)
 {
-    Light dstLight;
-
     dstLight.m_colour = glm::normalize((glm::vec3&)srcLight->mColorDiffuse);
     dstLight.SetName(srcLight->mName.C_Str());
 
@@ -48,6 +46,4 @@ SceneObject* CreateLight(const aiNode* srcNode, const aiLight* srcLight)
     }
 
     // nb. do not attempt to set dstLight.mVector yet, we'll do this in LightSceneObject::Update()
-
-    return new LightSceneObject(dstLight);
 }

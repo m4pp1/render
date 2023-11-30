@@ -19,7 +19,7 @@ namespace Resources
 
     // create a copy of the resource as a child of attachObject.
     // that child object should then keep a reference to the resource and Free() it when deleted.
-    SceneObject* CreateInstance(Resource* resource);
+    SceneObject* CreateInstance(Resource* resource, SceneObject* attachObject);
 
     // return the resource system's copy of the SceneObject (ie. do not duplicate any objects).
     // as above, whatever calls this should manage its reference to the resource.

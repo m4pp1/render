@@ -22,10 +22,16 @@ class ConfigFile;
 class LandscapeSceneObject : public SceneObject, public TweakClass
 {
 public:
+    friend class SceneObject;
+    struct Setup : public SceneObject::Setup
+    {
+        Device* device;
+        const ConfigFile* config;
+        WaterGraphNode* waterPass;
+        GodRaysGraphNode* godRaysPass;
+    };
 	friend class WaterGraphNode;
 
-    LandscapeSceneObject(Device* device, const ConfigFile& config, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass);
-    //LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass);
     ~LandscapeSceneObject();
 
     float           CalculateCameraFarClip(const Camera& sceneCamera, glm::vec3& hitPos);
@@ -36,6 +42,9 @@ public:
 
     const glm::vec3& GetSunPosition() const { return m_sunPosition; }
     float           GetSeaLevel() const;
+
+protected:
+    LandscapeSceneObject(const Setup& setup);
 
 private:
     void            RenderSky(Device* device) const;

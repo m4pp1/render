@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "Renderer/Scene/Object/SceneObject.h"
 
+#if 0
 class UnitSphere;
 
 class SphereSceneObject : public SceneObject
@@ -26,3 +27,4 @@ private:
     UnitSphere* m_unitSphere;
     float m_scale;
 };
+#endif

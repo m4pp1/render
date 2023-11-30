@@ -17,13 +17,14 @@
 const int WorldSteps = 6;
 const float CubeScale = 50.0f;
 
-World::World(Device* device, const ConfigFile& config)
-	: m_sphere(nullptr)
+World::World(const Setup& setup)
+	: SceneObject(setup)
+	, m_sphere(nullptr)
 	, m_cube(nullptr)
 {
 	SetName("World");
 
-	const ConfigFile::Section* worldSection = config.GetSection("world");
+	const ConfigFile::Section* worldSection = setup.config->GetSection("world");
 	const char* heightMap = worldSection->GetValue("heightmap");
 
 	RasteriserStateSetup rsSetup;
@@ -68,7 +69,7 @@ World::World(Device* device, const ConfigFile& config)
 #else
 	matSetup.AddConstantBuffer("cbData", ShaderType_Frag, &m_cbuffer, sizeof(m_cbuffer));
 
-	m_cube = new UnitCube(device, rsSetup, dsSetup, bsSetup,
+	m_cube = new UnitCube(setup.device, rsSetup, dsSetup, bsSetup,
 		&matSetup, &defines,
 		"RayMarchVertex.hlsl",
 		"RayMarchPixel.hlsl");

@@ -36,9 +36,8 @@
 
 static float gFarZClamp = 15.0f;
 
-//LandscapeSceneObject::LandscapeSceneObject(Device* device, const char* heightMap, const char* seaMask, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass)
-LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& config, WaterGraphNode* waterPass, GodRaysGraphNode* godRaysPass)
-    : SceneObject()
+LandscapeSceneObject::LandscapeSceneObject(const Setup& setup)
+    : SceneObject(setup)
     , m_scale(20.0f)
 #if 0 // band testing
     , m_heightScale(0.1f)
@@ -55,7 +54,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
     m_bounds.SetNull();
 
     //
-    const ConfigFile::Section* landscapeSection = config.GetSection("landscape");
+    const ConfigFile::Section* landscapeSection = setup.config->GetSection("landscape");
     const char* sunFilename = landscapeSection->GetValue("sun");
 
     //
@@ -102,7 +101,7 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
 #endif
 
         m_sky = new UnitSphere(
-            device, rsSetup, dsSetup, bsSetup, 
+            setup.device, rsSetup, dsSetup, bsSetup, 
             32, 32, false, true, true, 
             &matSetup
 #ifdef SKY_SHADER
@@ -163,20 +162,20 @@ LandscapeSceneObject::LandscapeSceneObject(Device* device, const ConfigFile& con
         std::vector<std::string> sunDefines;
         sunDefines.push_back("DIFFUSE_COLOUR");
 
-        m_sun = new UnitSphere(device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, &matSetup, &sunDefines);
+        m_sun = new UnitSphere(setup.device, rsSetup, dsSetup, bsSetup, 32, 32, false, true, true, &matSetup, &sunDefines);
     }
 #endif
 
     // components
 #ifdef USE_TERRAIN
-    m_terrain = new Terrain(device, config);
+    m_terrain = new Terrain(setup.device, *setup.config);
 #endif
 //#ifdef USE_WATER
 //    m_waterGraphNode = new Water(device, seaMask);
 //    waterPass->SetWater(m_waterGraphNode);
 //#endif
-    m_waterGraphNode = waterPass;
-    m_godRaysGraphNode = godRaysPass;
+    m_waterGraphNode = setup.waterPass;
+    m_godRaysGraphNode = setup.godRaysPass;
 
     // override sea level
     #ifdef USE_TERRAIN

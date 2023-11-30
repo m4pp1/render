@@ -11,7 +11,6 @@ class SceneVisTest;
 struct ObjectRenderData;
 struct SceneGatherData;
 struct SceneObjectGatherData;
-namespace Resources { SceneObject* CreateInstance(Resource* resource); }
 enum SceneRenderPass : int;
 
 typedef uint64_t SceneObjectSortKey;
@@ -21,12 +20,39 @@ class SceneObject : public AlignedClass
 {
 public:
     typedef std::list<SceneObject*> SceneObjectList;
-    friend SceneObject* Resources::CreateInstance(Resource* resource);
     friend class ImmediateSceneRenderer;
     friend class FrustumCulledSceneRenderer;
 
-    SceneObject();
+    // construction
+    struct Setup
+    {
+        std::string name;
+        glm::matrix* matrix = nullptr;
+    };
+
+    template<typename T>
+    static T* Create(const typename T::Setup& setup, SceneObject* parent)
+    {
+        T* instance = new T(setup);
+        if (parent)
+            parent->AddChild(instance);
+        instance->PostCreate();
+        return instance;
+    }
+
+    static SceneObject* Clone(SceneObject* ref, SceneObject* parent)
+    {
+        SceneObject* instance = ref->CloneSelf();
+        if (parent)
+            parent->AddChild(instance);
+        instance->PostCreate();
+        return instance;
+    }
+
     virtual ~SceneObject();
+
+    virtual bool IsA(SceneObjectType type) const { return false; }
+    virtual void PostCreate() {}
 
     void SetNullBounds() { m_bounds.SetNull(); }
 
@@ -37,7 +63,7 @@ public:
     const SceneObject* GetFirstChildOfType(SceneObjectType type) const;
 
     SceneObject* GetParent() const { return m_parent; }
-    void SetParent(SceneObject* parent) { m_parent = parent; }
+    // SetParent() should not be called directly, use AddChild()
 
     const glm::matrix& GetLocalMatrix() const { return m_matrix; }
     void SetLocalMatrix(const glm::matrix& matrix) { m_matrix = matrix; }
@@ -66,9 +92,8 @@ public:
     void ReleaseResource(Resource* resource);
     void ReleaseAllResources();
 
-    virtual bool IsA(SceneObjectType type) const { return false; }
-
 protected:
+    SceneObject(const Setup& setup);
     // for Resources
     SceneObject(SceneObject* cloneSource);
     virtual SceneObject* CloneSelf() { return new SceneObject(this); }

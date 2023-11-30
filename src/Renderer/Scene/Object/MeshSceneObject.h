@@ -11,7 +11,11 @@ class MeshAnimator;
 class MeshSceneObject : public SceneObject
 {
 public:
-    MeshSceneObject(Mesh* mesh);
+    friend class SceneObject;
+    struct Setup : public SceneObject::Setup
+    {
+        Mesh* mesh;
+    };
     ~MeshSceneObject();
 
     typedef SceneObject Super;
@@ -22,6 +26,7 @@ public:
     void SetAnimation(const size_t index);
 
 protected:
+    MeshSceneObject(const Setup& setup);
     MeshSceneObject(MeshSceneObject* cloneSource);
     virtual SceneObject* CloneSelf() override { return new MeshSceneObject(this); }
 

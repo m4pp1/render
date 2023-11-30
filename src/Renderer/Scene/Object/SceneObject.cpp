@@ -10,8 +10,8 @@
 const bool SceneObjectDebug_RenderLocators = 0;
 const bool SceneObjectDebug_RenderNames = 0;
 
-SceneObject::SceneObject()
-    : m_matrix(glm::identity_matrix())
+SceneObject::SceneObject(const Setup& setup)
+    : m_matrix(setup.matrix ? *setup.matrix : glm::identity_matrix())
     , m_sceneRenderPassMask((1 << SceneRenderPass_Opaque) | (1 << SceneRenderPass_Shadow))
     , m_parent(nullptr)
     , m_isClone(false)
@@ -46,7 +46,7 @@ SceneObject::~SceneObject()
 void SceneObject::AddChild(SceneObject* child)
 {
     m_children.push_back(child);
-    child->SetParent(this);
+    child->m_parent = this;
 }
 
 void SceneObject::RemoveChild(SceneObject* child)

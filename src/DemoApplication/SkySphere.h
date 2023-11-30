@@ -6,10 +6,16 @@
 class SkySphere : public SceneObject
 {
 public:
-    SkySphere(Device* device)
+    friend class SceneObject;
+    struct Setup : SceneObject::Setup
     {
-        SetName("DummySky");
+        Device* device;
+    };
 
+protected:
+    SkySphere(const SkySphere::Setup& setup)
+        : SceneObject(setup)
+    {
         RasteriserStateSetup rsSetup;
         rsSetup.m_cullMode = CullMode_Front;
 
@@ -27,7 +33,7 @@ public:
         defines.push_back("DIFFUSE_COLOUR");
 
         m_unitSphere = new UnitSphere(
-            device, rsSetup, dsSetup, bsSetup,
+            setup.device, rsSetup, dsSetup, bsSetup,
             32, 32, false, !InSkyBoxPass, false,
             &matSetup, &defines,
             "GenericVertex.hlsl",
@@ -45,6 +51,7 @@ public:
         m_scale = 100.0f;
     }
 
+public:
     ~SkySphere()
     {
         delete m_unitSphere;

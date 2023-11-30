@@ -9,10 +9,11 @@ public:
     Resource(const std::string& name, const ResourceParams& params)
         :   m_name(name)
         ,   m_params(params)
-        ,   m_master(new SceneObject)
         ,   m_refCount(1)
     {
-        m_master->SetName(name);
+        SceneObject::Setup setup;
+        setup.name = name;
+        m_master = SceneObject::Create<SceneObject>(setup, nullptr);
         m_master->SetNullBounds();
     }
 
@@ -116,7 +117,7 @@ namespace Resources
         }
     }
 
-    SceneObject* CreateInstance(Resource* resource)
+    SceneObject* CreateInstance(Resource* resource, SceneObject* attachObject)
     {
         struct CloneHelper
         {
@@ -126,9 +127,7 @@ namespace Resources
                 for (SceneObject::SceneObjectList::const_iterator iter = srcChildren.begin(); iter != srcChildren.end(); ++iter)
                 {
                     SceneObject* srcChild = *iter;
-
-                    SceneObject* dstChild = srcChild->CloneSelf();
-                    dstNode->AddChild(dstChild);
+                    SceneObject* dstChild = SceneObject::Clone(srcChild, dstNode);
 
                     RecursiveClone(srcChild, dstChild);
                 }
@@ -138,7 +137,7 @@ namespace Resources
         ResourceVector::iterator iter = std::find(g_resources.begin(), g_resources.end(), resource);
         assert(iter != g_resources.end()); // check resource still registered
 
-        SceneObject* clone = resource->m_master->CloneSelf();
+        SceneObject* clone = SceneObject::Clone(resource->m_master, attachObject);
         CloneHelper::RecursiveClone(resource->m_master, clone);
         return clone;
     }

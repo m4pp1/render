@@ -385,7 +385,8 @@ void PSKResourceLoader::Import(const char* filename, const ResourceParams& param
 
     delete[] dstStart;
 
-    MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
-    sceneObject->SetName("main");
-    attachObject->AddChild(sceneObject);
+    MeshSceneObject::Setup setup;
+    setup.mesh = mesh;
+    setup.name = "main";
+    SceneObject::Create<MeshSceneObject>(setup, attachObject);
 }

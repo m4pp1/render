@@ -10,6 +10,7 @@
 #include "Renderer/Mesh/UnitSphere.h"
 #include "RenderAPI/Device.h"
 
+#if 0
 SphereSceneObject::SphereSceneObject(Device* device, const glm::vec4& colour, const float scale, const bool inSkyBoxPass)
     : m_scale(scale)
 {
@@ -69,3 +70,4 @@ void SphereSceneObject::Render(Device* device, const ObjectRenderData& objectRen
     //assert(sceneRenderPass == SceneRenderPass_SkyBox);
     m_unitSphere->Render(device, objectRenderData.m_worldMatrix);
 }
+#endif

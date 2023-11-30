@@ -487,9 +487,10 @@ bool ReadMesh(const LoadContext& ctx, const CookedData& cookedData, const MeshIn
         NULL);
 #endif
 
-    MeshSceneObject* sceneObject = new MeshSceneObject(mesh);
-    sceneObject->SetName("main");
-    ctx.attachObject->AddChild(sceneObject);
+    MeshSceneObject::Setup setup;
+    setup.name = "main";
+    setup.mesh = mesh;
+    SceneObject::Create<MeshSceneObject>(setup, ctx.attachObject);
 
     fclose(bufferFin);
 

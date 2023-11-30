@@ -12,7 +12,13 @@ class ConfigFile;
 class World : public SceneObject, public TweakClass
 {
 public:
-	World(Device* device, const ConfigFile& config);
+	friend class SceneObject;
+	struct Setup : public SceneObject::Setup
+	{
+		Device* device;
+		const ConfigFile* config;
+	};
+
 	~World();
 
 	void Update(Scene* scene, float dt) override {}
@@ -20,6 +26,8 @@ public:
 	void Render(Device* device, const ObjectRenderData& renderData, const SceneRenderPass sceneRenderPass) const override;
 
 private:
+	World(const Setup& setup);
+
 	struct CBuffer
 	{
 		glm::matrix m_viewMatrix;

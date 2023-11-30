@@ -17,8 +17,8 @@ public:
     ~Scene();
 
     SceneObject* Import(const char* filename, const ResourceParams& params, SceneObject* attachObject = nullptr);
-    void AddObject(SceneObject* object);
-    void RemoveObject(SceneObject* object);
+
+    SceneObject* GetRoot() { return m_root; }
 
     void Update(float dt);
 

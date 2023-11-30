@@ -7,7 +7,6 @@
 #include "DemoApplication/DemoApplication.h"
 #include "DemoApplication/SkySphere.h"
 #include "DemoApplication/StubPass.h"
-#include "DemoApplication/UnitCube.h"
 #include "System/ConfigFile.h"
 #include "RenderAPI/DeviceOptions.h"
 #include "Renderer/Scene/Object/MeshSceneObject.h"
@@ -577,8 +576,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         bool orbitCamera = false;
         if (sample.m_terrainTest)
         {
+            LandscapeSceneObject::Setup setup;
+            setup.device = m_device;
+            setup.config = &sample.m_config;
+            setup.waterPass = waterPass;
+            setup.godRaysPass = godRaysPass;
+
             #if 1
-            m_landscapeSceneObject = new LandscapeSceneObject(m_device, sample.m_config, waterPass, godRaysPass);
+            m_landscapeSceneObject = SceneObject::Create<LandscapeSceneObject>(setup, m_scene->GetRoot());
             #elif 0 // debug texture to compare normals output vs a reference cube
             m_landscapeSceneObject = new LandscapeSceneObject(m_device, "flat.png", "seamask-blur-reduced.tga", waterPass, godRaysPass);
             #elif 1
@@ -586,19 +591,21 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             #else
             m_landscapeSceneObject = new LandscapeSceneObject(m_device, "heightmaps/Rocky Land and Rivers/HeightMap.jpg", "seamask-blur-reduced.tga", waterPass, godRaysPass);
             #endif
+
             if (deviceSupportsClipDistance)
                 m_reflectionView = new ReflectionView(m_device, lightingConfig);
             else
                 m_reflectionView = nullptr;
 
-            m_scene->AddObject(m_landscapeSceneObject);
-
             m_cullables = new PlaceholderCullableObjects(*m_scene, sample.m_config);
         }
         else if (sample.m_worldTest)
         {
-            m_world = new World(m_device, sample.m_config);
-            m_scene->AddObject(m_world);
+            World::Setup setup;
+            setup.device = m_device;
+            setup.config = &sample.m_config;
+
+            m_world = SceneObject::Create<World>(setup, m_scene->GetRoot());
 
             m_sceneCentre = glm::vec3(0);
             m_sceneRadius = 10.0f;
@@ -701,15 +708,17 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
 
         if (!sample.m_terrainTest)
         {
-            SkySphere* skySphere = new SkySphere(m_device);
-            skySphere->SetPos(m_sceneCentre);
-            m_scene->AddObject(skySphere);
-        }
+            glm::matrix matrix = glm::translate(m_sceneCentre);
+            SkySphere::Setup setup;
+            setup.name = "DummySky";
+            setup.matrix = &matrix;
+            setup.device = m_device;
+            //setup.parent = m_scene->GetRoot();
 
-    #ifdef DEBUG_RENDER_UNIT_CUBE
-        SceneObject* unitCube = new UnitCube();
-        m_scene->AddObject(unitCube);
-    #endif
+            SkySphere* skySphere = SceneObject::Create<SkySphere>(setup, m_scene->GetRoot());//new SkySphere(m_device);
+            skySphere->SetPos(m_sceneCentre);
+            //m_scene->AddObject(skySphere);
+        }
 
         if (!sample.m_terrainTest && !sample.m_worldTest)
         {

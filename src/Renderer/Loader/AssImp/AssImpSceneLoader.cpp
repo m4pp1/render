@@ -7,6 +7,7 @@
 #include "Renderer/Loader/AssImp/AssImpHelper.h"
 #include "Renderer/Material/GenericMaterial.h"
 #include "Renderer/Scene/Object/MeshSceneObject.h"
+#include "Renderer/Scene/Object/LightSceneObject.h"
 #include "Renderer/Scene/Resources/Resources.h"
 #include "System/Log.h"
 #include "System/Timer.h"
@@ -45,16 +46,18 @@ SceneObject* CreateSceneObject(const aiScene* srcScene, const aiNode* srcNode, S
         createLight = false;
 #endif
 
+    LightSceneObject::Setup setup; // obviously SceneObject ctor will get a LightSceneObject::Setup, but this is harmless
+    setup.name = srcNode->mName.C_Str();
+
     if (createLight)
-        dstSceneObject = CreateLight(srcNode, srcLight);
+    {
+        SetupLight(srcNode, srcLight, setup.light);
+        dstSceneObject = SceneObject::Create<LightSceneObject>(setup, sceneObjectParent);
+    }
     else
-        dstSceneObject = new SceneObject();
+        dstSceneObject = SceneObject::Create<SceneObject>(setup, sceneObjectParent);
 
-    dstSceneObject->SetName(srcNode->mName.C_Str());
     dstSceneObject->SetNullBounds(); // anything which isn't a MeshSceneObject doesn't need rendering
-
-    if (sceneObjectParent)
-        sceneObjectParent->AddChild(dstSceneObject);
 
     return dstSceneObject;
 }
@@ -85,22 +88,23 @@ void RecursiveImport(const char* filename, const ResourceParams& params, const a
         AssImpLoadMaterial(srcMaterial, materialName, params, materialSetup);
 
         Mesh* dstMesh = AssImpLoadMesh(srcMesh, params, srcMaterial, materialSetup, srcScene, srcNode);
-        MeshSceneObject* meshSceneObject = new MeshSceneObject(dstMesh);
 
-        std::string meshName = srcMesh->mName.C_Str();
-        if (!meshName.size())
+        MeshSceneObject::Setup setup;
+        setup.name = srcMesh->mName.C_Str();
+        if (!setup.name.size())
         {
             char buf[256];
             sprintf(buf, "%s-obj%d", filename, srcMeshId);
-            meshName = buf;
+            setup.name = buf;
         }
-        meshSceneObject->SetName(meshName); // TODO: possibly set the name on the mesh itself too?
+        // TODO: possibly set the name on the mesh itself too?
+        setup.mesh = dstMesh;
 
         //NO,DONE_ON_PARENT:meshSceneObject->SetLocalMatrix(dstMatrix);
 
-        dstParent->AddChild(meshSceneObject);
-
         //break; //HACK:only add first mesh
+
+        SceneObject::Create<MeshSceneObject>(setup, dstParent);
     }
 
     for (unsigned int i = 0; i < srcNode->mNumChildren; ++i)

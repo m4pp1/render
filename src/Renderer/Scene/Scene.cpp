@@ -16,10 +16,11 @@ const bool SceneDebug_DumpOnLoad = 0;
 int Scene::sm_sceneFlags = 0;
 
 Scene::Scene(SceneRenderer* renderer)
-    :   m_root(new SceneObject)
-    ,   m_sceneRenderer(renderer)
+    :   m_sceneRenderer(renderer)
 {
-    m_root->SetName("root");
+    SceneObject::Setup setup;
+    setup.name = "root";
+    m_root = SceneObject::Create<SceneObject>(setup, nullptr);
     m_root->SetNullBounds();
 }
 
@@ -61,16 +62,6 @@ void Scene::RenderEnd(Device* device)
     sm_sceneFlags = 0;
 }
 
-void Scene::AddObject(SceneObject* object)
-{
-    m_root->AddChild(object);
-}
-
-void Scene::RemoveObject(SceneObject* object)
-{
-    m_root->RemoveChild(object);
-}
-
 SceneObject* Scene::Import(const char* filename, const ResourceParams& params, SceneObject* attachObject)
 {
     Resource* resource = Resources::Load(filename, params);
@@ -83,8 +74,7 @@ SceneObject* Scene::Import(const char* filename, const ResourceParams& params, S
     size_t numInstancesToLoad = SceneDebug_CreateMultipleInstances ? 2 : 1;
     for(size_t i = 0; i < numInstancesToLoad; i++)
     {
-        SceneObject* instance = Resources::CreateInstance(resource);
-        parent->AddChild(instance);
+        SceneObject* instance = Resources::CreateInstance(resource, parent);
 
         instance->AddRefResource(resource);
 

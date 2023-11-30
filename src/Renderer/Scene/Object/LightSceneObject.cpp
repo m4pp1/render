@@ -2,9 +2,9 @@
 #include "Renderer/Scene/Object/LightSceneObject.h"
 #include "Renderer/Scene/Scene.h"
 
-LightSceneObject::LightSceneObject(const Light& light)
-    :   SceneObject()
-    ,   m_light(light)
+LightSceneObject::LightSceneObject(const Setup& setup)
+    :   SceneObject(setup)
+    ,   m_light(setup.light)
 {
 }
 

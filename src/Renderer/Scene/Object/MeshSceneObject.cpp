@@ -6,16 +6,16 @@
 #include "RenderAPI/Base/Material/Material.h"
 #include "System/crc32.h"
 
-MeshSceneObject::MeshSceneObject(Mesh* mesh)
-    :   SceneObject()
-    ,   m_mesh(mesh)
+MeshSceneObject::MeshSceneObject(const Setup& setup)
+    :   SceneObject(setup)
+    ,   m_mesh(setup.mesh)
     ,   m_meshAnimator(NULL)
     #ifdef DEBUG_MESH_UPDATE_ALTERNATE_FRAMES
     ,   m_framesUntilUpdate(0)
     #endif
 {
-    if (mesh->GetSkeleton())
-        m_meshAnimator = new MeshAnimator(mesh->GetSkeleton(), mesh->GetAnimationSet());
+    if (m_mesh->GetSkeleton())
+        m_meshAnimator = new MeshAnimator(m_mesh->GetSkeleton(), m_mesh->GetAnimationSet());
 
     m_bounds = m_mesh->GetBounds();
 }

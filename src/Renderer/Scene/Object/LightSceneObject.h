@@ -6,8 +6,11 @@
 class LightSceneObject : public SceneObject
 {
 public:
-
-    LightSceneObject(const Light& light);
+    friend class SceneObject;
+    struct Setup : SceneObject::Setup
+    {
+        Light light;
+    };
     ~LightSceneObject() {}
 
     typedef SceneObject Super;
@@ -17,6 +20,7 @@ public:
     const Light& GetLight() const { return m_light; }
 
 protected:
+    LightSceneObject(const Setup& setup);
     LightSceneObject(LightSceneObject* cloneSource);
     virtual SceneObject* CloneSelf() { return new LightSceneObject(this); }
 
