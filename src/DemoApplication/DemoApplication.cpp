@@ -710,13 +710,14 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
         {
             glm::matrix matrix = glm::translate(m_sceneCentre);
             SkySphere::Setup setup;
-            setup.name = "DummySky";
+            setup.name = "SkyBox";
             setup.matrix = &matrix;
             setup.device = m_device;
             //setup.parent = m_scene->GetRoot();
 
             SkySphere* skySphere = SceneObject::Create<SkySphere>(setup, m_scene->GetRoot());//new SkySphere(m_device);
             skySphere->SetPos(m_sceneCentre);
+            skySphere->SetNullBounds(); // don't contribute to scene bounds
             //m_scene->AddObject(skySphere);
         }
 
