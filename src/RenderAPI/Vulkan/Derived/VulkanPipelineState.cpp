@@ -383,6 +383,11 @@ u32 VulkanPipelineState::PopulateVariantDataFromReflectedCode(
         {
             const uint32_t bindingIndex = binding.m_binding;
 
+            // even when we disable features (see ENABLE_SKINNING), evidently bindings may exist in the reflected shader
+            // ideally the macro would have made its way to the shader, but it's worth asserting here, 
+            // rather than getting a "UNASSIGNED-CoreValidation-Shader-MissingDescriptor" validation error later
+            assert(binding.m_set < logicalDevice.GetProperties().m_maxBoundDescriptorSets);
+
             if (binding.m_set != Vulkan::DescriptorSet_Material)
                 continue;
 

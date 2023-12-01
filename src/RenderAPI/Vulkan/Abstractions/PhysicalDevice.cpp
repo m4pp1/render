@@ -141,6 +141,7 @@ void PhysicalDevice::Properties::GatherFromDeviceQuery(VkPhysicalDevice vkPhysic
     vkGetPhysicalDeviceProperties(vkPhysicalDevice, &properties);
 
     m_uniformBufferAlignment = properties.limits.minUniformBufferOffsetAlignment;
+    m_maxBoundDescriptorSets = properties.limits.maxBoundDescriptorSets;
 
     VkPhysicalDeviceFeatures features;
     vkGetPhysicalDeviceFeatures(vkPhysicalDevice, &features);

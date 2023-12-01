@@ -32,5 +32,6 @@ namespace PhysicalDevice
             bool fillModeNonSolid;          // for debug
         } m_support;
         size_t m_uniformBufferAlignment;
+        size_t m_maxBoundDescriptorSets;
     };
 }
