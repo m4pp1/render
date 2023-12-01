@@ -5,7 +5,7 @@
 #include "System/Application.h"
 #include "DemoApplication/AppResourcesWrapper.h"
 #include "DemoApplication/DefaultGlobalLights.h"
-#include "DemoApplication/DummyTweakClass.h"
+#include "DemoApplication/DemoTweakClass.h"
 #include "DemoApplication/PlaceholderCullableObjects.h"
 #include "DemoApplication/SampleConfig.h"
 
@@ -129,7 +129,7 @@ private:
     Smooth<32> m_dtSmoother;
 
     DefaultGlobalLights* m_defaultGlobalLights;
-    DummyTweakClass* m_dummy;
+    DemoTweakClass* m_TweakVars;
 
     Graph* m_graph;
     ShadowCasterSceneGraphNode* m_shadowCasterSceneGraphNode;

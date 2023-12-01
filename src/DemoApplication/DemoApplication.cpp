@@ -527,7 +527,7 @@ void RenderApplication::InitScene(const ApplicationInitData& initData)
             Log("done in %.02f seconds\n", timer.Update());
         }
 
-        m_dummy = new DummyTweakClass;
+        m_TweakVars = new DemoTweakClass;
 
         if (m_options.m_culling)
             m_scene = new Scene(new FrustumCulledSceneRenderer());
@@ -802,10 +802,10 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     m_debugGraphNode->FrameReset();
     if (DebugQueue* debugQueue = m_debugGraphNode->GetDebugQueue())
     {
-        if (m_dummy->m_renderSceneRadius)
+        if (m_TweakVars->m_renderSceneRadius)
             debugQueue->AddSphere(m_sceneCentre, m_sceneRadius);
 
-        if (m_dummy->m_renderUnitSphere)
+        if (m_TweakVars->m_renderUnitSphere)
             debugQueue->AddSphere(glm::vec3(0), 1.0f);
     }
 
@@ -824,13 +824,13 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
     if (m_options.m_extraDeferredLights && !m_options.m_shadows)
         ;
     else
-        m_dummy->m_debugDeferredLights = false;
+        m_TweakVars->m_debugDeferredLights = false;
 
     // setup a default set of lights
     // these will then be overriden by Scene::Update() if any SceneObjectLights are in the Scene
     ViewLighting viewLighting;
     m_defaultGlobalLights->SetOnViewLighting(viewLighting);
-    if (m_options.m_deferred && m_dummy->m_debugDeferredLights)
+    if (m_options.m_deferred && m_TweakVars->m_debugDeferredLights)
         SetDeferredLightsOnViewLighting(viewLighting, m_sceneCentre, m_sceneRadius, dt);
 
     m_scene->Update(dt);
@@ -936,9 +936,9 @@ bool RenderApplication::Tick(const ApplicationTickData& tickData)
 #ifdef USE_STUB_PASS
 #else
     // i think this is really just a redundant debug now
-    if (Input::Held('R') || m_dummy->m_needsReload)
+    if (Input::Held('R') || m_TweakVars->m_needsReload)
     {
-        m_dummy->m_needsReload = false;
+        m_TweakVars->m_needsReload = false;
 
         DoneScene();
         InitScene(*((ApplicationInitData*)m_initData));
@@ -979,7 +979,7 @@ void RenderApplication::DoneScene()
     delete m_defaultGlobalLights;
     delete m_cameraInputViewportCallback;
     delete m_scene;
-    delete m_dummy;
+    delete m_TweakVars;
     delete m_graph;
     delete m_camera;
     delete m_device;

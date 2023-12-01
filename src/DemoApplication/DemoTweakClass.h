@@ -1,7 +1,7 @@
-class DummyTweakClass : public TweakClass
+class DemoTweakClass : public TweakClass
 {
 public:
-    DummyTweakClass()
+    DemoTweakClass()
         : m_needsReload(false)
         , m_debugDeferredLights(true)
     {
