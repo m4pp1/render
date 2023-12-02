@@ -95,7 +95,6 @@ void Device::Unmap(StructuredBuffer* structuredBuffer)
 void Device::SetGlobalBuffer(const GlobalBufferType bufferType, StructuredBuffer* structuredBuffer)
 {
     VulkanStructuredBuffer* deviceStructuredBuffer = (VulkanStructuredBuffer*)structuredBuffer;
-    Vulkan::LightingDescriptorSetBindings lightingBinding = Vulkan::num_LightingDescriptorSetBinding;
 
     switch (bufferType)
     {

@@ -21,12 +21,12 @@
 #include "RenderAPI/Core/Light/DeviceLight.h"
 #include "RenderAPI/DeviceTypes.h"
 
-#ifdef _WINDOWS
+//#ifdef _WINDOWS
     // TODO: this should really come from cmake,
     // but tbh it's only here as an interim before i rework
     // my 'set' usage (to reduce to 4)
     #define ENABLE_SKINNING
-#endif
+//#endif
 
 //#define VULKAN_DUMP_PER_FRAME_IMAGE_REFERENCES
 
@@ -172,8 +172,7 @@ struct Vulkan
     //
     enum DescriptorSets
     {
-        DescriptorSet_View,
-        DescriptorSet_Lighting,
+        DescriptorSet_ViewLighting,
         DescriptorSet_Material,
         DescriptorSet_Object,
 #ifdef ENABLE_SKINNING
@@ -189,15 +188,8 @@ struct Vulkan
     u32 m_staticMaterialDescriptorSetLayoutHash;
 
     static const size_t MaxShadowConfig = 4;
-    DescriptorSetChain m_viewDescriptorSetChain, m_lightingDescriptorSetChain[MaxShadowConfig], m_objectDescriptorSetChain;
+    DescriptorSetChain m_viewLightingDescriptorSetChain[MaxShadowConfig], m_objectDescriptorSetChain;
     bool m_shadowConfigAllocated[MaxShadowConfig];
-
-    enum ViewDescriptorSetBindings
-    {
-        ViewDescriptorSetBinding_GlobalUniforms, // view & proj
-
-        num_ViewDescriptorSetBinding
-    };
 
     enum SkinningDescriptorSetBindings
     {
@@ -206,8 +198,10 @@ struct Vulkan
 
     // note: MaterialDescriptorSetBindings are dynamic
 
-    enum LightingDescriptorSetBindings
+    enum ViewLightingDescriptorSetBindings
     {
+        ViewDescriptorSetBinding_GlobalUniforms, // view & proj
+
         LightingDescriptorSetBinding_LightingUniforms,
         LightingDescriptorSetBinding_TiledLightIndices,
         LightingDescriptorSetBinding_TiledLights,

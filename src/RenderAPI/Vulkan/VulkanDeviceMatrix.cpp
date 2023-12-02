@@ -34,16 +34,9 @@
 
 void Device::InternalSetCamera(Camera* camera, const PerViewConstantBuffer& cb)
 {
+    // just copy the data
+    // the actual bind is now done (along with the light write) is done in Device::SetLightingPixelConstantBuffer()
     gVulkan.m_vertGlobalUniformChain.Update(&gVulkan.m_logicalDevice, cb);
-
-    // descriptor write
-    std::array<const DescriptorSetChain*, 1> chains;
-    std::array<uint32_t, 1> dynamicOffsets;
-
-    chains[0] = &gVulkan.m_viewDescriptorSetChain;
-    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
-
-    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("view", Vulkan::DescriptorSet_View, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 void Device::SetObjectRenderData(const ObjectRenderData& renderData)

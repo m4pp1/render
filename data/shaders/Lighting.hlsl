@@ -13,7 +13,7 @@
 #else
 // binding,set
 // we'll put this in set 0, it should move to set 2 (ie. GlobalDescriptorSetBinding_Lighting, DescriptorSet_Global)
-VK_BINDING(LightingDescriptorSetBinding_LightingUniforms, DescriptorSet_Lighting) cbuffer cbLighting : register(b3)
+VK_BINDING(LightingDescriptorSetBinding_LightingUniforms, DescriptorSet_ViewLighting) cbuffer cbLighting : register(b3)
 {
     DeviceMultiLightData    g_lighting;
 }

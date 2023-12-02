@@ -5,12 +5,12 @@
 #ifdef USE_SHADOWS
 
 #ifdef CASCADING_SHADOW_MAPS
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2DArray	g_shadowTexture : register(t15);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_ViewLighting) Texture2DArray	g_shadowTexture : register(t15);
 #else
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_Lighting) Texture2D			g_shadowTexture : register(t15);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapTexture, DescriptorSet_ViewLighting) Texture2D			g_shadowTexture : register(t15);
 #endif
 
-VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_Lighting) SamplerState		g_shadowSampler : register(s15);
+VK_BINDING(LightingDescriptorSetBinding_ShadowMapSampler, DescriptorSet_ViewLighting) SamplerState		g_shadowSampler : register(s15);
 
 #ifdef CASCADING_SHADOW_MAPS // initial fairly shonky blending; conditionals aren't great
 

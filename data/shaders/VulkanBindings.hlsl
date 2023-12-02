@@ -5,14 +5,18 @@
     // DescriptorSets
     //
 
-    #define DescriptorSet_View      0
-    #define DescriptorSet_Lighting  1
-    #define DescriptorSet_Material  2
-    #define DescriptorSet_Object    3
-    #define DescriptorSet_Skinning  4   // although this breaks the 'in frequency of being set' order, skinning is consider 'extra'
+    #define DescriptorSet_ViewLighting  0
+    #define DescriptorSet_Material      1
+    #define DescriptorSet_Object        2
+    #define DescriptorSet_Skinning      3   // although this breaks the 'in frequency of being set' order, skinning is consider 'extra'
 
-    // DescriptorSet_View bindings
-    #define ViewDescriptorSetBinding_GlobalUniforms   0
+    // DescriptorSet_ViewLighting bindings
+    #define ViewDescriptorSetBinding_GlobalUniforms         0
+    #define LightingDescriptorSetBinding_LightingUniforms   1
+    #define LightingDescriptorSetBinding_TiledLightIndices  2
+    #define LightingDescriptorSetBinding_TiledLights        3
+    #define LightingDescriptorSetBinding_ShadowMapTexture   4
+    #define LightingDescriptorSetBinding_ShadowMapSampler   5
 
     // DescriptorSet_Material bindings
     #define MaxMaterialUniformBuffers_Vert 6
@@ -36,13 +40,6 @@
     /* 36 */ #define MaterialDescriptorSetBinding_FirstVertMaterialSampler          MaterialDescriptorSetBinding_FirstFragMaterialStorageBuffer + MaxMaterialStorageBuffers_Frag
     /* 42 */ #define MaterialDescriptorSetBinding_FirstFragMaterialSampler          MaterialDescriptorSetBinding_FirstVertMaterialSampler       + MaxMaterialSamplers_Vert
     /* 48 */
-
-    // DescriptorSet_Lighting bindings
-    #define LightingDescriptorSetBinding_LightingUniforms   0
-    #define LightingDescriptorSetBinding_TiledLightIndices  1
-    #define LightingDescriptorSetBinding_TiledLights        2
-    #define LightingDescriptorSetBinding_ShadowMapTexture   3
-    #define LightingDescriptorSetBinding_ShadowMapSampler   4
 
     // DescriptorSet_Skinning bindings
     #define SkinningDescriptorSetBindings_BoneMatrices      0

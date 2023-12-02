@@ -24,6 +24,7 @@ DebugOptionsTweak::DebugOptionsTweak()
 	#if defined(MESH_DEBUG) && 1 // dragon
 	gDebugMeshOptions.BoneLocatorScale = 0.1f;
 	gDebugMeshOptions.BoneNameScale = 0.02f;
+	gDebugMeshOptions.RenderSkeleton = true;
 	#endif
 
 	#ifdef MESH_DEBUG

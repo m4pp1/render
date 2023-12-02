@@ -10,20 +10,20 @@ void Device::SetLightingPixelConstantBuffer(const LightingPixelConstantBuffer& c
     int shadowConfigID = shadowAttachData ? shadowAttachData->m_shadowConfigID : 0;
     assert(shadowConfigID != -1);
 
+    // write uniform data
     VulkanMultiSlotBuffer<DeviceMultiLightData>& lightingUniformChain = gVulkan.m_lightingGlobalUniformChain[shadowConfigID];
-    DescriptorSetChain& lightingDescriptorSetChain = gVulkan.m_lightingDescriptorSetChain[shadowConfigID];
-
-    // write data
     lightingUniformChain.Update(&gVulkan.m_logicalDevice, cbData);
 
     // write descriptor set
+    DescriptorSetChain& lightingDescriptorSetChain = gVulkan.m_viewLightingDescriptorSetChain[shadowConfigID];
     std::array<const DescriptorSetChain*, 1> chains;
     chains[0] = &lightingDescriptorSetChain;
 
-    std::array<uint32_t, 1> dynamicOffsets;
-    dynamicOffsets[0] = (uint32_t)lightingUniformChain.GetOffset();
+    std::array<uint32_t, 2> dynamicOffsets;
+    dynamicOffsets[0] = (uint32_t)gVulkan.m_vertGlobalUniformChain.GetOffset();
+    dynamicOffsets[1] = (uint32_t)lightingUniformChain.GetOffset();
 
-    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("lights", Vulkan::DescriptorSet_Lighting, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
+    gVulkan.CMD_BindDescriptorSetsToCurrentPipeline("lights", Vulkan::DescriptorSet_ViewLighting, chains.data(), chains.size(), dynamicOffsets.data(), dynamicOffsets.size());
 }
 
 // TODO_SINGLE_LIGHT: remove all this

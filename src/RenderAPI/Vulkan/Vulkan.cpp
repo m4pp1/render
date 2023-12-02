@@ -315,9 +315,20 @@ void Vulkan::InitDescriptorSetLayout()
     {
         DescriptorSetLayout::Bindings bindings;
 
+        // view (GlobalUniforms is first 'dynamic')
         bindings.AddUniformBuffers(ViewDescriptorSetBinding_GlobalUniforms,   1, VkShaderStageFlagBits(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), true);
 
-        m_descriptorSetLayout[DescriptorSet_View] = m_descriptorPoolManager->CreateLayout(bindings, ResourceName("view"));
+        // lighting (LightingUniforms is second 'dynamic)
+        bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT, true);
+        // >> currently unused: deferred lighting stores it in the material descriptor set, because it's a custom pass anyway (weird, but ok)
+        //    and forward lighting doesn't currently support tiled lighting
+        bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLightIndices, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+        bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
+        // <<
+        bindings.AddImage(LightingDescriptorSetBinding_ShadowMapTexture, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+        bindings.AddSampler(LightingDescriptorSetBinding_ShadowMapSampler, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
+
+        m_descriptorSetLayout[DescriptorSet_ViewLighting] = m_descriptorPoolManager->CreateLayout(bindings, ResourceName("viewLighting"));
     }
 
     // DescriptorSet_Material
@@ -357,22 +368,6 @@ void Vulkan::InitDescriptorSetLayout()
         #else
         // deliberately leave this uninitialised
         #endif
-    }
-
-    // DescriptorSet_Lighting
-    {
-        DescriptorSetLayout::Bindings bindings;
-
-        bindings.AddUniformBuffers(LightingDescriptorSetBinding_LightingUniforms, 1, VK_SHADER_STAGE_FRAGMENT_BIT, true);
-        // >> currently unused: deferred lighting stores it in the material descriptor set, because it's a custom pass anyway (weird, but ok)
-        //    and forward lighting doesn't currently support tiled lighting
-        bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLightIndices, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
-        bindings.AddStorageBuffers(LightingDescriptorSetBinding_TiledLights, 1, VK_SHADER_STAGE_FRAGMENT_BIT, false);
-        // <<
-        bindings.AddImage(LightingDescriptorSetBinding_ShadowMapTexture, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-        bindings.AddSampler(LightingDescriptorSetBinding_ShadowMapSampler, 1, VK_SHADER_STAGE_FRAGMENT_BIT);
-
-        m_descriptorSetLayout[DescriptorSet_Lighting] = m_descriptorPoolManager->CreateLayout(bindings, ResourceName("lighting"));
     }
 
 #ifdef ENABLE_SKINNING
@@ -451,11 +446,10 @@ void Vulkan::InitDescriptorPool()
 
     memset(m_descriptorPool, 0, sizeof(m_descriptorPool));
 
-    m_descriptorPool[DescriptorSet_View    ] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_View    ], numSwapIndex * 1);
+    m_descriptorPool[DescriptorSet_ViewLighting] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_ViewLighting], numSwapIndex * MaxShadowConfig);
     #ifdef FALLBACK_USE_LEGACY_LAYOUT
     m_descriptorPool[DescriptorSet_Material] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Material], numSwapIndex * MaxMaterials);
     #endif
-    m_descriptorPool[DescriptorSet_Lighting] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Lighting], numSwapIndex * MaxShadowConfig);
     #ifdef ENABLE_SKINNING
     m_descriptorPool[DescriptorSet_Skinning] = m_descriptorPoolManager->FindOrCreatePool(m_descriptorSetLayout[DescriptorSet_Skinning], numSwapIndex * MaxSkinnedObjects);
     #endif
@@ -479,36 +473,27 @@ void Vulkan::InitDescriptorSets()
     VkDevice vkLogicalDevice = GetVkDevice();
     size_t numSwapImages = m_swapChain.GetNum();
 
-    // DescriptorSet_View
+    // DescriptorSet_ViewLighting
     // - for each swapImage: bind in each uniform buffer at its appropriate index
     {
-        DescriptorSets descriptorSetIndex = DescriptorSet_View;
-        DescriptorSetChain& descriptorSetChain = m_viewDescriptorSetChain;
+        for (int i = 0; i < MaxShadowConfig; ++i)
+        {
+            DescriptorSets descriptorSetIndex = DescriptorSet_ViewLighting;
+            DescriptorSetChain& descriptorSetChain = m_viewLightingDescriptorSetChain[i];
 
-        m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "View", false);
+            m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "ViewLighting", true);
 
-        DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
-        m_vertGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
-        chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
-    }
+            DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
+            m_vertGlobalUniformChain.ChainWriteUniformBuffer(chainWrites, ViewDescriptorSetBinding_GlobalUniforms);
+            m_lightingGlobalUniformChain[i].ChainWriteUniformBuffer(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
 
-    // DescriptorSet_Material is handled in VulkanMaterial.h
-
-    // DescriptorSet_Lighting
-    // - for each swapImage: bind in each uniform buffer at its appropriate index
-    for(int i = 0; i < MaxShadowConfig; ++i)
-    {
-        DescriptorSets descriptorSetIndex = DescriptorSet_Lighting;
-        DescriptorSetChain& descriptorSetChain = m_lightingDescriptorSetChain[i];
-
-        m_descriptorPoolManager->InitDescriptorSetChainFromGlobalPool(descriptorSetChain, descriptorSetIndex, "Lighting", true);
-
-        DescriptorSetChain::ChainWrites chainWrites(descriptorSetChain);
-        m_lightingGlobalUniformChain[i].ChainWriteUniformBuffer(chainWrites, LightingDescriptorSetBinding_LightingUniforms);
-        chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
+            chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[descriptorSetIndex]);
+        }
     }
     memset(m_shadowConfigAllocated, 0, sizeof(m_shadowConfigAllocated));
     m_shadowConfigAllocated[0] = true; // allocate a 'default'
+
+    // DescriptorSet_Material is handled in VulkanMaterial.h
 
     // DescriptorSet_Skinning is mostly handled by VulkanStructuredBuffer
 
@@ -528,9 +513,8 @@ void Vulkan::InitDescriptorSets()
 void Vulkan::DoneDescriptorSets()
 {
     // works without this, but for the sake of clarity...
-    m_descriptorPoolManager->DoneDesciptorSetChain(m_viewDescriptorSetChain, m_descriptorPool[DescriptorSet_View], false);
     for (int i = 0; i < MaxShadowConfig; ++i)
-        m_descriptorPoolManager->DoneDesciptorSetChain(m_lightingDescriptorSetChain[i], m_descriptorPool[DescriptorSet_Lighting], true);
+        m_descriptorPoolManager->DoneDesciptorSetChain(m_viewLightingDescriptorSetChain[i], m_descriptorPool[DescriptorSet_ViewLighting], true);
     // Materials should already have been cleaned up by this point
     // Skinning should be too - see comment in InitDescriptorSets()
     m_descriptorPoolManager->DoneDesciptorSetChain(m_objectDescriptorSetChain, m_descriptorPool[DescriptorSet_Object], false);
@@ -563,7 +547,7 @@ void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& sa
 
     // the following is technically incorrect; m_lightingDescriptorSetChain is global state (not shadow caster state).
     // to fix it we'd need seperate data (descriptor set chain?), possibly per-view
-    DescriptorSetChain::ChainWrites chainWrites(m_lightingDescriptorSetChain[shadowConfigID]);
+    DescriptorSetChain::ChainWrites chainWrites(m_viewLightingDescriptorSetChain[shadowConfigID]);
 
     // VulkanMaterial normally does descriptor writes, rather than VulkanTexture
     std::vector<VkImageView> vkImageViews;
@@ -584,7 +568,7 @@ void Vulkan::Shadow_Attach(VulkanTexture* texture, const TextureSamplerSetup& sa
     #endif
     chainWrites.SetSampler(LightingDescriptorSetBinding_ShadowMapSampler, textureSampler->m_imageSampler.m_vkSampler);
 
-    chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[DescriptorSet_Lighting]);
+    chainWrites.Write(vkLogicalDevice, *m_descriptorSetLayout[DescriptorSet_ViewLighting]);
 }
 
 void Vulkan::Shadow_Detach(ShadowAttachData& shadowAttachData)
