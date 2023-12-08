@@ -22,6 +22,8 @@
 
 #define DEBUG_PASS_TIME_SMOOTHING
 
+#define RESCALE_Z
+
 DebugGraphNode::DebugGraphNode()
     : GraphNode("debug")
     , m_borderTop(0)
@@ -65,6 +67,14 @@ void DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         m_copyZBufferSubPassIndex = builder.AddPass("copy if zbuffer", setup);
     }
 
+    #ifdef RESCALE_Z
+    GraphBuilder2::ResourceHandle hRescaledZBuffer = BuildZRescale(
+        builder, builderParams, 
+        hLinearisedZBuffer, &m_needsZBufferConvert);
+    #else
+    GraphBuilder2::ResourceHandle hRescaledZBuffer = hLinearisedZBuffer;
+    #endif
+
     {
         GraphBuilder2::PassSetup setup;
         setup.AddOutput(GraphBuilder2::OutputRef(hSource, LoadOp::Load));
@@ -103,7 +113,7 @@ void DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
     // overlay for zbuffer texture
     {
         GraphBuilder2::PassSetup setup;
-        setup.AddInput(GraphBuilder2::InputRef("g_dummyInput", hLinearisedZBuffer, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_dummyInput", hRescaledZBuffer, ShaderType_Frag));
         setup.AddOutput(GraphBuilder2::OutputRef(hOverlayTarget, LoadOp::Load));
         setup.m_callbackID = Callback_Overlay;
         setup.m_enabledFlagPtr = &m_needsZBufferConvert;
@@ -118,6 +128,69 @@ void DebugGraphNode::Build(GraphBuilder2::Builder& builder, const GraphBuilder2:
         setup.m_isResult = true;
         builder.AddPass("noop", setup);
     }
+}
+
+GraphBuilder2::ResourceHandle DebugGraphNode::BuildZRescale(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams, GraphBuilder2::ResourceHandle hSource, bool* enabledFlag)
+{
+    // over multiple passes, downscale to 1x1, applying minmax each time
+    GraphBuilder2::ResourceHandle hLastOutput = hSource;
+    unsigned int inputW = builderParams.GetDefaultW();
+    unsigned int inputH = builderParams.GetDefaultH();
+
+    m_buffers.clear();
+    m_buffers.resize(16);
+
+    unsigned int outputW = inputW;
+    unsigned int outputH = inputH;
+    for (int i = 0; true; ++i)
+    {
+        outputW = std::max(1U, outputW / 2U);
+        outputH = std::max(1U, outputH / 2U);
+
+        ZCBufferAndUBO& buffer = m_buffers[i];
+        ZCBuffer& cbuffer = buffer.m_cbuffer;
+        cbuffer.m_offset.x = 1.0f / std::max(1.0f, (float)(inputW));
+        cbuffer.m_offset.y = 1.0f / std::max(1.0f, (float)(inputH));
+
+        char outputName[256];
+        sprintf(outputName, "zscale-reduce%d", i);
+
+        UniformData& ubo = buffer.m_ubo;
+        ubo.Init("cbEffect", &cbuffer, sizeof(cbuffer));
+
+        GraphBuilder2::Scale outputScale = GraphBuilder2::Scale::FromDimensions(outputW, outputH);
+        GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput(outputName, 1, 1, DeviceRenderTargetFormat_RG_U16_Float, &outputScale); // ideally rg32
+
+        GraphBuilder2::PassSetup setup;
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hLastOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hOutput, LoadOp::DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader(GraphBuilder2::ShaderData("ZMinMaxPixel.hlsl", &ubo));
+        setup.m_enabledFlagPtr = enabledFlag;
+        builder.AddPass(outputName, setup);
+
+        inputW = outputW;
+        inputH = outputH;
+        hLastOutput = hOutput;
+
+        if (outputW == 1 && outputH == 1)
+            break;
+    }
+
+    // scale the original inputs range by the minmax result
+    GraphBuilder2::ResourceHandle hOutput = builder.CreateColourOutput("zscale-output", 1, 1, DeviceRenderTargetFormat_DefaultColourTarget);
+    {
+        GraphBuilder2::PassSetup setup;
+        setup.AddInput(GraphBuilder2::InputRef("g_colourTexture", hSource, ShaderType_Frag));
+        setup.AddInput(GraphBuilder2::InputRef("g_scaleTexture", hLastOutput, ShaderType_Frag));
+        setup.AddOutput(GraphBuilder2::OutputRef(hOutput, LoadOp::DontCare));
+        setup.SetVertShader("CopyVertex.hlsl");
+        setup.SetFragShader("ZScalePixel.hlsl");
+        setup.m_enabledFlagPtr = enabledFlag;
+        builder.AddPass("zscale-resolve", setup);
+    }
+
+    return hOutput;
 }
 
 void DebugGraphNode::Init(Device* device)

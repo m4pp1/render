@@ -13,6 +13,7 @@
 
 class DebugQueue;
 class DebugOptionsTweak;
+namespace GraphBuilder2 { enum class ResourceHandle; }
 
 class DebugGraphNode : public GraphNode, public DeviceInitable
 {
@@ -37,6 +38,7 @@ protected:
     friend struct DebugMeshOptions;
 
     void Build(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams) override;
+    GraphBuilder2::ResourceHandle BuildZRescale(GraphBuilder2::Builder& builder, const GraphBuilder2::BuilderParams& builderParams, GraphBuilder2::ResourceHandle hZBuffer, bool* enabledFlag);
     void Update(const TemplateData& templateData) override;
     bool MayNeedAdditionalTransitions() override { return true; }
     void GetAdditionalTransitions(PassHandle passHandle, const std::vector<Texture*>& inputTextures, const std::vector<Texture*>& outputTextures, std::vector<AdditionalTransition>& additionalTransitions) override;
@@ -48,6 +50,18 @@ protected:
 private:
     void NextTexture();
     void RenderDebugQueue();
+
+    struct ZCBuffer
+    {
+        glm::float2 m_offset;
+        glm::float2 m_padding;
+    };
+    struct ZCBufferAndUBO
+    {
+        ZCBuffer m_cbuffer;
+        UniformData m_ubo;
+    };
+    std::vector<ZCBufferAndUBO> m_buffers;
 
     enum CallbackID
     {
