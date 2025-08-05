@@ -130,6 +130,7 @@ public class SampleLauncherActivity extends AppCompatActivity
             File external_files_dir = getExternalFilesDir("");
             File temp_files_dir = getCacheDir();
 
+            /*
             // ANDROID_30: butcher externalFilesDir
             // also requires android_package.cmake path changed from /sdcard/ to /sdcard/Android/data/
             if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
@@ -140,6 +141,7 @@ public class SampleLauncherActivity extends AppCompatActivity
                     external_files_dir = new File(shared_storage, getPackageName() + "/files");
                 }
             }
+             */
 
             initFilePath(external_files_dir.toString(), temp_files_dir.toString());
 
