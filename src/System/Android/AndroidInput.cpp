@@ -62,9 +62,10 @@ namespace Input
             size_t pointerLookupIndex = (size_t) ((action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK)
                 >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT);
 
-            size_t pointerID = (size_t) AMotionEvent_getPointerId(event, (size_t) pointerLookupIndex);
-            g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerID);
-            g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerID);
+            size_t pointerID = (size_t) AMotionEvent_getPointerId(event,pointerLookupIndex);
+            assert(pointerID < ARRAY_SIZE(g_currState.m_touch));
+            g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerLookupIndex);
+            g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerLookupIndex);
 
             if (motionEvent == AMOTION_EVENT_ACTION_DOWN ||
                 motionEvent == AMOTION_EVENT_ACTION_POINTER_DOWN)
@@ -79,7 +80,8 @@ namespace Input
             for (size_t pointerLookupIndex = 0;
                  pointerLookupIndex < AMotionEvent_getPointerCount(event); ++pointerLookupIndex)
             {
-                size_t pointerID = (size_t) AMotionEvent_getPointerId(event, (size_t) pointerLookupIndex);
+                size_t pointerID = (size_t) AMotionEvent_getPointerId(event, pointerLookupIndex);
+                assert(pointerID < ARRAY_SIZE(g_currState.m_touch));
                 g_currState.m_touch[pointerID].x = AMotionEvent_getX(event, pointerLookupIndex);
                 g_currState.m_touch[pointerID].y = AMotionEvent_getY(event, pointerLookupIndex);
             }
