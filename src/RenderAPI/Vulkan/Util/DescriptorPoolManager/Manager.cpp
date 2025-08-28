@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/Manager.h"
 #include "RenderAPI/Vulkan/Util/DescriptorPoolManager/PoolList.h"
+#include "RenderAPI/Vulkan/Abstractions/DeferredDestroy.h"
 #include "RenderAPI/Vulkan/Vulkan.h"
 #include "System/Log.h"
 
@@ -97,6 +98,10 @@ void DescriptorPoolManager::InitDescriptorSetChainFromGlobalPool(DescriptorSetCh
 
 void DescriptorPoolManager::InitDescriptorSetChain(DescriptorSetChain& chain, const DescriptorSetLayout* layout, DescriptorPool* pool, const int setID, const char* name, const bool track)
 {
+	// ensure DeferredDestroy structs have enough space to store data for the chain
+	// (ie. fail early, otherwise we'll fail in DeferredDestroy::Destroy(VkDescriptorPool vkDescriptorPool, ...)
+	assert(gVulkan.m_swapChain.GetNum() <= DeferredDestroy::Data::DescriptorSetParams::MaxDescriptorSets);
+
 	// TODO: sanity check layout again pool layout? (requires knowing the PoolList which holds this pool - FindPoolWithCount() is the closest we have)
 	chain.Init(
 		&gVulkan.m_logicalDevice,

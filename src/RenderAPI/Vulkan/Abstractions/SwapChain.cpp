@@ -7,6 +7,11 @@
 #include "CommandBuffer.h"
 #include "VulkanDebug.h"
 
+// - value from https://vulkan-tutorial.com/en/Drawing_a_triangle/Drawing/Frames_in_flight
+//   where there is considerable debate in the comments about whether it should be the swapchain count instead.
+//   afaics we risk stalling if it's lower, but will use more memory (which is considerable at 4k, see USE_BUFFER_PER_SWAP_INDEX comment)
+// - sascha's samples do allocate 'per_frame' data for each though, it allocates one per the 'image_count' output of vkGetSwapchainImagesKHR()
+//   https://github.com/KhronosGroup/Vulkan-Samples/blob/60de2f09864f5cae0110de29b77bedce025a8fb1/samples/api/hello_triangle_1_3/hello_triangle_1_3.cpp#L854
 static const int MaxFramesInFlight = 2;
 
 // purely for flow debugging, this will break things

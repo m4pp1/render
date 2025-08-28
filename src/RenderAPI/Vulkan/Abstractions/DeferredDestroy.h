@@ -22,8 +22,10 @@ namespace DeferredDestroy
 
         struct DescriptorSetParams // c doesn't like me referencing it if this is defined inside the anonymous union
         {
+            static constexpr size_t MaxDescriptorSets = 8; // should be >= swap chain length, on my pixel-7 is '6' (though note 'FramesInFlight')
+
             VkDescriptorPool vkDescriptorPool;
-            VkDescriptorSet vkDescriptorSets[4];
+            VkDescriptorSet vkDescriptorSets[MaxDescriptorSets];
             uint32_t numDescriptorSets;
         };
 
