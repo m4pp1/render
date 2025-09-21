@@ -24,6 +24,13 @@ android {
 		debug {
 			debuggable true
 			jniDebuggable true
+			// https://stackoverflow.com/questions/44552332/how-to-define-macros-for-native-code-inside-a-build-type-in-gradle
+			externalNativeBuild {
+				cmake {
+					// we want _LIBCPP_ASSERT to be used, eg. in vector
+					cppFlags += "-D_LIBCPP_DEBUG=1"
+				}
+			}
 		}
 
 		release {
