@@ -49,8 +49,8 @@ public class SampleArrayAdapter extends ArrayAdapter<Sample> {
         TextView title = view.findViewById(R.id.title_text);
         title.setText(sample.getName());
 
-        TextView description = view.findViewById(R.id.description_text);
-        description.setText(sample.getDescription());
+        /*TextView description = view.findViewById(R.id.description_text);
+        description.setText(sample.getDescription());*/
 
         /*StringBuilder vendorTagText = new StringBuilder();
 

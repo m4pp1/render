@@ -73,6 +73,9 @@ public class SampleLauncherActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+
         listView = findViewById(R.id.sample_list);
 
         // setup callback to get cutout size
