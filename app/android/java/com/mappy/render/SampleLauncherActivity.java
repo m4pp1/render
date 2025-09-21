@@ -112,16 +112,6 @@ public class SampleLauncherActivity extends AppCompatActivity
                 }
         );
 
-        // request permissions
-        buttonPermissions = findViewById(R.id.button_permissions);
-        buttonPermissions.setOnClickListener(new View.OnClickListener()
-        {
-            public void onClick(View v)
-            {
-                checkPermissions();
-            }
-        });
-        textPermissions = findViewById(R.id.text_permissions);
         checkPermissions();
     }
 
@@ -272,7 +262,7 @@ public class SampleLauncherActivity extends AppCompatActivity
                 // If request is cancelled, the result arrays are empty.
                 if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED)
                 {
-                    showPermissionsMessage();
+                    ShowPermissionsFailedMessage();
                     break;
                 }
                 // falls through, i've forgotten if this is intentional or not ;P
@@ -281,7 +271,7 @@ public class SampleLauncherActivity extends AppCompatActivity
             {
                 if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED)
                 {
-                    showPermissionsMessage();
+                    ShowPermissionsFailedMessage();
                     break;
                 }
                 // falls through, i've forgotten if this is intentional or not ;P
@@ -293,21 +283,13 @@ public class SampleLauncherActivity extends AppCompatActivity
         }
     }
 
-    public void showPermissionsMessage()
+    private void ShowPermissionsFailedMessage()
     {
-        textPermissions.setVisibility(View.VISIBLE);
-        buttonPermissions.setVisibility(View.VISIBLE);
-
-        listView.setVisibility(View.INVISIBLE);
+        Toast.makeText(this, "Failed to acquire permissions", Toast.LENGTH_SHORT).show();
     }
 
     public void showSamples()
     {
-        textPermissions.setVisibility(View.INVISIBLE);
-        buttonPermissions.setVisibility(View.INVISIBLE);
-
-        listView.setVisibility(View.VISIBLE);
-
         // ok, we're happy - begin
         timeToGetMoving();
     }
