@@ -166,6 +166,13 @@ void Vulkan::Init(WindowSurface::TSetupParam setupParam, const LogicalDevice::SR
 
     m_swapChain.InitSwapChain(&m_logicalDevice);
 
+#if 1
+    // hack for LandscapeSampler: VulkanTexture::CopyInternal() derefs this during startup and it is non-zero when not the first sample
+    // the code there implies a Texture which is set dynamic (as the staging buffer is) should have multiple m_stagingBuffers,
+    // but it just copies as many as the original image had
+    m_acquiredImageIndex = 0;
+#endif
+
     InitUniformBuffers();
     InitDescriptorPool();
     InitDescriptorSets();
