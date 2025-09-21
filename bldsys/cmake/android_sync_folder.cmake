@@ -208,6 +208,7 @@ endif()
 # Ensure file permissions
 
 set(ADB_COMMAND ${ADB_EXECUTABLE} shell chmod 777 -R ${DEVICE_DIR})
+message(STATUS "chmod: Running ADB ${ADB_COMMAND}")
 
 execute_process(
         COMMAND
