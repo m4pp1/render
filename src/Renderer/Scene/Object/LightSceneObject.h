@@ -22,10 +22,12 @@ public:
 protected:
     LightSceneObject(const Setup& setup);
     LightSceneObject(LightSceneObject* cloneSource);
-    virtual SceneObject* CloneSelf() { return new LightSceneObject(this); }
+    virtual SceneObject* CloneSelf() override { return new LightSceneObject(this); }
 
-    void Update(Scene* scene, float dt);
+    void Update(Scene* scene, float dt) override;
+    #if 0 // old code, possibly was intented to be updated to 'const ObjectRenderData& data' and mark method as override?
     void Render(Device* device, const glm::matrix& worldMatrix, const SceneRenderPass sceneRenderPass) {}
+    #endif
 
 private:
     void SetLightVector();
