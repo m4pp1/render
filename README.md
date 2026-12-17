@@ -3,8 +3,6 @@ This is a dx11 renderer i wrote during a 6 month sabbatical and subsequently upd
 
 It is not good, it is a learning exercise, sorry ;)
 
-I'm not accepting contributions, push requests etc
-
 # Beware
 see https://github.com/m4pp1/public/blob/main/BEWARE.md
 
@@ -13,7 +11,7 @@ see https://github.com/m4pp1/public/blob/main/BEWARE.md
 * Vulkan-SDK (https://vulkan.lunarg.com/sdk/home), at time of writing I'm using 1.3.239.0. Env var VULKAN_SDK is assumed to be set
 
 # Syncing
-From some locally directory 
+From some local directory 
 ```
   # clone repo locally
   git clone https://github.com/m4pp1/render.git
@@ -25,8 +23,10 @@ From some locally directory
   make_vs_build.bat # will produce build/render_dx11.sln (which confusingly has both dx11 and vulkan projects inside)
   make_android_build.bat # will produce something android studio can load
 ```
+You'll need sample data, see data/readme.txt
 
 # Holla
+* https://vulkan-tutorial.com/ - vulkan reference
 * https://github.com/KhronosGroup/Vulkan-Samples - lots of the android and cmake setup come from here
 * The submodules I use, and anything in contrib/
 
