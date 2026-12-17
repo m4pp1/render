@@ -1,2 +1,4 @@
+@echo off
 rem server details in .git/config
-git push odroid
+git push origin
+git push github
