@@ -5,6 +5,9 @@ It is not good, it is a learning exercise, sorry ;)
 
 I'm not accepting contributions, push requests etc
 
+# Beware
+see https://github.com/m4pp1/public/blob/main/BEWARE.md
+
 # Pre-flight checks
 * Some newish CMake installed, I'm using 3.22.1
 * Vulkan-SDK (https://vulkan.lunarg.com/sdk/home), at time of writing I'm using 1.3.239.0. Env var VULKAN_SDK is assumed to be set
